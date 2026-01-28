@@ -102,7 +102,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     {...props}
   >
     <span className={cn(
-      "absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary",
+      "absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center border border-primary",
       checked && "bg-primary text-primary-foreground"
     )}>
       <DropdownMenuPrimitive.ItemIndicator>
