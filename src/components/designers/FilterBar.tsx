@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -41,6 +42,10 @@ export function FilterBar({
   onClearAll,
   onRemoveFilter,
 }: FilterBarProps) {
+  const [bundeslandOpen, setBundeslandOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [industriesOpen, setIndustriesOpen] = useState(false);
+
   const hasActiveFilters =
     selectedBundeslaender.length > 0 ||
     selectedBudgets.length > 0 ||
@@ -53,7 +58,7 @@ export function FilterBar({
       {/* Filter Controls */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Bundesland Dropdown */}
-        <DropdownMenu>
+        <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
               Bundesland
@@ -66,6 +71,7 @@ export function FilterBar({
                 key={bundesland}
                 checked={selectedBundeslaender.includes(bundesland)}
                 onCheckedChange={() => onBundeslandChange(bundesland)}
+                onSelect={(e) => e.preventDefault()}
               >
                 {bundesland}
               </DropdownMenuCheckboxItem>
@@ -74,7 +80,7 @@ export function FilterBar({
         </DropdownMenu>
 
         {/* Budget Dropdown */}
-        <DropdownMenu>
+        <DropdownMenu open={budgetOpen} onOpenChange={setBudgetOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
               Budget
@@ -87,6 +93,7 @@ export function FilterBar({
                 key={budget.value}
                 checked={selectedBudgets.includes(budget.value)}
                 onCheckedChange={() => onBudgetChange(budget.value)}
+                onSelect={(e) => e.preventDefault()}
               >
                 {budget.value} – {budget.description}
               </DropdownMenuCheckboxItem>
@@ -95,7 +102,7 @@ export function FilterBar({
         </DropdownMenu>
 
         {/* Branchen Dropdown */}
-        <DropdownMenu>
+        <DropdownMenu open={industriesOpen} onOpenChange={setIndustriesOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
               Branchen
@@ -108,6 +115,7 @@ export function FilterBar({
                 key={industry.id}
                 checked={selectedIndustries.includes(industry.label)}
                 onCheckedChange={() => onIndustryChange(industry.label)}
+                onSelect={(e) => e.preventDefault()}
               >
                 {industry.label}
               </DropdownMenuCheckboxItem>
