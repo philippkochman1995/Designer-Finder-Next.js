@@ -30,11 +30,39 @@ export interface DesignerWithPortfolio {
   membershipTier: MembershipTierType;
 }
 
-// Fisher-Yates Shuffle für zufällige Reihenfolge
-function shuffleArray<T>(array: T[]): T[] {
+// Session-Seed für stabile Sortierung (nur bei Browser-Refresh neu)
+function getSessionShuffleSeed(): number {
+  const key = 'designer_shuffle_seed';
+  const stored = sessionStorage.getItem(key);
+  
+  // Bei echtem Page-Load (reload) oder wenn noch kein Seed existiert: neuen generieren
+  const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const isHardRefresh = navEntry?.type === 'reload';
+  
+  if (!stored || isHardRefresh) {
+    const newSeed = Date.now();
+    sessionStorage.setItem(key, String(newSeed));
+    return newSeed;
+  }
+  
+  return parseInt(stored, 10);
+}
+
+// Seeded Random für konsistente Reihenfolge
+function seededRandom(seed: number): () => number {
+  let currentSeed = seed;
+  return () => {
+    currentSeed = (currentSeed * 1103515245 + 12345) & 0x7fffffff;
+    return currentSeed / 0x7fffffff;
+  };
+}
+
+// Fisher-Yates Shuffle mit Seed für reproduzierbare Reihenfolge
+function shuffleArrayWithSeed<T>(array: T[], seed: number): T[] {
   const shuffled = [...array];
+  const random = seededRandom(seed);
   for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
@@ -179,11 +207,12 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     membershipTier: d.membership_tier,
   }));
 
-  // Step 6: Shuffle within tier groups - paid accounts first, then free
+  // Step 6: Shuffle within tier groups using session seed - paid accounts first, then free
+  const seed = getSessionShuffleSeed();
   const paidDesigners = transformedDesigners.filter(d => d.membershipTier !== 'free');
   const freeDesigners = transformedDesigners.filter(d => d.membershipTier === 'free');
 
-  return [...shuffleArray(paidDesigners), ...shuffleArray(freeDesigners)];
+  return [...shuffleArrayWithSeed(paidDesigners, seed), ...shuffleArrayWithSeed(freeDesigners, seed + 1)];
 }
 
 export function useDesigners(filters: UseDesignersFilters = {}) {
