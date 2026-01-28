@@ -1,141 +1,86 @@
 
-# URL-Synchronisation fuer Filter-Parameter
+# Designer Profil-Detailseite
 
-## Ziel
-Alle aktiven Filter werden in der URL als Query-Parameter gespeichert und synchronisiert.
+## Ueberblick
 
-**Beispiel-URL:**
-```
-/designer?profession=webdesign&bundesland=Wien,Tirol&budget=€,€€&industry=technologie&awards=true&students=true
-```
+Die Detailseite zeigt das vollstaendige Profil eines Designers mit Portfolio-Galerie, Bio und Kontaktformular. Das Layout ist zweispaltig (Desktop) bzw. einspaltig (Mobile).
 
-## Filter-Parameter Mapping
-
-| Filter | URL-Parameter | Beispiel |
-|--------|--------------|----------|
-| Berufe | `profession` | `webdesign,grafikdesign` |
-| Bundeslaender | `bundesland` | `Wien,Tirol` |
-| Budget | `budget` | `€,€€` |
-| Branchen | `industry` | `technologie,mode` |
-| Preisgekroente | `awards` | `true` |
-| Studierende | `students` | `true` |
+**Route:** `/profil/:id`
 
 ---
 
-## Technische Umsetzung
+## Task-Aufschluesselung
 
-### 1. Neuer Custom Hook: useFilterParams
+### Task 1: Route und Basis-Seite anlegen
+- Neue Route `/profil/:id` in `App.tsx` hinzufuegen
+- Neue Seite `src/pages/DesignerProfile.tsx` erstellen mit Header/Footer Layout
+- Parameter `:id` aus URL lesen
 
-**Neue Datei: src/hooks/useFilterParams.ts**
+### Task 2: Designer-Daten Hook erstellen
+- Neuer Hook `src/hooks/useDesignerProfile.ts`
+- Einzelnen Designer per ID aus Supabase laden
+- Portfolio-Bilder und Profil-Name (aus profiles) mitlesen
 
-Dieser Hook kapselt die gesamte URL-Synchronisation:
+### Task 3: Linke Spalte - Header-Bereich
+- Breadcrumbs: Startseite > Webdesign > Max Wagner
+- Name mit Verifizierungs-Badge
+- Badges: "Preisgekroenter Designer", "Student"
+- Meta-Infos: Beruf, Budget, Erfahrung, Adresse
+- Tagline
 
-```
-import { useSearchParams } from 'react-router-dom';
-import { useCallback, useMemo } from 'react';
+### Task 4: Linke Spalte - Portfolio Slideshow
+- Grosse Hauptbild-Ansicht mit Pfeilen
+- Thumbnail-Navigation darunter (kleine Vorschaubilder)
+- Dots-Indikator
+- embla-carousel verwenden (bereits installiert)
 
-export function useFilterParams() {
-  const [searchParams, setSearchParams] = useSearchParams();
+### Task 5: Linke Spalte - Biografie-Sektion
+- Ueberschrift "Ueber [Name]"
+- Bio-Text aus Datenbank
+- Berufserfahrung Liste (falls vorhanden)
+- Auszeichnungen (falls Award Winner)
+- Kund:innen Tags (optional, spaeter)
 
-  // URL -> State: Parameter auslesen
-  const filters = useMemo(() => ({
-    professions: searchParams.get('profession')?.split(',').filter(Boolean) || [],
-    bundeslaender: searchParams.get('bundesland')?.split(',').filter(Boolean) || [],
-    budgets: searchParams.get('budget')?.split(',').filter(Boolean) || [],
-    industries: searchParams.get('industry')?.split(',').filter(Boolean) || [],
-    showAwardWinners: searchParams.get('awards') === 'true',
-    showStudents: searchParams.get('students') === 'true',
-  }), [searchParams]);
+### Task 6: Rechte Spalte - Sidebar (sticky)
+- Profilbild (Avatar aus profiles.avatar_url)
+- Name
+- Basis-Infos mit Checkmarks: Beruf, Budget, Erfahrung, Adresse
+- "Merken" Button
+- Website-Link (falls vorhanden)
 
-  // State -> URL: Parameter setzen (mit History-Eintrag)
-  const setFilter = useCallback((key, value) => {
-    const newParams = new URLSearchParams(searchParams);
-    
-    if (Array.isArray(value)) {
-      value.length > 0 ? newParams.set(key, value.join(',')) : newParams.delete(key);
-    } else if (typeof value === 'boolean') {
-      value ? newParams.set(key, 'true') : newParams.delete(key);
-    }
-    
-    setSearchParams(newParams, { replace: false }); // replace: false = History-Eintrag
-  }, [searchParams, setSearchParams]);
+### Task 7: Rechte Spalte - Kontaktformular
+- Formular-Ueberschrift: "[Name] fuer ein Projekt anfragen"
+- Felder: Dein Name, E-Mail, Projekt-Details (Textarea), Zeitrahmen (Select), Budget (Select)
+- Absenden an `contact_requests` Tabelle
+- Validierung mit zod
+- Erfolgs-Toast nach Absenden
 
-  // Alle Filter loeschen
-  const clearAll = useCallback(() => {
-    setSearchParams({}, { replace: false });
-  }, [setSearchParams]);
+### Task 8: Aehnliche Profile Sektion
+- Ueberschrift "Aehnliche Profile"
+- 4 Designer-Cards in einer Reihe
+- Filter: Gleicher Beruf, gleiche Region (falls moeglich)
+- Bestehende `DesignerCard` Komponente wiederverwenden
+- Aktuellen Designer ausschliessen
 
-  return { filters, setFilter, clearAll };
-}
-```
+### Task 9: Navigation und Verlinkung
+- "Zurueck" Button (Browser-History)
+- "Mehr Profile entdecken" Button (Link zu /designer mit Profession-Filter)
+- DesignerCard auf Designers.tsx verlinkt jetzt zur Detailseite
 
-### 2. Designers.tsx refactoren
+---
 
-**Datei: src/pages/Designers.tsx**
-
-Lokale State-Variablen durch den Hook ersetzen:
-
-**Vorher (lokaler State):**
-```
-const [selectedBundeslaender, setSelectedBundeslaender] = useState<string[]>([]);
-const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevelType[]>(initialBudgets);
-const [selectedIndustryLabels, setSelectedIndustryLabels] = useState<string[]>([]);
-const [showAwardWinners, setShowAwardWinners] = useState(false);
-const [showStudents, setShowStudents] = useState(false);
-const [selectedProfessions] = useState<ProfessionType[]>(initialProfessions);
-```
-
-**Nachher (URL-synchronisiert):**
-```
-const { filters, setFilter, clearAll } = useFilterParams();
-
-const selectedProfessions = filters.professions as ProfessionType[];
-const selectedBundeslaender = filters.bundeslaender;
-const selectedBudgets = filters.budgets as BudgetLevelType[];
-const selectedIndustryLabels = filters.industries;
-const showAwardWinners = filters.showAwardWinners;
-const showStudents = filters.showStudents;
-```
-
-**Handler anpassen:**
+## Komponenten-Struktur
 
 ```
-const handleBundeslandChange = (bundesland: string) => {
-  const newValue = selectedBundeslaender.includes(bundesland)
-    ? selectedBundeslaender.filter((b) => b !== bundesland)
-    : [...selectedBundeslaender, bundesland];
-  setFilter('bundesland', newValue);
-};
-
-const handleBudgetChange = (budget: BudgetLevelType) => {
-  const newValue = selectedBudgets.includes(budget)
-    ? selectedBudgets.filter((b) => b !== budget)
-    : [...selectedBudgets, budget];
-  setFilter('budget', newValue);
-};
-
-const handleIndustryChange = (industry: string) => {
-  const newValue = selectedIndustryLabels.includes(industry)
-    ? selectedIndustryLabels.filter((i) => i !== industry)
-    : [...selectedIndustryLabels, industry];
-  setFilter('industry', newValue);
-};
-
-const handleClearAll = () => clearAll();
-
-const handleRemoveFilter = (type, value) => {
-  switch (type) {
-    case 'bundesland':
-      setFilter('bundesland', selectedBundeslaender.filter((b) => b !== value));
-      break;
-    case 'budget':
-      setFilter('budget', selectedBudgets.filter((b) => b !== value));
-      break;
-    case 'industry':
-      setFilter('industry', selectedIndustryLabels.filter((i) => i !== value));
-      break;
-  }
-};
+src/pages/DesignerProfile.tsx
+src/hooks/useDesignerProfile.ts
+src/components/profile/
+  ProfileHeader.tsx      (Task 3)
+  PortfolioGallery.tsx   (Task 4)
+  ProfileBio.tsx         (Task 5)
+  ProfileSidebar.tsx     (Task 6)
+  ContactForm.tsx        (Task 7)
+  SimilarProfiles.tsx    (Task 8)
 ```
 
 ---
@@ -144,31 +89,21 @@ const handleRemoveFilter = (type, value) => {
 
 | Datei | Aenderung |
 |-------|-----------|
-| `src/hooks/useFilterParams.ts` | **NEU** - Custom Hook fuer URL-Synchronisation |
-| `src/pages/Designers.tsx` | useState durch useFilterParams ersetzen, Handler anpassen |
+| `src/App.tsx` | Route `/profil/:id` hinzufuegen |
+| `src/pages/DesignerProfile.tsx` | **NEU** - Hauptseite |
+| `src/hooks/useDesignerProfile.ts` | **NEU** - Daten-Hook |
+| `src/components/profile/*` | **NEU** - 6 Komponenten |
+| `src/components/designers/DesignerCard.tsx` | Link zur Detailseite hinzufuegen |
 
 ---
 
-## Erwartetes Verhalten
+## Empfohlene Reihenfolge
 
-| Aktion | Ergebnis |
-|--------|----------|
-| Filter aendern | URL aktualisiert sich sofort |
-| Seite refreshen (F5) | Filter bleiben aktiv |
-| URL teilen | Empfaenger sieht gleiche Filter |
-| Zurueck-Button | Vorherige Filter-Kombination |
-| Vorwaerts-Button | Naechste Filter-Kombination |
-| "Alle Filter loeschen" | URL wird geleert, alle Filter weg |
-
----
-
-## Beispiel-Workflow
-
-```
-1. User oeffnet /designer
-2. Waehlt "Wien" → URL: /designer?bundesland=Wien
-3. Waehlt "€€" → URL: /designer?bundesland=Wien&budget=€€
-4. Aktiviert "Preisgekroent" → URL: /designer?bundesland=Wien&budget=€€&awards=true
-5. Klickt Zurueck → URL: /designer?bundesland=Wien&budget=€€ (Awards weg)
-6. Teilt Link → Freund sieht exakt die gleichen Filter
-```
+1. Task 1 + 2 (Route + Hook) - Basis funktioniert
+2. Task 3 (Header) - Erste sichtbare Inhalte
+3. Task 4 (Galerie) - Visuelles Highlight
+4. Task 6 (Sidebar) - Layout komplett
+5. Task 5 (Bio) - Weitere Inhalte
+6. Task 7 (Kontaktformular) - Interaktivitaet
+7. Task 8 (Aehnliche Profile) - Abschluss
+8. Task 9 (Verlinkung) - Integration
