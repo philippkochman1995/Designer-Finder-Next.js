@@ -12,24 +12,23 @@ export function ProfessionCard({ profession, isSelected, onToggle }: ProfessionC
     <button
       onClick={() => onToggle(profession.id)}
       className={cn(
-        "group relative flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 text-center transition-all duration-200",
-        "hover:shadow-card-hover hover:-translate-y-1",
+        "group relative flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 p-3 text-center transition-all duration-200",
+        "hover:shadow-sm hover:-translate-y-0.5",
         isSelected
-          ? "border-primary bg-primary/5 shadow-card"
+          ? "border-primary bg-primary/10 shadow-sm"
           : "border-border bg-card hover:border-primary/50"
       )}
     >
-      <span className="text-3xl" role="img" aria-label={profession.label}>
+      <span className="text-2xl" role="img" aria-label={profession.label}>
         {profession.icon}
       </span>
-      <div className="space-y-0.5">
-        <h3 className="font-display font-semibold text-sm">{profession.label}</h3>
-        <p className="text-xs text-muted-foreground">{profession.description}</p>
+      <div className="space-y-0">
+        <h3 className="font-display font-semibold text-xs">{profession.label}</h3>
       </div>
       {isSelected && (
-        <div className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary">
+        <div className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary">
           <svg
-            className="h-3 w-3 text-primary-foreground"
+            className="h-2.5 w-2.5 text-primary-foreground"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

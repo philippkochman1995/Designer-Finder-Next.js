@@ -14,7 +14,7 @@ const budgets: { value: BudgetLevel; description: string }[] = [
 
 export function BudgetSelector({ selectedBudgets, onToggle }: BudgetSelectorProps) {
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-2">
       {budgets.map((budget) => {
         const isSelected = selectedBudgets.includes(budget.value);
         return (
@@ -22,15 +22,15 @@ export function BudgetSelector({ selectedBudgets, onToggle }: BudgetSelectorProp
             key={budget.value}
             onClick={() => onToggle(budget.value)}
             className={cn(
-              "group flex flex-col items-center gap-1 rounded-xl border-2 px-6 py-3 transition-all duration-200",
-              "hover:shadow-card hover:-translate-y-0.5",
+              "group flex flex-col items-center gap-1 rounded-lg border-2 px-4 py-2 transition-all duration-200",
+              "hover:shadow-sm hover:-translate-y-0.5",
               isSelected
-                ? "border-primary bg-primary/5"
+                ? "border-primary bg-primary/10 shadow-sm"
                 : "border-border bg-card hover:border-primary/50"
             )}
           >
             <span className={cn(
-              "font-display text-xl font-bold transition-colors",
+              "font-display text-lg font-bold transition-colors",
               isSelected ? "text-primary" : "text-foreground"
             )}>
               {budget.value}
