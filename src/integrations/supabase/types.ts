@@ -14,16 +14,293 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      contact_requests: {
+        Row: {
+          created_at: string
+          designer_id: string
+          id: string
+          is_read: boolean
+          message: string
+          sender_email: string
+          sender_name: string
+        }
+        Insert: {
+          created_at?: string
+          designer_id: string
+          id?: string
+          is_read?: boolean
+          message: string
+          sender_email: string
+          sender_name: string
+        }
+        Update: {
+          created_at?: string
+          designer_id?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          sender_email?: string
+          sender_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_requests_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      designer_profiles: {
+        Row: {
+          bio: string | null
+          budget_level: Database["public"]["Enums"]["budget_level_type"]
+          bundesland: string | null
+          city: string | null
+          created_at: string
+          id: string
+          is_award_winner: boolean
+          is_student: boolean
+          is_verified: boolean
+          is_visible: boolean
+          market: Database["public"]["Enums"]["market_type"]
+          postal_code: string | null
+          profession: Database["public"]["Enums"]["profession_type"]
+          street: string | null
+          tagline: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+          years_experience: string | null
+        }
+        Insert: {
+          bio?: string | null
+          budget_level?: Database["public"]["Enums"]["budget_level_type"]
+          bundesland?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_award_winner?: boolean
+          is_student?: boolean
+          is_verified?: boolean
+          is_visible?: boolean
+          market?: Database["public"]["Enums"]["market_type"]
+          postal_code?: string | null
+          profession: Database["public"]["Enums"]["profession_type"]
+          street?: string | null
+          tagline?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+          years_experience?: string | null
+        }
+        Update: {
+          bio?: string | null
+          budget_level?: Database["public"]["Enums"]["budget_level_type"]
+          bundesland?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_award_winner?: boolean
+          is_student?: boolean
+          is_verified?: boolean
+          is_visible?: boolean
+          market?: Database["public"]["Enums"]["market_type"]
+          postal_code?: string | null
+          profession?: Database["public"]["Enums"]["profession_type"]
+          street?: string | null
+          tagline?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+          years_experience?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "designer_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favorites: {
+        Row: {
+          created_at: string
+          designer_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          designer_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          designer_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolio_images: {
+        Row: {
+          created_at: string
+          description: string | null
+          designer_id: string
+          display_order: number
+          id: string
+          image_url: string
+          industry: Database["public"]["Enums"]["industry_type"]
+          title: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          designer_id: string
+          display_order?: number
+          id?: string
+          image_url: string
+          industry: Database["public"]["Enums"]["industry_type"]
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          designer_id?: string
+          display_order?: number
+          id?: string
+          image_url?: string
+          industry?: Database["public"]["Enums"]["industry_type"]
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_images_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      owns_designer_profile: {
+        Args: { _designer_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "designer" | "customer"
+      budget_level_type: "€" | "€€" | "€€€"
+      industry_type:
+        | "events"
+        | "finanzen_recht"
+        | "gesundheit"
+        | "handel"
+        | "handwerk"
+        | "immobilien"
+        | "kunst_kultur"
+        | "mode"
+        | "soziales"
+        | "technologie"
+        | "tourismus_gastronomie"
+        | "umwelt"
+      market_type: "AT" | "DE"
+      profession_type:
+        | "grafikdesign"
+        | "webdesign"
+        | "animation"
+        | "illustration"
+        | "fotografie"
+        | "videografie"
+        | "3d_artist"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +427,33 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "designer", "customer"],
+      budget_level_type: ["€", "€€", "€€€"],
+      industry_type: [
+        "events",
+        "finanzen_recht",
+        "gesundheit",
+        "handel",
+        "handwerk",
+        "immobilien",
+        "kunst_kultur",
+        "mode",
+        "soziales",
+        "technologie",
+        "tourismus_gastronomie",
+        "umwelt",
+      ],
+      market_type: ["AT", "DE"],
+      profession_type: [
+        "grafikdesign",
+        "webdesign",
+        "animation",
+        "illustration",
+        "fotografie",
+        "videografie",
+        "3d_artist",
+      ],
+    },
   },
 } as const
