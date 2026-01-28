@@ -1,122 +1,134 @@
 
 
-# Bilder-Sortierung nach Branchen-Filter
+# Filter von Dropdowns zu Checkboxen umstellen
 
 ## Zusammenfassung
-Wenn ein Branchen-Filter aktiv ist, werden die Portfolio-Bilder so sortiert, dass Bilder der gefilterten Branchen zuerst angezeigt werden. Bei mehreren passenden Bildern erscheinen diese hintereinander am Anfang der Slideshow.
+Die drei Filtergruppen (Bundesland, Budget, Branchen) werden von Dropdown-Menus auf direkt sichtbare Checkbox-Listen umgestellt. Das ermoeglicht schnelleres Filtern ohne zusaetzliche Klicks.
 
 ---
 
-## Schritt 1: Interface erweitern
+## Aenderungen
 
-### 1.1 PortfolioImage Interface erstellen
-Datei: `src/hooks/useDesigners.ts`
+### FilterBar.tsx komplett refactoren
 
-```text
-Aktuell:
-  portfolioImages: string[]
+**Entfernen:**
+- DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem
+- ChevronDown Icon
 
-Neu:
-  portfolioImages: {
-    url: string;
-    industry: IndustryType;
-  }[]
-```
+**Hinzufuegen:**
+- Checkbox Komponente aus `@/components/ui/checkbox`
 
 ---
 
-## Schritt 2: useDesigners Hook anpassen
+## Neues Layout
 
-### 2.1 Portfolio-Abfrage erweitern
-Statt nur `image_url` auch `industry` laden:
-
-```text
-SELECT designer_id, image_url, industry
-FROM portfolio_images
-WHERE designer_id IN (...)
-ORDER BY display_order ASC
-```
-
-### 2.2 Daten-Transformation anpassen
-Bilder als Objekte mit URL und Industrie speichern.
-
----
-
-## Schritt 3: Bilder nach Filter sortieren
-
-### 3.1 Sortier-Logik im Hook
-Wenn `filters.industries` aktiv ist:
+### Struktur
 
 ```text
-Sortier-Algorithmus:
-1. Bilder in zwei Gruppen teilen:
-   - matchingImages: Bilder deren industry im Filter ist
-   - otherImages: alle anderen Bilder
-2. Ergebnis: [...matchingImages, ...otherImages]
++--------------------------------------------------+
+| BUNDESLAND                                        |
+| [ ] Wien  [ ] Niederoesterreich  [ ] Steiermark  |
+| [ ] Oberoesterreich  [ ] Tirol  [ ] Salzburg     |
+| [ ] Kaernten  [ ] Vorarlberg  [ ] Burgenland     |
++--------------------------------------------------+
+| BUDGET                                            |
+| [ ] € - Einsteiger  [ ] €€ - Standard  [ ] €€€  |
++--------------------------------------------------+
+| BRANCHEN                                          |
+| [ ] Events  [ ] Finanzen & Recht  [ ] Gesundheit |
+| [ ] Handel  [ ] Handwerk  [ ] Immobilien  ...    |
++--------------------------------------------------+
+| [Toggle] Preisgekroente  [Toggle] Studierende    |
+| [Alle Filter loeschen]                           |
++--------------------------------------------------+
 ```
-
-### 3.2 Beispiel
-
-```text
-Filter: ["technologie", "mode"]
-
-Vorher (nach display_order):
-1. tourismus_gastronomie
-2. technologie
-3. mode
-4. finanzen_recht
-
-Nachher (sortiert):
-1. technologie    <- Match
-2. mode           <- Match
-3. tourismus_gastronomie
-4. finanzen_recht
-```
-
----
-
-## Schritt 4: DesignerCard aktualisieren
-
-### 4.1 Props anpassen
-Das Interface nutzt jetzt Objekte statt Strings:
-
-```text
-portfolioImages: { url: string; industry: IndustryType }[]
-```
-
-### 4.2 Bild-Anzeige anpassen
-Zugriff auf `portfolioImages[currentImageIndex].url` statt `portfolioImages[currentImageIndex]`.
 
 ---
 
 ## Technische Details
 
-### Datei-Aenderungen
+### Neue Imports
 
-| Datei | Aenderung |
-|-------|-----------|
-| `src/hooks/useDesigners.ts` | Interface erweitern, industry laden, Sortierung hinzufuegen |
-| `src/components/designers/DesignerCard.tsx` | portfolioImages als Objekt-Array nutzen |
+```text
+- Checkbox aus '@/components/ui/checkbox'
+- Label bleibt
+- Entfernen: DropdownMenu-Komponenten, ChevronDown
+```
 
-### Keine weiteren Aenderungen noetig
-- `Designers.tsx` bleibt unveraendert
-- Sortierung passiert automatisch im Hook basierend auf aktiven Filtern
+### Checkbox-Gruppe Struktur
+
+Jede Filtergruppe besteht aus:
+1. Ueberschrift (z.B. "Bundesland")
+2. Flexbox-Container mit Checkboxen
+3. Jede Checkbox: Icon + Label, klickbar
+
+### Beispiel einer Checkbox-Zeile
+
+```text
+<div className="flex items-center gap-2">
+  <Checkbox
+    id="bundesland-wien"
+    checked={selectedBundeslaender.includes('Wien')}
+    onCheckedChange={() => onBundeslandChange('Wien')}
+  />
+  <Label htmlFor="bundesland-wien" className="cursor-pointer">
+    Wien
+  </Label>
+</div>
+```
 
 ---
 
-## Erwartetes Verhalten
+## Styling
+
+### Filtergruppen-Container
 
 ```text
-1. Kein Branchen-Filter aktiv:
-   -> Bilder in Original-Reihenfolge (display_order)
-
-2. Filter "Technologie" aktiv:
-   -> Alle Technologie-Bilder zuerst
-   -> Dann restliche Bilder
-
-3. Filter "Mode" + "Handel" aktiv:
-   -> Alle Mode-Bilder zuerst
-   -> Dann alle Handel-Bilder
-   -> Dann restliche Bilder
+- Hintergrund: bg-card oder bg-muted/30
+- Rundung: rounded-lg
+- Padding: p-4
+- Abstand zwischen Gruppen: space-y-4
 ```
+
+### Checkbox-Grid
+
+```text
+- Display: flex flex-wrap
+- Gap: gap-x-6 gap-y-2
+- Fuer Branchen: evtl. 2-3 Spalten mit grid
+```
+
+---
+
+## Responsive Verhalten
+
+- Desktop: Alle Checkboxen nebeneinander in Wrap
+- Mobile: Checkboxen umbrechen automatisch
+- Branchen (12 Stueck): Optional in collapsible Section
+
+---
+
+## Datei-Aenderung
+
+| Datei | Aenderung |
+|-------|-----------|
+| `src/components/designers/FilterBar.tsx` | Dropdowns durch Checkbox-Gruppen ersetzen |
+
+### Keine weiteren Aenderungen noetig
+- Props-Interface bleibt identisch
+- Designers.tsx bleibt unveraendert
+- Active Filter Pills bleiben erhalten
+
+---
+
+## Erwartetes Ergebnis
+
+Vorher:
+- 3 Buttons die man klicken muss um Dropdown zu oeffnen
+- Dann Auswahl treffen
+
+Nachher:
+- Alle Optionen sofort sichtbar
+- Ein Klick auf Checkbox aktiviert/deaktiviert Filter
+- Schnelleres Arbeiten mit Filtern
 
