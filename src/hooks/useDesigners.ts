@@ -11,6 +11,8 @@ export interface PortfolioImage {
   industry: IndustryType;
 }
 
+type MembershipTierType = Database['public']['Enums']['membership_tier_type'];
+
 export interface DesignerWithPortfolio {
   id: string;
   name: string;
@@ -25,6 +27,17 @@ export interface DesignerWithPortfolio {
   isStudent: boolean;
   portfolioImages: PortfolioImage[];
   website: string | null;
+  membershipTier: MembershipTierType;
+}
+
+// Fisher-Yates Shuffle für zufällige Reihenfolge
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
 }
 
 interface UseDesignersFilters {
@@ -73,6 +86,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
       is_student,
       website,
       user_id,
+      membership_tier,
       profiles!inner(full_name)
     `)
     .eq('is_visible', true);
@@ -148,7 +162,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
   }
 
   // Step 5: Transform data to match frontend interface
-  return designers.map(d => ({
+  const transformedDesigners = designers.map(d => ({
     id: d.id,
     name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
     profession: d.profession,
@@ -162,7 +176,14 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     isStudent: d.is_student,
     portfolioImages: imagesByDesigner[d.id] || [],
     website: d.website,
+    membershipTier: d.membership_tier,
   }));
+
+  // Step 6: Shuffle within tier groups - paid accounts first, then free
+  const paidDesigners = transformedDesigners.filter(d => d.membershipTier !== 'free');
+  const freeDesigners = transformedDesigners.filter(d => d.membershipTier === 'free');
+
+  return [...shuffleArray(paidDesigners), ...shuffleArray(freeDesigners)];
 }
 
 export function useDesigners(filters: UseDesignersFilters = {}) {
