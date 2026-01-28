@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { FilterBar } from '@/components/designers/FilterBar';
@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { useDesigners } from '@/hooks/useDesigners';
+import { useFilterParams } from '@/hooks/useFilterParams';
 import {
   PROFESSIONS,
   getIndustryId,
@@ -19,19 +20,16 @@ type ProfessionType = Database['public']['Enums']['profession_type'];
 type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
 
 export default function Designers() {
-  const [searchParams] = useSearchParams();
-  
-  // Get initial filters from URL
-  const initialProfessions = (searchParams.get('profession')?.split(',') || []) as ProfessionType[];
-  const initialBudgets = (searchParams.get('budget')?.split(',') || []) as BudgetLevelType[];
+  // URL-synchronized filter state
+  const { filters, setFilter, clearAll } = useFilterParams();
 
-  // Filter state
-  const [selectedBundeslaender, setSelectedBundeslaender] = useState<string[]>([]);
-  const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevelType[]>(initialBudgets);
-  const [selectedIndustryLabels, setSelectedIndustryLabels] = useState<string[]>([]);
-  const [showAwardWinners, setShowAwardWinners] = useState(false);
-  const [showStudents, setShowStudents] = useState(false);
-  const [selectedProfessions] = useState<ProfessionType[]>(initialProfessions);
+  // Extract filter values from URL state
+  const selectedProfessions = filters.professions as ProfessionType[];
+  const selectedBundeslaender = filters.bundeslaender;
+  const selectedBudgets = filters.budgets as BudgetLevelType[];
+  const selectedIndustryLabels = filters.industries;
+  const showAwardWinners = filters.showAwardWinners;
+  const showStudents = filters.showStudents;
 
   // Convert industry labels to DB enum values
   const selectedIndustries = useMemo(() => {
@@ -59,49 +57,50 @@ export default function Designers() {
     return 'Alle Designer';
   }, [selectedProfessions]);
 
-  // Filter handlers
+  // Filter handlers - update URL instead of local state
   const handleBundeslandChange = (bundesland: string) => {
-    setSelectedBundeslaender((prev) =>
-      prev.includes(bundesland)
-        ? prev.filter((b) => b !== bundesland)
-        : [...prev, bundesland]
-    );
+    const newValue = selectedBundeslaender.includes(bundesland)
+      ? selectedBundeslaender.filter((b) => b !== bundesland)
+      : [...selectedBundeslaender, bundesland];
+    setFilter('bundesland', newValue);
   };
 
   const handleBudgetChange = (budget: BudgetLevelType) => {
-    setSelectedBudgets((prev) =>
-      prev.includes(budget)
-        ? prev.filter((b) => b !== budget)
-        : [...prev, budget]
-    );
+    const newValue = selectedBudgets.includes(budget)
+      ? selectedBudgets.filter((b) => b !== budget)
+      : [...selectedBudgets, budget];
+    setFilter('budget', newValue);
   };
 
   const handleIndustryChange = (industry: string) => {
-    setSelectedIndustryLabels((prev) =>
-      prev.includes(industry)
-        ? prev.filter((i) => i !== industry)
-        : [...prev, industry]
-    );
+    const newValue = selectedIndustryLabels.includes(industry)
+      ? selectedIndustryLabels.filter((i) => i !== industry)
+      : [...selectedIndustryLabels, industry];
+    setFilter('industry', newValue);
+  };
+
+  const handleAwardWinnersChange = (value: boolean) => {
+    setFilter('awards', value);
+  };
+
+  const handleStudentsChange = (value: boolean) => {
+    setFilter('students', value);
   };
 
   const handleClearAll = () => {
-    setSelectedBundeslaender([]);
-    setSelectedBudgets([]);
-    setSelectedIndustryLabels([]);
-    setShowAwardWinners(false);
-    setShowStudents(false);
+    clearAll();
   };
 
   const handleRemoveFilter = (type: 'bundesland' | 'budget' | 'industry', value: string) => {
     switch (type) {
       case 'bundesland':
-        setSelectedBundeslaender((prev) => prev.filter((b) => b !== value));
+        setFilter('bundesland', selectedBundeslaender.filter((b) => b !== value));
         break;
       case 'budget':
-        setSelectedBudgets((prev) => prev.filter((b) => b !== value));
+        setFilter('budget', selectedBudgets.filter((b) => b !== value));
         break;
       case 'industry':
-        setSelectedIndustryLabels((prev) => prev.filter((i) => i !== value));
+        setFilter('industry', selectedIndustryLabels.filter((i) => i !== value));
         break;
     }
   };
@@ -145,8 +144,8 @@ export default function Designers() {
               onBundeslandChange={handleBundeslandChange}
               onBudgetChange={handleBudgetChange}
               onIndustryChange={handleIndustryChange}
-              onAwardWinnersChange={setShowAwardWinners}
-              onStudentsChange={setShowStudents}
+              onAwardWinnersChange={handleAwardWinnersChange}
+              onStudentsChange={handleStudentsChange}
               onClearAll={handleClearAll}
               onRemoveFilter={handleRemoveFilter}
             />
