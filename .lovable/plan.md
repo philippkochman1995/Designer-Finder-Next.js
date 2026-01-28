@@ -1,163 +1,104 @@
 
+# Design-Anpassung an PDF-Mockups
 
-# Designer Finder – MVP Implementierungsplan
-
-## Übersicht
-Eine Plattform, auf der Kunden verifizierte Designer aus verschiedenen Professionen finden und kontaktieren können. Designer können Profile anlegen und ihre Sichtbarkeit durch verschiedene Mitgliedschaftsstufen erhöhen.
-
----
-
-## Phase 1: Grundstruktur & Startseite
-
-### Startseite mit Kategorieauswahl
-- **Hero-Bereich** mit Überschrift "Finde den richtigen Designer in 30 Sekunden"
-- **Professions-Auswahl** als anklickbare Karten/Buttons:
-  - Grafikdesign, Webdesign, Animation, Illustration, Fotografie, Videografie, 3D Artist
-- **Budget-Schnellauswahl** (€, €€, €€€)
-- **"Designer anzeigen" Button** der zur gefilterten Übersicht führt
-
-### Navigation
-- Logo "DesignerFinder"
-- Links: Designer finden, Warum DesignerFinder
-- Marktauswahl (AT/DE)
-- Merkliste mit Anzahl
-- Anmelden/Beitreten Buttons
+## Zusammenfassung
+Das aktuelle Design verwendet ein Navy/Coral-Farbschema mit dunklem Hero-Bereich. Die Mockups aus dem PDF zeigen jedoch ein helles, minimalistisches Design mit blauer Primärfarbe und einem Foto-Hintergrund im Hero-Bereich.
 
 ---
 
-## Phase 2: Designer-Übersichtsseite (Professions-Seite)
+## Geplante Änderungen
 
-### Filterleiste
-- **Bundesland** (Dropdown mit Checkboxen)
-- **Budget** (€, €€, €€€ als Checkboxen)
-- **Branchen** (Events, Finanzen & Recht, Gesundheit, Handel, etc.)
-- **Preisgekrönte Designer** (Toggle)
-- **Studierende** (Toggle)
-- **"Alle Filter löschen"** Button + einzelne Filter-Pillen entfernbar
+### 1. Farbschema anpassen
+**Aktuell:** Coral/Orange als Primärfarbe (`hsl(14 100% 57%)`)
+**Neu:** Blau als Primärfarbe (`~#4A7CFF` / `hsl(224 100% 65%)`)
 
-### Designer-Karten Grid (4x4)
-- Portfolio-Slideshow (klickbar)
-- Name & Badges (Preisgekrönter Designer, Student, Pro)
-- Profession, Budget-Symbol, Jahre Erfahrung
-- Tag-Line
-- Adresse (Straße, Bundesland)
-- Herz-Icon zum Merken
+| Token | Aktuell | Neu |
+|-------|---------|-----|
+| `--primary` | Coral `14 100% 57%` | Blau `224 100% 65%` |
+| `--ring` | Coral | Blau |
+| `--gradient-hero` | Navy Gradient | Entfernen (Foto-Hintergrund) |
 
-### Pagination
-- Maximal 16 Profile pro Seite
-- Bezahlte Accounts vor Free-Accounts
-- Zufällige Reihenfolge innerhalb der Kategorien
+### 2. Hero-Bereich umgestalten
+**Aktuell:** Dunkler Navy-Gradient mit zentriertem Text
+**Neu laut Mockup:**
+- Vollbild-Hintergrundbild (Designer-Arbeitsplatz-Foto)
+- Semi-transparente weiße Karte auf der linken Seite
+- Kategorieauswahl und Budget-Selector in der Karte
+- Blauer "Designer anzeigen" Button
 
----
+### 3. Header modernisieren
+- Hellerer, cleaner Look
+- Blaue Primärfarbe für "Beitreten" Button
+- Suchfeld in der Navigation (optional, für spätere Phase)
 
-## Phase 3: Designer-Detailseite
-
-### Profil-Header
-- Profilbild
-- Name mit Badges
-- Profession, Budget, Erfahrungsjahre
-- Tag-Line
-- Website-Link & Social Links
-
-### Portfolio-Galerie
-- Erweiterte Slideshow
-- Branchen-Tags pro Bild
-
-### Informations-Bereiche
-- **Biografie** (ausführlicher Text)
-- **Berufserfahrung**
-- **Auszeichnungen** (falls vorhanden)
-- **Bisherige Kunden**
-
-### Kontaktformular
-- Name, E-Mail, Nachricht
-- "Nachricht senden" Button
-
-### Interaktionen
-- Herz-Icon zum Merken
-- Share-Funktion
+### 4. Karten-Design anpassen
+- Hellere Borders und Shadows
+- Blauer Akzent bei Selektion statt Coral
+- Checkmark-Badge in Blau
 
 ---
 
-## Phase 4: Merkliste & Suche
+## Technische Änderungen
 
-### Merkliste-Seite
-- Liste aller gemerkten Profile
-- Entfernen-Funktion
-- Teilbarer Link zur Liste
+### Datei: `src/index.css`
+- Primärfarbe von Coral auf Blau ändern
+- Ring-Farbe anpassen
+- Hero-Gradient durch Foto-Hintergrund ersetzen
+- Neue CSS-Klasse für Hero-Overlay erstellen
 
-### Text-Suche
-- Suchfeld mit Fehlertoleranz (Fuzzy Search)
-- Eigene Suchergebnisse-Seite
-- Profile ohne zusätzliche Filter anzeigen
+### Datei: `src/components/home/HeroSection.tsx`
+- Layout ändern: Split-Screen mit Foto rechts, Karte links
+- Hintergrundbild hinzufügen (Platzhalter oder Unsplash)
+- Semi-transparente weiße Karte für Inhalt
+- Text-Farben anpassen (dunkel statt hell)
 
----
+### Datei: `src/components/home/ProfessionCard.tsx`
+- Border-Color bei Selektion auf Blau
+- Checkmark-Badge in Blau
 
-## Phase 5: Designer-Bereich
+### Datei: `src/components/home/BudgetSelector.tsx`
+- Selektierte Farbe auf Blau ändern
 
-### Registrierung & Login
-- E-Mail/Passwort Authentifizierung
-- Manuelle Überprüfung vor Freischaltung
+### Datei: `src/components/layout/Header.tsx`
+- Button-Styling validieren (wird automatisch blau durch CSS-Variable)
 
-### Profil-Verwaltung (Dashboard)
-- Alle Profilinformationen bearbeiten
-- Portfolio-Bilder hochladen & Branchen zuordnen
-- Mitgliedschaft verwalten
-
-### Reporting/Analytics
-- Profil-Views
-- Profil-Klicks
-- Slideshow-Interaktionen
-- Kontaktanfragen
-- Website-Klicks
+### Datei: `src/components/layout/Footer.tsx`
+- Logo-Hintergrund wird automatisch blau durch CSS-Variable
 
 ---
 
-## Phase 6: Pricing & Mitgliedschaften
+## Visuelles Ergebnis
 
-### 4 Stufen im MVP
-| Feature | Free | Plus (24€) | Studio (44€) | Agency (110€) |
-|---------|------|------------|--------------|---------------|
-| Bevorzugtes Ranking | ❌ | ✅ | ✅ | ✅ |
-| Professionen | 1 | 1 | 3 | 5 |
-| Slideshow Fotos | 5 | 7 | 10 | 15 |
-| Awards anzeigen | ❌ | ✅ | ✅ | ✅ |
-| Mehrere Locations | ❌ | ❌ | ✅ | ✅ |
-| Branchen-Match | ❌ | ❌ | ✅ | ✅ |
-
----
-
-## Technische Grundlagen
-
-### Backend (Supabase)
-- **Datenbank-Tabellen**: profiles, portfolio_images, favorites, contact_requests, analytics
-- **Authentifizierung**: E-Mail/Passwort für Designer
-- **Storage**: Portfolio-Bilder, Profilbilder
-- **Row Level Security**: Datenschutz & Zugriffsrechte
-
-### Design-Stil
-- **Modern & Lebhaft**: Klare Linien, lebendige Akzentfarben
-- **Professionelle Typografie**
-- **Responsive Design** für alle Geräte
-- **Sprache**: Nur Deutsch
-
-### SEO
-- Jedes Profil als eigene indexierbare Seite
-- Semantische HTML-Struktur
-- Meta-Tags für alle Seiten
+```text
++----------------------------------------------------------+
+|  [DF] DesignerFinder    Designer finden    AT v  [♡] [B] |
++----------------------------------------------------------+
+|                                                          |
+|   +------------------------+                             |
+|   | Finde den richtigen    |                            |
+|   | Designer               |     [HERO-FOTO:            |
+|   |                        |      Designer am           |
+|   | [Profession Cards]     |      Arbeitsplatz]         |
+|   |                        |                            |
+|   | [Budget: € €€ €€€]     |                            |
+|   |                        |                            |
+|   | [Designer anzeigen ->] |                            |
+|   +------------------------+                             |
+|                                                          |
++----------------------------------------------------------+
+```
 
 ---
 
-## MVP-Reihenfolge
+## Implementierungsschritte
 
-1. **Startseite** mit Kategorieauswahl
-2. **Designer-Übersicht** mit Filtern (Dummy-Daten)
-3. **Supabase-Integration** mit echten Daten
-4. **Designer-Detailseite**
-5. **Merkliste** (ohne Login für Kunden)
-6. **Designer-Registrierung & Login**
-7. **Dashboard für Designer**
-8. **Kontaktformular**
-9. **Suche mit Fuzzy-Matching**
-10. **Analytics & Reporting**
+1. **CSS-Variablen aktualisieren** - Primärfarbe auf Blau ändern
+2. **Hero-Layout umbauen** - Split-Screen mit Hintergrundbild
+3. **Hero-Karte erstellen** - Semi-transparente weiße Card
+4. **Komponenten anpassen** - ProfessionCard, BudgetSelector
+5. **Testen** - Alle Seiten auf konsistente Farbgebung prüfen
 
+---
+
+## Hinweis zum Hintergrundbild
+Für das Hero-Bild wird zunächst ein Platzhalter-Bild verwendet. Du kannst später ein eigenes Bild hochladen oder einen Unsplash-Link bereitstellen.
