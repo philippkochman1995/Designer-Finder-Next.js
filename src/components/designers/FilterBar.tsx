@@ -3,7 +3,13 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ChevronDown } from 'lucide-react';
 import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from '@/lib/constants';
 
 interface FilterBarProps {
@@ -44,74 +50,71 @@ export function FilterBar({
 
   return (
     <div className="space-y-4">
-      {/* Bundesland Filter */}
-      <div className="rounded-lg bg-muted/30 p-4">
-        <h3 className="mb-3 text-sm font-medium text-muted-foreground">Bundesland</h3>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {BUNDESLAENDER_AT.map((bundesland) => (
-            <div key={bundesland} className="flex items-center gap-2">
-              <Checkbox
-                id={`bundesland-${bundesland}`}
+      {/* Filter Controls */}
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Bundesland Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Bundesland
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 w-56 bg-popover">
+            {BUNDESLAENDER_AT.map((bundesland) => (
+              <DropdownMenuCheckboxItem
+                key={bundesland}
                 checked={selectedBundeslaender.includes(bundesland)}
                 onCheckedChange={() => onBundeslandChange(bundesland)}
-              />
-              <Label 
-                htmlFor={`bundesland-${bundesland}`} 
-                className="cursor-pointer text-sm"
               >
                 {bundesland}
-              </Label>
-            </div>
-          ))}
-        </div>
-      </div>
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-      {/* Budget Filter */}
-      <div className="rounded-lg bg-muted/30 p-4">
-        <h3 className="mb-3 text-sm font-medium text-muted-foreground">Budget</h3>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {BUDGET_LEVELS.map((budget) => (
-            <div key={budget.value} className="flex items-center gap-2">
-              <Checkbox
-                id={`budget-${budget.value}`}
+        {/* Budget Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Budget
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 bg-popover">
+            {BUDGET_LEVELS.map((budget) => (
+              <DropdownMenuCheckboxItem
+                key={budget.value}
                 checked={selectedBudgets.includes(budget.value)}
                 onCheckedChange={() => onBudgetChange(budget.value)}
-              />
-              <Label 
-                htmlFor={`budget-${budget.value}`} 
-                className="cursor-pointer text-sm"
               >
                 {budget.value} – {budget.description}
-              </Label>
-            </div>
-          ))}
-        </div>
-      </div>
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-      {/* Branchen Filter */}
-      <div className="rounded-lg bg-muted/30 p-4">
-        <h3 className="mb-3 text-sm font-medium text-muted-foreground">Branchen</h3>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
-          {INDUSTRIES.map((industry) => (
-            <div key={industry.id} className="flex items-center gap-2">
-              <Checkbox
-                id={`industry-${industry.id}`}
+        {/* Branchen Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Branchen
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 max-h-64 overflow-y-auto bg-popover">
+            {INDUSTRIES.map((industry) => (
+              <DropdownMenuCheckboxItem
+                key={industry.id}
                 checked={selectedIndustries.includes(industry.label)}
                 onCheckedChange={() => onIndustryChange(industry.label)}
-              />
-              <Label 
-                htmlFor={`industry-${industry.id}`} 
-                className="cursor-pointer text-sm"
               >
                 {industry.label}
-              </Label>
-            </div>
-          ))}
-        </div>
-      </div>
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-      {/* Toggles and Clear All */}
-      <div className="flex flex-wrap items-center gap-3">
         {/* Award Winners Toggle */}
         <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
           <Switch
