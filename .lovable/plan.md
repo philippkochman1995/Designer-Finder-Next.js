@@ -1,74 +1,174 @@
 
+# URL-Synchronisation fuer Filter-Parameter
 
-# Stabile Sortierung - Bug-Fix
+## Ziel
+Alle aktiven Filter werden in der URL als Query-Parameter gespeichert und synchronisiert.
 
-## Problem-Analyse
-
-Die Reihenfolge ändert sich bei Tab-Wechsel aus zwei Gründen:
-
-1. **React Query refetcht bei Tab-Fokus**: Standardmäßig ist `refetchOnWindowFocus: true`, d.h. bei jedem Tab-Wechsel wird die Datenbank erneut abgefragt
-
-2. **Keine deterministische Datenbank-Reihenfolge**: Die Supabase-Query hat kein `ORDER BY`, also liefert PostgreSQL die Daten in beliebiger Reihenfolge. Selbst mit demselben Shuffle-Seed führt eine andere Eingabe-Reihenfolge zu einem anderen Ergebnis
-
-## Lösung
-
-Zwei Änderungen sind nötig:
-
-### 1. Datenbank-Query mit ORDER BY
-
-Die Designer-Query braucht eine explizite Sortierung, damit die Eingabedaten immer gleich sind:
-
-**Datei: src/hooks/useDesigners.ts**
-
-```text
-// Zeile 152 ändern - ORDER BY hinzufügen
-const { data: designers, error: designersError } = await query
-  .order('id', { ascending: true });  // Stabile Basis-Sortierung
+**Beispiel-URL:**
+```
+/designer?profession=webdesign&bundesland=Wien,Tirol&budget=€,€€&industry=technologie&awards=true&students=true
 ```
 
-### 2. React Query: refetchOnWindowFocus deaktivieren
+## Filter-Parameter Mapping
 
-Für diesen spezifischen Query das automatische Refetching bei Tab-Wechsel deaktivieren:
+| Filter | URL-Parameter | Beispiel |
+|--------|--------------|----------|
+| Berufe | `profession` | `webdesign,grafikdesign` |
+| Bundeslaender | `bundesland` | `Wien,Tirol` |
+| Budget | `budget` | `€,€€` |
+| Branchen | `industry` | `technologie,mode` |
+| Preisgekroente | `awards` | `true` |
+| Studierende | `students` | `true` |
 
-**Datei: src/hooks/useDesigners.ts**
+---
 
-```text
-export function useDesigners(filters: UseDesignersFilters = {}) {
-  return useQuery({
-    queryKey: ['designers', filters],
-    queryFn: () => fetchDesigners(filters),
-    refetchOnWindowFocus: false,  // NEU: Kein automatisches Neuladen bei Tab-Wechsel
-    staleTime: 5 * 60 * 1000,     // NEU: 5 Minuten als "fresh" betrachten
-  });
+## Technische Umsetzung
+
+### 1. Neuer Custom Hook: useFilterParams
+
+**Neue Datei: src/hooks/useFilterParams.ts**
+
+Dieser Hook kapselt die gesamte URL-Synchronisation:
+
+```
+import { useSearchParams } from 'react-router-dom';
+import { useCallback, useMemo } from 'react';
+
+export function useFilterParams() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // URL -> State: Parameter auslesen
+  const filters = useMemo(() => ({
+    professions: searchParams.get('profession')?.split(',').filter(Boolean) || [],
+    bundeslaender: searchParams.get('bundesland')?.split(',').filter(Boolean) || [],
+    budgets: searchParams.get('budget')?.split(',').filter(Boolean) || [],
+    industries: searchParams.get('industry')?.split(',').filter(Boolean) || [],
+    showAwardWinners: searchParams.get('awards') === 'true',
+    showStudents: searchParams.get('students') === 'true',
+  }), [searchParams]);
+
+  // State -> URL: Parameter setzen (mit History-Eintrag)
+  const setFilter = useCallback((key, value) => {
+    const newParams = new URLSearchParams(searchParams);
+    
+    if (Array.isArray(value)) {
+      value.length > 0 ? newParams.set(key, value.join(',')) : newParams.delete(key);
+    } else if (typeof value === 'boolean') {
+      value ? newParams.set(key, 'true') : newParams.delete(key);
+    }
+    
+    setSearchParams(newParams, { replace: false }); // replace: false = History-Eintrag
+  }, [searchParams, setSearchParams]);
+
+  // Alle Filter loeschen
+  const clearAll = useCallback(() => {
+    setSearchParams({}, { replace: false });
+  }, [setSearchParams]);
+
+  return { filters, setFilter, clearAll };
 }
 ```
 
+### 2. Designers.tsx refactoren
+
+**Datei: src/pages/Designers.tsx**
+
+Lokale State-Variablen durch den Hook ersetzen:
+
+**Vorher (lokaler State):**
+```
+const [selectedBundeslaender, setSelectedBundeslaender] = useState<string[]>([]);
+const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevelType[]>(initialBudgets);
+const [selectedIndustryLabels, setSelectedIndustryLabels] = useState<string[]>([]);
+const [showAwardWinners, setShowAwardWinners] = useState(false);
+const [showStudents, setShowStudents] = useState(false);
+const [selectedProfessions] = useState<ProfessionType[]>(initialProfessions);
+```
+
+**Nachher (URL-synchronisiert):**
+```
+const { filters, setFilter, clearAll } = useFilterParams();
+
+const selectedProfessions = filters.professions as ProfessionType[];
+const selectedBundeslaender = filters.bundeslaender;
+const selectedBudgets = filters.budgets as BudgetLevelType[];
+const selectedIndustryLabels = filters.industries;
+const showAwardWinners = filters.showAwardWinners;
+const showStudents = filters.showStudents;
+```
+
+**Handler anpassen:**
+
+```
+const handleBundeslandChange = (bundesland: string) => {
+  const newValue = selectedBundeslaender.includes(bundesland)
+    ? selectedBundeslaender.filter((b) => b !== bundesland)
+    : [...selectedBundeslaender, bundesland];
+  setFilter('bundesland', newValue);
+};
+
+const handleBudgetChange = (budget: BudgetLevelType) => {
+  const newValue = selectedBudgets.includes(budget)
+    ? selectedBudgets.filter((b) => b !== budget)
+    : [...selectedBudgets, budget];
+  setFilter('budget', newValue);
+};
+
+const handleIndustryChange = (industry: string) => {
+  const newValue = selectedIndustryLabels.includes(industry)
+    ? selectedIndustryLabels.filter((i) => i !== industry)
+    : [...selectedIndustryLabels, industry];
+  setFilter('industry', newValue);
+};
+
+const handleClearAll = () => clearAll();
+
+const handleRemoveFilter = (type, value) => {
+  switch (type) {
+    case 'bundesland':
+      setFilter('bundesland', selectedBundeslaender.filter((b) => b !== value));
+      break;
+    case 'budget':
+      setFilter('budget', selectedBudgets.filter((b) => b !== value));
+      break;
+    case 'industry':
+      setFilter('industry', selectedIndustryLabels.filter((i) => i !== value));
+      break;
+  }
+};
+```
+
 ---
 
-## Verhalten nach dem Fix
+## Datei-Aenderungen
+
+| Datei | Aenderung |
+|-------|-----------|
+| `src/hooks/useFilterParams.ts` | **NEU** - Custom Hook fuer URL-Synchronisation |
+| `src/pages/Designers.tsx` | useState durch useFilterParams ersetzen, Handler anpassen |
+
+---
+
+## Erwartetes Verhalten
 
 | Aktion | Ergebnis |
 |--------|----------|
-| Seite erstmals laden | Neuer Seed, neue Reihenfolge |
-| Tab wechseln und zurück | Gleiche Reihenfolge (aus Cache) |
-| Navigation innerhalb der App | Gleiche Reihenfolge |
-| Filter ändern | Gleiche Basis-Reihenfolge, nur gefiltert |
-| Browser Refresh (F5) | Neuer Seed, neue Reihenfolge |
-| Tab schließen und neu öffnen | Neuer Seed (sessionStorage weg) |
+| Filter aendern | URL aktualisiert sich sofort |
+| Seite refreshen (F5) | Filter bleiben aktiv |
+| URL teilen | Empfaenger sieht gleiche Filter |
+| Zurueck-Button | Vorherige Filter-Kombination |
+| Vorwaerts-Button | Naechste Filter-Kombination |
+| "Alle Filter loeschen" | URL wird geleert, alle Filter weg |
 
 ---
 
-## Datei-Änderungen
+## Beispiel-Workflow
 
-| Datei | Änderung |
-|-------|----------|
-| `src/hooks/useDesigners.ts` | `ORDER BY id` zur Query + `refetchOnWindowFocus: false` und `staleTime` zum useQuery |
-
----
-
-## Warum beides nötig ist
-
-- **Nur ORDER BY**: Bei Tab-Wechsel würde React Query trotzdem refetchen und shufflen
-- **Nur refetchOnWindowFocus: false**: Die Daten könnten bei Filter-Änderungen in anderer Reihenfolge kommen
-- **Beides zusammen**: Garantiert stabile Sortierung, egal wann die Daten geladen werden
-
+```
+1. User oeffnet /designer
+2. Waehlt "Wien" → URL: /designer?bundesland=Wien
+3. Waehlt "€€" → URL: /designer?bundesland=Wien&budget=€€
+4. Aktiviert "Preisgekroent" → URL: /designer?bundesland=Wien&budget=€€&awards=true
+5. Klickt Zurueck → URL: /designer?bundesland=Wien&budget=€€ (Awards weg)
+6. Teilt Link → Freund sieht exakt die gleichen Filter
+```
