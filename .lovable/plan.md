@@ -1,104 +1,59 @@
 
-# Design-Anpassung an PDF-Mockups
+# Beispielfotos für Designer-Galerien hinzufügen
 
 ## Zusammenfassung
-Das aktuelle Design verwendet ein Navy/Coral-Farbschema mit dunklem Hero-Bereich. Die Mockups aus dem PDF zeigen jedoch ein helles, minimalistisches Design mit blauer Primärfarbe und einem Foto-Hintergrund im Hero-Bereich.
+Ersetze die `/placeholder.svg` Bilder durch professionelle Beispielfotos, die zum jeweiligen Designer-Beruf passen. Jeder Designer bekommt 2-3 hochwertige Unsplash-Bilder, die seine Profession widerspiegeln.
 
 ---
 
 ## Geplante Änderungen
 
-### 1. Farbschema anpassen
-**Aktuell:** Coral/Orange als Primärfarbe (`hsl(14 100% 57%)`)
-**Neu:** Blau als Primärfarbe (`~#4A7CFF` / `hsl(224 100% 65%)`)
+### Bilder pro Profession
 
-| Token | Aktuell | Neu |
-|-------|---------|-----|
-| `--primary` | Coral `14 100% 57%` | Blau `224 100% 65%` |
-| `--ring` | Coral | Blau |
-| `--gradient-hero` | Navy Gradient | Entfernen (Foto-Hintergrund) |
-
-### 2. Hero-Bereich umgestalten
-**Aktuell:** Dunkler Navy-Gradient mit zentriertem Text
-**Neu laut Mockup:**
-- Vollbild-Hintergrundbild (Designer-Arbeitsplatz-Foto)
-- Semi-transparente weiße Karte auf der linken Seite
-- Kategorieauswahl und Budget-Selector in der Karte
-- Blauer "Designer anzeigen" Button
-
-### 3. Header modernisieren
-- Hellerer, cleaner Look
-- Blaue Primärfarbe für "Beitreten" Button
-- Suchfeld in der Navigation (optional, für spätere Phase)
-
-### 4. Karten-Design anpassen
-- Hellere Borders und Shadows
-- Blauer Akzent bei Selektion statt Coral
-- Checkmark-Badge in Blau
+| Profession | Bildthemen |
+|------------|------------|
+| **Grafikdesign** | Logo-Designs, Branding-Materialien, Print-Design |
+| **Webdesign** | Website-Screenshots, UI-Designs, App-Interfaces |
+| **Animation** | Motion Graphics, Animationsframes, Storyboards |
+| **Illustration** | Digitale Kunst, Zeichnungen, Buchillustrationen |
+| **Fotografie** | Portrait-Fotos, Produktfotos, Event-Fotografie |
+| **Videografie** | Film-Stills, Video-Equipment, Filmsets |
+| **3D Artist** | 3D-Renderings, CGI-Kunst, Product-Visualisierungen |
 
 ---
 
-## Technische Änderungen
+## Technische Umsetzung
 
-### Datei: `src/index.css`
-- Primärfarbe von Coral auf Blau ändern
-- Ring-Farbe anpassen
-- Hero-Gradient durch Foto-Hintergrund ersetzen
-- Neue CSS-Klasse für Hero-Overlay erstellen
+### Datei: `src/lib/constants.ts`
 
-### Datei: `src/components/home/HeroSection.tsx`
-- Layout ändern: Split-Screen mit Foto rechts, Karte links
-- Hintergrundbild hinzufügen (Platzhalter oder Unsplash)
-- Semi-transparente weiße Karte für Inhalt
-- Text-Farben anpassen (dunkel statt hell)
-
-### Datei: `src/components/home/ProfessionCard.tsx`
-- Border-Color bei Selektion auf Blau
-- Checkmark-Badge in Blau
-
-### Datei: `src/components/home/BudgetSelector.tsx`
-- Selektierte Farbe auf Blau ändern
-
-### Datei: `src/components/layout/Header.tsx`
-- Button-Styling validieren (wird automatisch blau durch CSS-Variable)
-
-### Datei: `src/components/layout/Footer.tsx`
-- Logo-Hintergrund wird automatisch blau durch CSS-Variable
-
----
-
-## Visuelles Ergebnis
+Ersetze alle `portfolioImages` Arrays mit echten Unsplash-URLs, passend zur Profession:
 
 ```text
-+----------------------------------------------------------+
-|  [DF] DesignerFinder    Designer finden    AT v  [♡] [B] |
-+----------------------------------------------------------+
-|                                                          |
-|   +------------------------+                             |
-|   | Finde den richtigen    |                            |
-|   | Designer               |     [HERO-FOTO:            |
-|   |                        |      Designer am           |
-|   | [Profession Cards]     |      Arbeitsplatz]         |
-|   |                        |                            |
-|   | [Budget: € €€ €€€]     |                            |
-|   |                        |                            |
-|   | [Designer anzeigen ->] |                            |
-|   +------------------------+                             |
-|                                                          |
-+----------------------------------------------------------+
+Beispiel für Grafikdesigner:
+portfolioImages: [
+  'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800',  // Logo Design
+  'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800',  // Branding
+  'https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800',  // Print
+]
+
+Beispiel für Webdesigner:
+portfolioImages: [
+  'https://images.unsplash.com/photo-1547658719-da2b51169166?w=800',  // Website
+  'https://images.unsplash.com/photo-1559028012-481c04fa702d?w=800',  // UI Design
+]
+
+Beispiel für Fotografen:
+portfolioImages: [
+  'https://images.unsplash.com/photo-1554048612-b6a482bc67e5?w=800',  // Portrait
+  'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?w=800',  // Product
+]
 ```
 
 ---
 
-## Implementierungsschritte
+## Ergebnis
 
-1. **CSS-Variablen aktualisieren** - Primärfarbe auf Blau ändern
-2. **Hero-Layout umbauen** - Split-Screen mit Hintergrundbild
-3. **Hero-Karte erstellen** - Semi-transparente weiße Card
-4. **Komponenten anpassen** - ProfessionCard, BudgetSelector
-5. **Testen** - Alle Seiten auf konsistente Farbgebung prüfen
-
----
-
-## Hinweis zum Hintergrundbild
-Für das Hero-Bild wird zunächst ein Platzhalter-Bild verwendet. Du kannst später ein eigenes Bild hochladen oder einen Unsplash-Link bereitstellen.
+- 16 Designer mit insgesamt ~35-40 echten Beispielfotos
+- Bilder sind passend zur jeweiligen Profession kuratiert
+- Slideshow-Navigation funktioniert mit den neuen Bildern
+- Visuell ansprechendes Grid, das einen realistischen Eindruck vermittelt
