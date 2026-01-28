@@ -3,10 +3,20 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Designers from "./pages/Designers";
 import DesignerProfile from "./pages/DesignerProfile";
 import Favorites from "./pages/Favorites";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import { DashboardLayout } from "./components/dashboard/DashboardLayout";
+import ProfileEditor from "./pages/dashboard/ProfileEditor";
+import PortfolioManager from "./pages/dashboard/PortfolioManager";
+import ContactRequests from "./pages/dashboard/ContactRequests";
+import Settings from "./pages/dashboard/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -14,18 +24,39 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/designer" element={<Designers />} />
-          <Route path="/profil/:id" element={<DesignerProfile />} />
-          <Route path="/merkliste" element={<Favorites />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/designer" element={<Designers />} />
+            <Route path="/profil/:id" element={<DesignerProfile />} />
+            <Route path="/merkliste" element={<Favorites />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/registrieren" element={<Register />} />
+            
+            {/* Protected Dashboard Routes */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute requireDesigner>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Dashboard />} />
+              <Route path="profil" element={<ProfileEditor />} />
+              <Route path="portfolio" element={<PortfolioManager />} />
+              <Route path="anfragen" element={<ContactRequests />} />
+              <Route path="einstellungen" element={<Settings />} />
+            </Route>
+
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
