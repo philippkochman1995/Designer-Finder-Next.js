@@ -1,0 +1,205 @@
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ChevronDown } from 'lucide-react';
+import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from '@/lib/constants';
+
+interface FilterBarProps {
+  selectedBundeslaender: string[];
+  selectedBudgets: BudgetLevel[];
+  selectedIndustries: string[];
+  showAwardWinners: boolean;
+  showStudents: boolean;
+  onBundeslandChange: (bundesland: string) => void;
+  onBudgetChange: (budget: BudgetLevel) => void;
+  onIndustryChange: (industry: string) => void;
+  onAwardWinnersChange: (value: boolean) => void;
+  onStudentsChange: (value: boolean) => void;
+  onClearAll: () => void;
+  onRemoveFilter: (type: 'bundesland' | 'budget' | 'industry', value: string) => void;
+}
+
+export function FilterBar({
+  selectedBundeslaender,
+  selectedBudgets,
+  selectedIndustries,
+  showAwardWinners,
+  showStudents,
+  onBundeslandChange,
+  onBudgetChange,
+  onIndustryChange,
+  onAwardWinnersChange,
+  onStudentsChange,
+  onClearAll,
+  onRemoveFilter,
+}: FilterBarProps) {
+  const hasActiveFilters =
+    selectedBundeslaender.length > 0 ||
+    selectedBudgets.length > 0 ||
+    selectedIndustries.length > 0 ||
+    showAwardWinners ||
+    showStudents;
+
+  return (
+    <div className="space-y-4">
+      {/* Filter Controls */}
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Bundesland Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Bundesland
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 w-56 bg-popover">
+            {BUNDESLAENDER_AT.map((bundesland) => (
+              <DropdownMenuCheckboxItem
+                key={bundesland}
+                checked={selectedBundeslaender.includes(bundesland)}
+                onCheckedChange={() => onBundeslandChange(bundesland)}
+              >
+                {bundesland}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Budget Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Budget
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 bg-popover">
+            {BUDGET_LEVELS.map((budget) => (
+              <DropdownMenuCheckboxItem
+                key={budget.value}
+                checked={selectedBudgets.includes(budget.value)}
+                onCheckedChange={() => onBudgetChange(budget.value)}
+              >
+                {budget.value} – {budget.description}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Branchen Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              Branchen
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 max-h-64 overflow-y-auto bg-popover">
+            {INDUSTRIES.map((industry) => (
+              <DropdownMenuCheckboxItem
+                key={industry}
+                checked={selectedIndustries.includes(industry)}
+                onCheckedChange={() => onIndustryChange(industry)}
+              >
+                {industry}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Award Winners Toggle */}
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+          <Switch
+            id="award-winners"
+            checked={showAwardWinners}
+            onCheckedChange={onAwardWinnersChange}
+          />
+          <Label htmlFor="award-winners" className="cursor-pointer text-sm">
+            Preisgekrönte Designer
+          </Label>
+        </div>
+
+        {/* Students Toggle */}
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+          <Switch
+            id="students"
+            checked={showStudents}
+            onCheckedChange={onStudentsChange}
+          />
+          <Label htmlFor="students" className="cursor-pointer text-sm">
+            Studierende
+          </Label>
+        </div>
+
+        {/* Clear All */}
+        {hasActiveFilters && (
+          <Button
+            variant="ghost"
+            onClick={onClearAll}
+            className="text-primary hover:text-primary"
+          >
+            Alle Filter löschen
+          </Button>
+        )}
+      </div>
+
+      {/* Active Filter Pills */}
+      {hasActiveFilters && (
+        <div className="flex flex-wrap gap-2">
+          {selectedBundeslaender.map((bundesland) => (
+            <Badge
+              key={bundesland}
+              variant="secondary"
+              className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
+            >
+              {bundesland}
+              <button
+                onClick={() => onRemoveFilter('bundesland', bundesland)}
+                className="ml-1 hover:text-primary/80"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+          {selectedBudgets.length > 0 && (
+            <Badge
+              variant="secondary"
+              className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
+            >
+              {selectedBudgets.join(', ')}
+              <button
+                onClick={() => selectedBudgets.forEach(b => onRemoveFilter('budget', b))}
+                className="ml-1 hover:text-primary/80"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          )}
+          {selectedIndustries.map((industry) => (
+            <Badge
+              key={industry}
+              variant="secondary"
+              className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
+            >
+              {industry}
+              <button
+                onClick={() => onRemoveFilter('industry', industry)}
+                className="ml-1 hover:text-primary/80"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
