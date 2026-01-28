@@ -65,6 +65,7 @@ export type Database = {
           is_verified: boolean
           is_visible: boolean
           market: Database["public"]["Enums"]["market_type"]
+          membership_tier: Database["public"]["Enums"]["membership_tier_type"]
           postal_code: string | null
           profession: Database["public"]["Enums"]["profession_type"]
           street: string | null
@@ -86,6 +87,7 @@ export type Database = {
           is_verified?: boolean
           is_visible?: boolean
           market?: Database["public"]["Enums"]["market_type"]
+          membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession: Database["public"]["Enums"]["profession_type"]
           street?: string | null
@@ -107,6 +109,7 @@ export type Database = {
           is_verified?: boolean
           is_visible?: boolean
           market?: Database["public"]["Enums"]["market_type"]
+          membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession?: Database["public"]["Enums"]["profession_type"]
           street?: string | null
@@ -293,6 +296,7 @@ export type Database = {
         | "tourismus_gastronomie"
         | "umwelt"
       market_type: "AT" | "DE"
+      membership_tier_type: "free" | "plus" | "studio" | "agency"
       profession_type:
         | "grafikdesign"
         | "webdesign"
@@ -445,6 +449,7 @@ export const Constants = {
         "umwelt",
       ],
       market_type: ["AT", "DE"],
+      membership_tier_type: ["free", "plus", "studio", "agency"],
       profession_type: [
         "grafikdesign",
         "webdesign",
