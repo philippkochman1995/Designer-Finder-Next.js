@@ -152,7 +152,11 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1547658719-da2b51169166?w=800',
+      'https://images.unsplash.com/photo-1559028012-481c04fa702d?w=800',
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800',
+    ],
   },
   {
     id: '2',
@@ -166,7 +170,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800',
+      'https://images.unsplash.com/photo-1517292987719-0369a794ec0f?w=800',
+    ],
   },
   {
     id: '3',
@@ -180,7 +187,11 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: true,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800',
+      'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800',
+      'https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800',
+    ],
   },
   {
     id: '4',
@@ -208,7 +219,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800',
+      'https://images.unsplash.com/photo-1578926288207-a90a5366759d?w=800',
+    ],
   },
   {
     id: '6',
@@ -236,7 +250,11 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: true,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1554048612-b6a482bc67e5?w=800',
+      'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?w=800',
+      'https://images.unsplash.com/photo-1519741497674-611481863552?w=800',
+    ],
   },
   {
     id: '8',
@@ -250,7 +268,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800',
+      'https://images.unsplash.com/photo-1616499370260-485b3e5ed653?w=800',
+    ],
   },
   {
     id: '9',
@@ -264,7 +285,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: true,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800',
+      'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800',
+    ],
   },
   {
     id: '10',
@@ -278,7 +302,11 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: true,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800',
+      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=800',
+      'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800',
+    ],
   },
   {
     id: '11',
@@ -292,7 +320,9 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1481487196290-c152afe65b55?w=800',
+    ],
   },
   {
     id: '12',
@@ -306,7 +336,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1609921212029-bb5a28e60960?w=800',
+      'https://images.unsplash.com/photo-1636955840493-f43a02bfa064?w=800',
+    ],
   },
   {
     id: '13',
@@ -320,7 +353,9 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: false,
     isAwardWinner: false,
     isStudent: true,
-    portfolioImages: ['/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1606567595334-d39972c85dfd?w=800',
+    ],
   },
   {
     id: '14',
@@ -334,7 +369,11 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: true,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1569172122301-bc5008bc09c5?w=800',
+      'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800',
+      'https://images.unsplash.com/photo-1561214115-f2f134cc4912?w=800',
+    ],
   },
   {
     id: '15',
@@ -348,7 +387,10 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg', '/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1551269901-5c5e14c25df7?w=800',
+      'https://images.unsplash.com/photo-1626379961798-54f819ee896a?w=800',
+    ],
   },
   {
     id: '16',
@@ -362,6 +404,8 @@ export const DUMMY_DESIGNERS: Designer[] = [
     isVerified: true,
     isAwardWinner: false,
     isStudent: false,
-    portfolioImages: ['/placeholder.svg'],
+    portfolioImages: [
+      'https://images.unsplash.com/photo-1579187707643-35646d22b596?w=800',
+    ],
   },
 ];
