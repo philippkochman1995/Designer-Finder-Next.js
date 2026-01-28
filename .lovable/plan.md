@@ -1,198 +1,91 @@
 
 
-# Designer-Seite mit Datenbank verbinden
+# Bilder-Sortierung nach Branchen-Filter
 
 ## Zusammenfassung
-Die Designer-Seite wird von Dummy-Daten auf echte Datenbank-Abfragen umgestellt. Filter werden serverseitig angewendet, wobei der Branchen-Filter ueber Portfolio-Bilder funktioniert.
+Wenn ein Branchen-Filter aktiv ist, werden die Portfolio-Bilder so sortiert, dass Bilder der gefilterten Branchen zuerst angezeigt werden. Bei mehreren passenden Bildern erscheinen diese hintereinander am Anfang der Slideshow.
 
 ---
 
-## Schritt 1: TypeScript-Interface und Mappings
+## Schritt 1: Interface erweitern
 
-### 1.1 Industrie-Mapping erstellen
-Datei: `src/lib/constants.ts` erweitern
-
-| DB-Enum | Display-Label |
-|---------|---------------|
-| `events` | Events |
-| `finanzen_recht` | Finanzen & Recht |
-| `gesundheit` | Gesundheit |
-| `handel` | Handel |
-| `handwerk` | Handwerk |
-| `immobilien` | Immobilien |
-| `kunst_kultur` | Kunst & Kultur |
-| `mode` | Mode |
-| `soziales` | Soziales |
-| `technologie` | Technologie |
-| `tourismus_gastronomie` | Tourismus & Gastronomie |
-| `umwelt` | Umwelt |
-
-### 1.2 DesignerWithPortfolio Interface
-Neues Interface das DB-Struktur mit Frontend vereint:
-- Designer-Profil Felder
-- Profil-Name (aus profiles Tabelle)
-- Portfolio-Bilder Array
-- Industrie-Tags (abgeleitet aus Bildern)
-
----
-
-## Schritt 2: React Query Hook erstellen
-
-### 2.1 Neue Datei: `src/hooks/useDesigners.ts`
-- Nutzt `@tanstack/react-query` fuer Caching
-- Supabase-Abfrage mit JOINs
-- Akzeptiert Filter-Parameter
-
-### 2.2 Query-Logik
+### 1.1 PortfolioImage Interface erstellen
+Datei: `src/hooks/useDesigners.ts`
 
 ```text
-Filter-Parameter:
-- professions: string[] (z.B. ['webdesign'])
-- bundeslaender: string[]
-- budgets: string[] (z.B. ['€€'])
-- industries: string[] (z.B. ['technologie', 'mode'])
-- showAwardWinners: boolean
-- showStudents: boolean
-```
+Aktuell:
+  portfolioImages: string[]
 
-### 2.3 Branchen-Filter Strategie
-
-```text
-Wenn Branchen-Filter aktiv:
-1. Finde alle designer_ids die passende portfolio_images haben
-2. Filtere designer_profiles nach diesen IDs
-
-SQL-Logik:
-SELECT DISTINCT dp.id
-FROM designer_profiles dp
-INNER JOIN portfolio_images pi ON pi.designer_id = dp.id
-WHERE pi.industry IN ('technologie', 'mode')
+Neu:
+  portfolioImages: {
+    url: string;
+    industry: IndustryType;
+  }[]
 ```
 
 ---
 
-## Schritt 3: Supabase-Abfrage aufbauen
+## Schritt 2: useDesigners Hook anpassen
 
-### 3.1 Basis-Query
-```text
-SELECT
-  dp.*,
-  p.full_name,
-  p.avatar_url
-FROM designer_profiles dp
-JOIN profiles p ON p.id = dp.user_id
-WHERE dp.is_visible = true
-```
+### 2.1 Portfolio-Abfrage erweitern
+Statt nur `image_url` auch `industry` laden:
 
-### 3.2 Portfolio-Bilder laden
-Separate Abfrage oder Supabase-Relation:
 ```text
-SELECT * FROM portfolio_images
+SELECT designer_id, image_url, industry
+FROM portfolio_images
 WHERE designer_id IN (...)
 ORDER BY display_order ASC
 ```
 
-### 3.3 Filter-Anwendung
-- Alle Filter ausser Branchen: direkt auf Query
-- Branchen-Filter: Subquery auf portfolio_images
+### 2.2 Daten-Transformation anpassen
+Bilder als Objekte mit URL und Industrie speichern.
 
 ---
 
-## Schritt 4: Designer-Seite refactoren
+## Schritt 3: Bilder nach Filter sortieren
 
-### 4.1 Aenderungen in `src/pages/Designers.tsx`
+### 3.1 Sortier-Logik im Hook
+Wenn `filters.industries` aktiv ist:
 
-**Entfernen:**
-- Import `DUMMY_DESIGNERS`
-- `useMemo` fuer clientseitiges Filtern
-
-**Hinzufuegen:**
-- Import `useDesigners` Hook
-- Loading-State Anzeige
-- Error-State Anzeige
-- Filter-State an Hook uebergeben
-
-### 4.2 Daten-Transformation
 ```text
-DB-Struktur -> DesignerCard Props:
-- dp.id -> id
-- profiles.full_name -> name
-- dp.profession -> profession
-- dp.budget_level -> budget
-- dp.years_experience -> yearsExperience
-- dp.tagline -> tagline
-- dp.street -> street
-- dp.bundesland -> bundesland
-- dp.is_verified -> isVerified
-- dp.is_award_winner -> isAwardWinner
-- dp.is_student -> isStudent
-- portfolio_images[] -> portfolioImages (URLs)
+Sortier-Algorithmus:
+1. Bilder in zwei Gruppen teilen:
+   - matchingImages: Bilder deren industry im Filter ist
+   - otherImages: alle anderen Bilder
+2. Ergebnis: [...matchingImages, ...otherImages]
+```
+
+### 3.2 Beispiel
+
+```text
+Filter: ["technologie", "mode"]
+
+Vorher (nach display_order):
+1. tourismus_gastronomie
+2. technologie
+3. mode
+4. finanzen_recht
+
+Nachher (sortiert):
+1. technologie    <- Match
+2. mode           <- Match
+3. tourismus_gastronomie
+4. finanzen_recht
 ```
 
 ---
 
-## Schritt 5: DesignerCard aktualisieren
+## Schritt 4: DesignerCard aktualisieren
 
-### 5.1 Aenderungen in `src/components/designers/DesignerCard.tsx`
+### 4.1 Props anpassen
+Das Interface nutzt jetzt Objekte statt Strings:
 
-**Aktualisieren:**
-- Props-Interface an DB-Struktur anpassen
-- `profession` Enum-Mapping nutzen
-- Website-Link hinzufuegen (optional)
-
-### 5.2 Neue Props-Struktur
 ```text
-interface DesignerCardProps {
-  designer: {
-    id: string;
-    name: string;
-    profession: profession_type;
-    budget: budget_level_type;
-    yearsExperience: string | null;
-    tagline: string | null;
-    street: string | null;
-    bundesland: string | null;
-    isVerified: boolean;
-    isAwardWinner: boolean;
-    isStudent: boolean;
-    portfolioImages: string[];
-    website: string | null;
-  };
-  onToggleFavorite?: (id: string) => void;
-}
+portfolioImages: { url: string; industry: IndustryType }[]
 ```
 
----
-
-## Schritt 6: FilterBar Industrie-Verknuepfung
-
-### 6.1 Aktualisierung in `src/components/designers/FilterBar.tsx`
-
-**Keine Aenderungen noetig** - FilterBar gibt bereits `selectedIndustries` zurueck
-
-### 6.2 In Designers.tsx
-- `selectedIndustries` an `useDesigners` Hook uebergeben
-- Industrie-Label zu DB-Enum mappen
-
----
-
-## Schritt 7: Loading und Error States
-
-### 7.1 Loading-Skeleton
-```text
-<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-  {[1,2,3,4,5,6,7,8].map(i => (
-    <Skeleton key={i} className="h-80 rounded-xl" />
-  ))}
-</div>
-```
-
-### 7.2 Error-State
-```text
-<Alert variant="destructive">
-  Fehler beim Laden der Designer. Bitte versuche es erneut.
-</Alert>
-```
+### 4.2 Bild-Anzeige anpassen
+Zugriff auf `portfolioImages[currentImageIndex].url` statt `portfolioImages[currentImageIndex]`.
 
 ---
 
@@ -200,58 +93,30 @@ interface DesignerCardProps {
 
 ### Datei-Aenderungen
 
-| Datei | Aktion |
-|-------|--------|
-| `src/lib/constants.ts` | Erweitern: Industrie-Mapping hinzufuegen |
-| `src/hooks/useDesigners.ts` | Neu: React Query Hook |
-| `src/pages/Designers.tsx` | Refactoren: DB statt Dummy |
-| `src/components/designers/DesignerCard.tsx` | Aktualisieren: Props anpassen |
+| Datei | Aenderung |
+|-------|-----------|
+| `src/hooks/useDesigners.ts` | Interface erweitern, industry laden, Sortierung hinzufuegen |
+| `src/components/designers/DesignerCard.tsx` | portfolioImages als Objekt-Array nutzen |
 
-### Abhaengigkeiten
-- Keine neuen npm-Pakete erforderlich
-- Nutzt vorhandenes: `@tanstack/react-query`, `@supabase/supabase-js`
-
-### RLS-Policies
-- Bereits konfiguriert: `Anyone can view visible designer profiles`
-- Bereits konfiguriert: `Anyone can view portfolio images`
+### Keine weiteren Aenderungen noetig
+- `Designers.tsx` bleibt unveraendert
+- Sortierung passiert automatisch im Hook basierend auf aktiven Filtern
 
 ---
 
-## Filter-Logik im Detail
-
-### Ablauf bei Branchen-Filter
+## Erwartetes Verhalten
 
 ```text
-Benutzer waehlt: "Mode" + "Technologie"
-            |
-            v
-Frontend mappt zu: ['mode', 'technologie']
-            |
-            v
-Supabase Query:
-  1. Finde Designer mit Bildern in diesen Branchen
-  2. Wende andere Filter an (Bundesland, Budget, etc.)
-  3. Lade Portfolio-Bilder fuer jeden Designer
-            |
-            v
-Ergebnis: Designer die min. 1 Bild
-          in "mode" ODER "technologie" haben
+1. Kein Branchen-Filter aktiv:
+   -> Bilder in Original-Reihenfolge (display_order)
+
+2. Filter "Technologie" aktiv:
+   -> Alle Technologie-Bilder zuerst
+   -> Dann restliche Bilder
+
+3. Filter "Mode" + "Handel" aktiv:
+   -> Alle Mode-Bilder zuerst
+   -> Dann alle Handel-Bilder
+   -> Dann restliche Bilder
 ```
-
-### Performance-Ueberlegungen
-- Pagination spaeter hinzufuegen (aktuell max 1000 Rows)
-- Indexes bereits auf: profession, budget_level, bundesland, industry
-
----
-
-## Erwartetes Ergebnis
-
-Nach Implementierung:
-- 5 Test-Designer werden angezeigt (alle "webdesign")
-- Bundesland-Filter zeigt nur passende Designer
-- Budget-Filter filtert nach Preisklasse
-- **Branchen-Filter zeigt Designer deren Portfolio Bilder zur Branche passen**
-- Preisgekroente/Studierende Toggle funktioniert
-- Loading-Spinner waehrend Daten laden
-- Fehlermeldung bei Problemen
 
