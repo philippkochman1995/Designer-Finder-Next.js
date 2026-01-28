@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Heart, MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { type Designer, PROFESSIONS } from '@/lib/constants';
+import { PROFESSIONS } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
+import type { DesignerWithPortfolio } from '@/hooks/useDesigners';
 
 interface DesignerCardProps {
-  designer: Designer;
+  designer: DesignerWithPortfolio;
   onToggleFavorite?: (id: string) => void;
 }
 
 export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(designer.isFavorite || false);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
 
@@ -134,16 +135,16 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
 
         {/* Profession & Details */}
         <p className="mb-2 text-sm text-muted-foreground">
-          {professionLabel} · {designer.budget} · {designer.yearsExperience} Jahre Erfahrung
+          {professionLabel} · {designer.budget} · {designer.yearsExperience || 'k.A.'} Jahre Erfahrung
         </p>
 
         {/* Tagline */}
-        <p className="mb-3 text-sm text-foreground">{designer.tagline}</p>
+        <p className="mb-3 text-sm text-foreground">{designer.tagline || 'Kein Slogan vorhanden'}</p>
 
         {/* Location */}
         <div className="flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin className="h-4 w-4" />
-          <span>{designer.street}, {designer.bundesland}</span>
+          <span>{designer.street || 'Adresse nicht angegeben'}{designer.bundesland ? `, ${designer.bundesland}` : ''}</span>
         </div>
       </div>
     </article>

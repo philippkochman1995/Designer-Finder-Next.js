@@ -105,11 +105,11 @@ export function FilterBar({
           <DropdownMenuContent className="z-50 max-h-64 overflow-y-auto bg-popover">
             {INDUSTRIES.map((industry) => (
               <DropdownMenuCheckboxItem
-                key={industry}
-                checked={selectedIndustries.includes(industry)}
-                onCheckedChange={() => onIndustryChange(industry)}
+                key={industry.id}
+                checked={selectedIndustries.includes(industry.label)}
+                onCheckedChange={() => onIndustryChange(industry.label)}
               >
-                {industry}
+                {industry.label}
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>

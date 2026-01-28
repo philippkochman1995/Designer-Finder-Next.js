@@ -106,20 +106,50 @@ export const BUNDESLAENDER_DE = [
   'Thüringen',
 ];
 
-export const INDUSTRIES = [
-  'Events',
-  'Finanzen & Recht',
-  'Gesundheit',
-  'Handel',
-  'Handwerk',
-  'Immobilien',
-  'Kunst & Kultur',
-  'Mode',
-  'Soziales',
-  'Technologie',
-  'Tourismus & Gastronomie',
-  'Umwelt',
+// Industry type matching the database enum
+export type IndustryType = 
+  | 'events'
+  | 'finanzen_recht'
+  | 'gesundheit'
+  | 'handel'
+  | 'handwerk'
+  | 'immobilien'
+  | 'kunst_kultur'
+  | 'mode'
+  | 'soziales'
+  | 'technologie'
+  | 'tourismus_gastronomie'
+  | 'umwelt';
+
+export interface IndustryInfo {
+  id: IndustryType;
+  label: string;
+}
+
+export const INDUSTRIES: IndustryInfo[] = [
+  { id: 'events', label: 'Events' },
+  { id: 'finanzen_recht', label: 'Finanzen & Recht' },
+  { id: 'gesundheit', label: 'Gesundheit' },
+  { id: 'handel', label: 'Handel' },
+  { id: 'handwerk', label: 'Handwerk' },
+  { id: 'immobilien', label: 'Immobilien' },
+  { id: 'kunst_kultur', label: 'Kunst & Kultur' },
+  { id: 'mode', label: 'Mode' },
+  { id: 'soziales', label: 'Soziales' },
+  { id: 'technologie', label: 'Technologie' },
+  { id: 'tourismus_gastronomie', label: 'Tourismus & Gastronomie' },
+  { id: 'umwelt', label: 'Umwelt' },
 ];
+
+// Helper function to get industry label from DB enum
+export const getIndustryLabel = (id: IndustryType): string => {
+  return INDUSTRIES.find(i => i.id === id)?.label || id;
+};
+
+// Helper function to get industry ID from label
+export const getIndustryId = (label: string): IndustryType | undefined => {
+  return INDUSTRIES.find(i => i.label === label)?.id;
+};
 
 // Designer type for dummy data
 export interface Designer {
