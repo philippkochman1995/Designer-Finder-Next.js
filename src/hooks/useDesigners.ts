@@ -149,7 +149,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     query = query.eq('is_student', true);
   }
 
-  const { data: designers, error: designersError } = await query;
+  const { data: designers, error: designersError } = await query.order('id', { ascending: true });
 
   if (designersError) throw designersError;
   if (!designers || designers.length === 0) return [];
@@ -219,5 +219,7 @@ export function useDesigners(filters: UseDesignersFilters = {}) {
   return useQuery({
     queryKey: ['designers', filters],
     queryFn: () => fetchDesigners(filters),
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
 }
