@@ -1,0 +1,153 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+import type { IndustryType } from '@/lib/constants';
+
+type ProfessionType = Database['public']['Enums']['profession_type'];
+type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
+
+export interface DesignerWithPortfolio {
+  id: string;
+  name: string;
+  profession: ProfessionType;
+  budget: BudgetLevelType;
+  yearsExperience: string | null;
+  tagline: string | null;
+  street: string | null;
+  bundesland: string | null;
+  isVerified: boolean;
+  isAwardWinner: boolean;
+  isStudent: boolean;
+  portfolioImages: string[];
+  website: string | null;
+}
+
+interface UseDesignersFilters {
+  professions?: ProfessionType[];
+  bundeslaender?: string[];
+  budgets?: BudgetLevelType[];
+  industries?: IndustryType[];
+  showAwardWinners?: boolean;
+  showStudents?: boolean;
+}
+
+async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWithPortfolio[]> {
+  // Step 1: If industry filter is active, find matching designer IDs first
+  let designerIdsWithMatchingIndustries: string[] | null = null;
+  
+  if (filters.industries && filters.industries.length > 0) {
+    const { data: matchingImages, error: industryError } = await supabase
+      .from('portfolio_images')
+      .select('designer_id')
+      .in('industry', filters.industries);
+    
+    if (industryError) throw industryError;
+    
+    // Get unique designer IDs
+    designerIdsWithMatchingIndustries = [...new Set(matchingImages?.map(img => img.designer_id) || [])];
+    
+    // If no designers match the industry filter, return empty array
+    if (designerIdsWithMatchingIndustries.length === 0) {
+      return [];
+    }
+  }
+
+  // Step 2: Build main query for designer profiles
+  let query = supabase
+    .from('designer_profiles')
+    .select(`
+      id,
+      profession,
+      budget_level,
+      years_experience,
+      tagline,
+      street,
+      bundesland,
+      is_verified,
+      is_award_winner,
+      is_student,
+      website,
+      user_id,
+      profiles!inner(full_name)
+    `)
+    .eq('is_visible', true);
+
+  // Apply profession filter
+  if (filters.professions && filters.professions.length > 0) {
+    query = query.in('profession', filters.professions);
+  }
+
+  // Apply bundesland filter
+  if (filters.bundeslaender && filters.bundeslaender.length > 0) {
+    query = query.in('bundesland', filters.bundeslaender);
+  }
+
+  // Apply budget filter
+  if (filters.budgets && filters.budgets.length > 0) {
+    query = query.in('budget_level', filters.budgets);
+  }
+
+  // Apply industry filter (via IDs from step 1)
+  if (designerIdsWithMatchingIndustries) {
+    query = query.in('id', designerIdsWithMatchingIndustries);
+  }
+
+  // Apply award winner filter
+  if (filters.showAwardWinners) {
+    query = query.eq('is_award_winner', true);
+  }
+
+  // Apply student filter
+  if (filters.showStudents) {
+    query = query.eq('is_student', true);
+  }
+
+  const { data: designers, error: designersError } = await query;
+
+  if (designersError) throw designersError;
+  if (!designers || designers.length === 0) return [];
+
+  // Step 3: Load portfolio images for all returned designers
+  const designerIds = designers.map(d => d.id);
+  
+  const { data: portfolioImages, error: imagesError } = await supabase
+    .from('portfolio_images')
+    .select('designer_id, image_url')
+    .in('designer_id', designerIds)
+    .order('display_order', { ascending: true });
+
+  if (imagesError) throw imagesError;
+
+  // Group images by designer
+  const imagesByDesigner = (portfolioImages || []).reduce((acc, img) => {
+    if (!acc[img.designer_id]) {
+      acc[img.designer_id] = [];
+    }
+    acc[img.designer_id].push(img.image_url);
+    return acc;
+  }, {} as Record<string, string[]>);
+
+  // Step 4: Transform data to match frontend interface
+  return designers.map(d => ({
+    id: d.id,
+    name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
+    profession: d.profession,
+    budget: d.budget_level,
+    yearsExperience: d.years_experience,
+    tagline: d.tagline,
+    street: d.street,
+    bundesland: d.bundesland,
+    isVerified: d.is_verified,
+    isAwardWinner: d.is_award_winner,
+    isStudent: d.is_student,
+    portfolioImages: imagesByDesigner[d.id] || [],
+    website: d.website,
+  }));
+}
+
+export function useDesigners(filters: UseDesignersFilters = {}) {
+  return useQuery({
+    queryKey: ['designers', filters],
+    queryFn: () => fetchDesigners(filters),
+  });
+}
