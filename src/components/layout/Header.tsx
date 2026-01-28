@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, Menu, X, ChevronDown } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MARKETS, type Market } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface HeaderProps {
   favoritesCount?: number;
@@ -18,6 +21,23 @@ interface HeaderProps {
 export function Header({ favoritesCount = 0 }: HeaderProps) {
   const [market, setMarket] = useState<Market>('AT');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, profile, isDesigner, signOut, isLoading } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/');
+  };
+
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -88,19 +108,67 @@ export function Header({ favoritesCount = 0 }: HeaderProps) {
             </Button>
           </Link>
 
-          {/* Auth Buttons */}
-          <div className="hidden sm:flex items-center gap-2">
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Anmelden
-              </Button>
-            </Link>
-            <Link to="/registrieren">
-              <Button size="sm">
-                Beitreten
-              </Button>
-            </Link>
-          </div>
+          {/* Auth Section */}
+          {!isLoading && (
+            <>
+              {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={profile?.avatar_url || undefined} />
+                        <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                          {getInitials(profile?.full_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <div className="px-2 py-1.5">
+                      <p className="text-sm font-medium">{profile?.full_name || 'Benutzer'}</p>
+                      <p className="text-xs text-muted-foreground">{profile?.email}</p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    {isDesigner && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard" className="cursor-pointer">
+                          <LayoutDashboard className="mr-2 h-4 w-4" />
+                          Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard/profil" className="cursor-pointer">
+                        <User className="mr-2 h-4 w-4" />
+                        Profil bearbeiten
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Abmelden
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <div className="hidden sm:flex items-center gap-2">
+                  <Link to="/login">
+                    <Button variant="ghost" size="sm">
+                      Anmelden
+                    </Button>
+                  </Link>
+                  <Link to="/registrieren">
+                    <Button size="sm">
+                      Beitreten
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </>
+          )}
 
           {/* Mobile Menu Toggle */}
           <Button
@@ -133,18 +201,41 @@ export function Header({ favoritesCount = 0 }: HeaderProps) {
               Warum DesignerFinder
             </Link>
             <hr className="my-2" />
-            <div className="flex gap-2 px-3">
-              <Link to="/login" className="flex-1">
-                <Button variant="outline" className="w-full" size="sm">
-                  Anmelden
-                </Button>
-              </Link>
-              <Link to="/registrieren" className="flex-1">
-                <Button className="w-full" size="sm">
-                  Beitreten
-                </Button>
-              </Link>
-            </div>
+            {user ? (
+              <>
+                {isDesigner && (
+                  <Link 
+                    to="/dashboard" 
+                    className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 text-left"
+                >
+                  Abmelden
+                </button>
+              </>
+            ) : (
+              <div className="flex gap-2 px-3">
+                <Link to="/login" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="outline" className="w-full" size="sm">
+                    Anmelden
+                  </Button>
+                </Link>
+                <Link to="/registrieren" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                  <Button className="w-full" size="sm">
+                    Beitreten
+                  </Button>
+                </Link>
+              </div>
+            )}
           </nav>
         </div>
       )}

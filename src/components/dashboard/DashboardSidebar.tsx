@@ -1,0 +1,115 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { User, Image, Mail, Settings, LogOut, Home } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+const menuItems = [
+  { title: 'Profil', url: '/dashboard/profil', icon: User },
+  { title: 'Portfolio', url: '/dashboard/portfolio', icon: Image },
+  { title: 'Kontaktanfragen', url: '/dashboard/anfragen', icon: Mail },
+  { title: 'Einstellungen', url: '/dashboard/einstellungen', icon: Settings },
+];
+
+export function DashboardSidebar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { signOut, profile } = useAuth();
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/');
+  };
+
+  const isActive = (path: string) => location.pathname === path;
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarContent>
+        {/* Logo / Brand */}
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <Link to="/" className="flex items-center gap-2 px-2 py-4">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+                <span className="text-sm font-bold text-primary-foreground">DF</span>
+              </div>
+              {!collapsed && (
+                <span className="font-display font-bold">DesignerFinder</span>
+              )}
+            </Link>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Navigation */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(item.url)}
+                    tooltip={item.title}
+                  >
+                    <Link to={item.url}>
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Quick Links */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Quick Links</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Zur Startseite">
+                  <Link to="/">
+                    <Home className="h-4 w-4" />
+                    <span>Zur Startseite</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      {/* Footer with Logout */}
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={handleLogout}
+              tooltip="Abmelden"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Abmelden</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
