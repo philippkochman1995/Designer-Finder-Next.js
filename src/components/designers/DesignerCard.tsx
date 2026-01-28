@@ -42,7 +42,7 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
         {hasImages ? (
           <>
             <img
-              src={designer.portfolioImages[currentImageIndex]}
+              src={designer.portfolioImages[currentImageIndex].url}
               alt={`Portfolio von ${designer.name}`}
               className="h-full w-full object-cover"
             />

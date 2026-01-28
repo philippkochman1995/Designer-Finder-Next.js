@@ -6,6 +6,11 @@ import type { IndustryType } from '@/lib/constants';
 type ProfessionType = Database['public']['Enums']['profession_type'];
 type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
 
+export interface PortfolioImage {
+  url: string;
+  industry: IndustryType;
+}
+
 export interface DesignerWithPortfolio {
   id: string;
   name: string;
@@ -18,7 +23,7 @@ export interface DesignerWithPortfolio {
   isVerified: boolean;
   isAwardWinner: boolean;
   isStudent: boolean;
-  portfolioImages: string[];
+  portfolioImages: PortfolioImage[];
   website: string | null;
 }
 
@@ -112,22 +117,37 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
   
   const { data: portfolioImages, error: imagesError } = await supabase
     .from('portfolio_images')
-    .select('designer_id, image_url')
+    .select('designer_id, image_url, industry')
     .in('designer_id', designerIds)
     .order('display_order', { ascending: true });
 
   if (imagesError) throw imagesError;
 
-  // Group images by designer
+  // Group images by designer (as objects with url and industry)
   const imagesByDesigner = (portfolioImages || []).reduce((acc, img) => {
     if (!acc[img.designer_id]) {
       acc[img.designer_id] = [];
     }
-    acc[img.designer_id].push(img.image_url);
+    acc[img.designer_id].push({
+      url: img.image_url,
+      industry: img.industry as IndustryType,
+    });
     return acc;
-  }, {} as Record<string, string[]>);
+  }, {} as Record<string, PortfolioImage[]>);
 
-  // Step 4: Transform data to match frontend interface
+  // Step 4: Sort images if industry filter is active
+  const activeIndustries = filters.industries || [];
+  
+  if (activeIndustries.length > 0) {
+    for (const designerId of Object.keys(imagesByDesigner)) {
+      const images = imagesByDesigner[designerId];
+      const matchingImages = images.filter(img => activeIndustries.includes(img.industry));
+      const otherImages = images.filter(img => !activeIndustries.includes(img.industry));
+      imagesByDesigner[designerId] = [...matchingImages, ...otherImages];
+    }
+  }
+
+  // Step 5: Transform data to match frontend interface
   return designers.map(d => ({
     id: d.id,
     name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
