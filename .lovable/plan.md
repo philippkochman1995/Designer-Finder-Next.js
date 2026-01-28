@@ -1,82 +1,109 @@
 
 
-# Sichtbare Checkbox-Kaestchen im Dropdown
+# Zufaellige Anzeige der Profile mit Tier-Priorisierung
 
-## Problem
-Aktuell zeigt die `DropdownMenuCheckboxItem` Komponente nur ein Haekchen-Icon wenn ausgewaehlt, aber kein sichtbares Checkbox-Kaestchen. Im Screenshot ist zu sehen, dass ein richtiges Quadrat (leer oder gefuellt) gewuenscht ist.
+## Anforderung aus dem Masterplan
 
-## Loesung
-Die `DropdownMenuCheckboxItem` Komponente anpassen, sodass immer ein Checkbox-Kaestchen sichtbar ist - mit Haekchen wenn ausgewaehlt, leer wenn nicht ausgewaehlt.
+> "Plus-Accounts (oder hoeher) werden immer vor Free-Accounts angezeigt. Innerhalb einer Kategorie (bezahlt oder unbezahlt) wird die Reihenfolge allerdings bei jedem Refresh neu gewuerfelt, damit alle Designer eine gleiche Chance haben gesehen zu werden."
 
----
+## SEO-Ueberlegungen
 
-## Technische Aenderung
-
-### dropdown-menu.tsx anpassen
-
-**Aktuell (Zeilen 91-112):**
-```text
-<span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-  <DropdownMenuPrimitive.ItemIndicator>
-    <Check className="h-4 w-4" />
-  </DropdownMenuPrimitive.ItemIndicator>
-</span>
-```
-
-Das `ItemIndicator` wird nur angezeigt wenn `checked=true`. Daher ist bei unchecked nichts sichtbar.
-
-**Neu:**
-```text
-<span className="absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary">
-  <DropdownMenuPrimitive.ItemIndicator>
-    <Check className="h-3 w-3 text-primary" />
-  </DropdownMenuPrimitive.ItemIndicator>
-</span>
-```
-
-Das Kaestchen (border) ist immer sichtbar. Nur das Haekchen darin erscheint/verschwindet.
+Die zufaellige Reihenfolge in der Listenansicht beeinflusst das SEO nicht negativ, da:
+- Jedes Designer-Profil eine eigene, statische URL bekommt (z.B. `/designer/felix-hauser-123abc`)
+- Die Profil-Detailseiten sind die wichtigen SEO-Seiten mit strukturierten Daten
+- Die Listenansicht ist eine Uebersichtsseite, deren Reihenfolge fuer SEO irrelevant ist
+- Google indexiert einzelne Profilseiten, nicht die Reihenfolge der Liste
 
 ---
 
-## Styling Details
+## Implementierung in 2 Schritten
 
-| Element | Stil |
-|---------|------|
-| Kaestchen | `h-4 w-4 rounded-sm border border-primary` |
-| Haekchen | `h-3 w-3 text-primary` (etwas kleiner als Kaestchen) |
-| Bei checked | Hintergrund optional `bg-primary` mit weissem Haekchen |
+### Schritt 1: Datenbank-Erweiterung
 
-### Option: Gefuellter Hintergrund bei checked
+Aktuell fehlt das Feld fuer den Mitgliedschafts-Typ. Die `designer_profiles` Tabelle benoetigt:
 
-Fuer noch bessere Sichtbarkeit wie im Screenshot:
 ```text
-<span className={cn(
-  "absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary",
-  checked && "bg-primary text-primary-foreground"
-)}>
+membership_tier ENUM ('free', 'plus', 'studio', 'agency') DEFAULT 'free'
+```
+
+**Migration:**
+```sql
+-- Neuen Enum-Typ erstellen
+CREATE TYPE membership_tier_type AS ENUM ('free', 'plus', 'studio', 'agency');
+
+-- Spalte zur designer_profiles Tabelle hinzufuegen
+ALTER TABLE designer_profiles 
+ADD COLUMN membership_tier membership_tier_type NOT NULL DEFAULT 'free';
+```
+
+### Schritt 2: Frontend-Sortierung
+
+Die Sortierlogik wird im `useDesigners` Hook implementiert:
+
+**Datei: src/hooks/useDesigners.ts**
+
+1. Interface erweitern um `membershipTier`
+2. Feld aus Datenbank laden
+3. Nach dem Fetchen: Designers in zwei Gruppen teilen (bezahlt/unbezahlt)
+4. Jede Gruppe zufaellig mischen
+5. Bezahlte vor Unbezahlte sortieren
+
+```text
+// Sortier-Hilfsfunktion
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+// Nach dem Fetchen
+const paidDesigners = designers.filter(d => d.membershipTier !== 'free');
+const freeDesigners = designers.filter(d => d.membershipTier === 'free');
+
+return [...shuffleArray(paidDesigners), ...shuffleArray(freeDesigners)];
 ```
 
 ---
 
-## Datei-Aenderung
+## Datei-Aenderungen
 
 | Datei | Aenderung |
 |-------|-----------|
-| `src/components/ui/dropdown-menu.tsx` | DropdownMenuCheckboxItem mit sichtbarem Kaestchen |
+| Datenbank-Migration | Neuer ENUM + neue Spalte `membership_tier` |
+| `src/hooks/useDesigners.ts` | Feld laden + Sortierlogik mit Zufallsmischung |
+| `src/integrations/supabase/types.ts` | Wird automatisch aktualisiert nach Migration |
+
+---
+
+## Vorteile dieser Loesung
+
+1. **Faire Chancen**: Innerhalb der Tier-Kategorien hat jeder Designer bei jedem Laden eine neue Chance auf eine gute Position
+2. **SEO-freundlich**: Die Profil-Detailseiten bleiben stabil und indexierbar
+3. **Business-Modell**: Bezahlte Accounts erhalten ihren versprochenen Vorteil (bevorzugtes Ranking)
+4. **Einfache Implementierung**: Die Logik ist im Frontend, keine komplexe Datenbank-Randomisierung noetig
 
 ---
 
 ## Erwartetes Ergebnis
 
-Vorher:
+**Vor dem Refresh:**
 ```text
-    Burgenland       (leer - kein visueller Indikator)
-✓   Niederoesterreich  (nur Haekchen sichtbar)
+1. Anna (Plus)      <- zufaellig
+2. Markus (Studio)  <- zufaellig
+3. Felix (Free)     <- zufaellig  
+4. Lena (Free)      <- zufaellig
 ```
 
-Nachher:
+**Nach dem Refresh:**
 ```text
-[ ] Burgenland         (leeres Kaestchen sichtbar)
-[✓] Niederoesterreich  (Kaestchen mit Haekchen, gefuellt)
+1. Markus (Studio)  <- neue Reihenfolge
+2. Anna (Plus)      <- neue Reihenfolge
+3. Lena (Free)      <- neue Reihenfolge
+4. Felix (Free)     <- neue Reihenfolge
 ```
+
+Bezahlte bleiben immer vor Free, aber die Reihenfolge innerhalb der Gruppen aendert sich.
 
