@@ -1,80 +1,60 @@
 
-# Dropdown offen halten bei Checkbox-Auswahl
+
+# Sichtbare Checkbox-Kaestchen im Dropdown
 
 ## Problem
-Aktuell schliesst sich das Dropdown-Menu nach jedem Checkbox-Klick automatisch. Das macht es unmoeglich, mehrere Filter schnell hintereinander auszuwaehlen.
+Aktuell zeigt die `DropdownMenuCheckboxItem` Komponente nur ein Haekchen-Icon wenn ausgewaehlt, aber kein sichtbares Checkbox-Kaestchen. Im Screenshot ist zu sehen, dass ein richtiges Quadrat (leer oder gefuellt) gewuenscht ist.
 
 ## Loesung
-Das DropdownMenu auf "kontrolliert" umstellen, sodass es offen bleibt wenn Checkboxen angeklickt werden. Nur wenn ausserhalb geklickt wird oder Escape gedrueckt wird, schliesst es sich.
+Die `DropdownMenuCheckboxItem` Komponente anpassen, sodass immer ein Checkbox-Kaestchen sichtbar ist - mit Haekchen wenn ausgewaehlt, leer wenn nicht ausgewaehlt.
 
 ---
 
-## Technische Aenderungen
+## Technische Aenderung
 
-### FilterBar.tsx anpassen
+### dropdown-menu.tsx anpassen
 
-**1. State fuer offene Dropdowns hinzufuegen**
-
+**Aktuell (Zeilen 91-112):**
 ```text
-const [bundeslandOpen, setBundeslandOpen] = useState(false);
-const [budgetOpen, setBudgetOpen] = useState(false);
-const [industriesOpen, setIndustriesOpen] = useState(false);
+<span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+  <DropdownMenuPrimitive.ItemIndicator>
+    <Check className="h-4 w-4" />
+  </DropdownMenuPrimitive.ItemIndicator>
+</span>
 ```
 
-**2. DropdownMenu kontrolliert machen**
+Das `ItemIndicator` wird nur angezeigt wenn `checked=true`. Daher ist bei unchecked nichts sichtbar.
 
-Vorher:
+**Neu:**
 ```text
-<DropdownMenu>
+<span className="absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary">
+  <DropdownMenuPrimitive.ItemIndicator>
+    <Check className="h-3 w-3 text-primary" />
+  </DropdownMenuPrimitive.ItemIndicator>
+</span>
 ```
 
-Nachher:
-```text
-<DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
-```
-
-**3. Checkbox-Item Event-Propagation stoppen**
-
-Um zu verhindern, dass das Dropdown beim Klick auf eine Checkbox schliesst:
-
-```text
-<DropdownMenuCheckboxItem
-  onSelect={(e) => e.preventDefault()}
-  ...
->
-```
+Das Kaestchen (border) ist immer sichtbar. Nur das Haekchen darin erscheint/verschwindet.
 
 ---
 
-## Vollstaendige Aenderung pro Dropdown
+## Styling Details
 
-### Bundesland Dropdown
+| Element | Stil |
+|---------|------|
+| Kaestchen | `h-4 w-4 rounded-sm border border-primary` |
+| Haekchen | `h-3 w-3 text-primary` (etwas kleiner als Kaestchen) |
+| Bei checked | Hintergrund optional `bg-primary` mit weissem Haekchen |
 
+### Option: Gefuellter Hintergrund bei checked
+
+Fuer noch bessere Sichtbarkeit wie im Screenshot:
 ```text
-<DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
-  <DropdownMenuTrigger asChild>
-    <Button variant="outline" className="gap-2">
-      Bundesland
-      <ChevronDown className="h-4 w-4" />
-    </Button>
-  </DropdownMenuTrigger>
-  <DropdownMenuContent className="z-50 w-56 bg-popover">
-    {BUNDESLAENDER_AT.map((bundesland) => (
-      <DropdownMenuCheckboxItem
-        key={bundesland}
-        checked={selectedBundeslaender.includes(bundesland)}
-        onCheckedChange={() => onBundeslandChange(bundesland)}
-        onSelect={(e) => e.preventDefault()}
-      >
-        {bundesland}
-      </DropdownMenuCheckboxItem>
-    ))}
-  </DropdownMenuContent>
-</DropdownMenu>
+<span className={cn(
+  "absolute left-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary",
+  checked && "bg-primary text-primary-foreground"
+)}>
 ```
-
-### Budget und Branchen
-Gleiche Aenderung fuer beide anderen Dropdowns.
 
 ---
 
@@ -82,15 +62,21 @@ Gleiche Aenderung fuer beide anderen Dropdowns.
 
 | Datei | Aenderung |
 |-------|-----------|
-| `src/components/designers/FilterBar.tsx` | State hinzufuegen, Dropdowns kontrolliert machen, onSelect preventDefault |
+| `src/components/ui/dropdown-menu.tsx` | DropdownMenuCheckboxItem mit sichtbarem Kaestchen |
 
 ---
 
 ## Erwartetes Ergebnis
 
 Vorher:
-- Klick auf Checkbox -> Dropdown schliesst -> muss neu geoeffnet werden
+```text
+    Burgenland       (leer - kein visueller Indikator)
+✓   Niederoesterreich  (nur Haekchen sichtbar)
+```
 
 Nachher:
-- Klick auf Checkbox -> Dropdown bleibt offen -> weitere Auswahl moeglich
-- Klick ausserhalb oder Escape -> Dropdown schliesst
+```text
+[ ] Burgenland         (leeres Kaestchen sichtbar)
+[✓] Niederoesterreich  (Kaestchen mit Haekchen, gefuellt)
+```
+
