@@ -1,0 +1,173 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Loader2, Send } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+
+const contactSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name muss mindestens 2 Zeichen haben')
+    .max(100, 'Name darf maximal 100 Zeichen haben'),
+  email: z
+    .string()
+    .trim()
+    .email('Bitte gib eine gültige E-Mail-Adresse ein')
+    .max(255, 'E-Mail darf maximal 255 Zeichen haben'),
+  message: z
+    .string()
+    .trim()
+    .min(10, 'Nachricht muss mindestens 10 Zeichen haben')
+    .max(2000, 'Nachricht darf maximal 2000 Zeichen haben'),
+});
+
+type ContactFormData = z.infer<typeof contactSchema>;
+
+interface ContactFormProps {
+  designerId: string;
+  designerName: string;
+}
+
+export function ContactForm({ designerId, designerName }: ContactFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const { toast } = useToast();
+  const firstName = designerName.split(' ')[0];
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ContactFormData>({
+    resolver: zodResolver(contactSchema),
+  });
+
+  const onSubmit = async (data: ContactFormData) => {
+    setIsSubmitting(true);
+    
+    try {
+      const { error } = await supabase.from('contact_requests').insert({
+        designer_id: designerId,
+        sender_name: data.name,
+        sender_email: data.email,
+        message: data.message,
+      });
+
+      if (error) throw error;
+
+      setIsSubmitted(true);
+      reset();
+      toast({
+        title: 'Anfrage gesendet!',
+        description: `Deine Nachricht wurde an ${firstName} übermittelt.`,
+      });
+    } catch (error) {
+      console.error('Contact form error:', error);
+      toast({
+        title: 'Fehler beim Senden',
+        description: 'Bitte versuche es später erneut.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isSubmitted) {
+    return (
+      <div className="rounded-xl border bg-card p-6 text-center">
+        <div className="mb-4 flex justify-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <Send className="h-6 w-6 text-primary" />
+          </div>
+        </div>
+        <h3 className="mb-2 text-lg font-semibold text-foreground">
+          Anfrage gesendet!
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {firstName} wird sich bei dir melden.
+        </p>
+        <Button
+          variant="outline"
+          className="mt-4"
+          onClick={() => setIsSubmitted(false)}
+        >
+          Weitere Anfrage senden
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <h3 className="mb-4 text-lg font-semibold text-foreground">
+        {firstName} für ein Projekt anfragen
+      </h3>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="name">Dein Name</Label>
+          <Input
+            id="name"
+            placeholder="Max Mustermann"
+            {...register('name')}
+            aria-invalid={!!errors.name}
+          />
+          {errors.name && (
+            <p className="text-sm text-destructive">{errors.name.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="email">Deine E-Mail</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="max@beispiel.at"
+            {...register('email')}
+            aria-invalid={!!errors.email}
+          />
+          {errors.email && (
+            <p className="text-sm text-destructive">{errors.email.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="message">Projektbeschreibung</Label>
+          <Textarea
+            id="message"
+            placeholder="Beschreibe dein Projekt: Was brauchst du? Welcher Zeitrahmen? Welches Budget?"
+            rows={5}
+            {...register('message')}
+            aria-invalid={!!errors.message}
+          />
+          {errors.message && (
+            <p className="text-sm text-destructive">{errors.message.message}</p>
+          )}
+        </div>
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Wird gesendet...
+            </>
+          ) : (
+            <>
+              <Send className="mr-2 h-4 w-4" />
+              Anfrage senden
+            </>
+          )}
+        </Button>
+      </form>
+    </div>
+  );
+}
