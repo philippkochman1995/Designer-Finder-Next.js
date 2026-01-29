@@ -1,27 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Plus, Trash2, GripVertical, ExternalLink } from 'lucide-react';
+import { Loader2, Plus, Trash2, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { INDUSTRIES } from '@/lib/constants';
+import { useImageUpload } from '@/hooks/useImageUpload';
+import { ImageUploadZone } from '@/components/dashboard/ImageUploadZone';
 import type { Database } from '@/integrations/supabase/types';
 
 type PortfolioImage = Database['public']['Tables']['portfolio_images']['Row'];
 
 const imageSchema = z.object({
-  image_url: z.string().url('Bitte gib eine gültige Bild-URL ein'),
   title: z.string().max(100, 'Titel darf maximal 100 Zeichen haben').optional(),
-  description: z.string().max(500, 'Beschreibung darf maximal 500 Zeichen haben').optional(),
   industry: z.string().min(1, 'Bitte wähle eine Branche'),
 });
 
@@ -34,6 +34,7 @@ export default function PortfolioManager() {
   const [isSaving, setIsSaving] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [deleteImageId, setDeleteImageId] = useState<string | null>(null);
+  const [deleteImagePath, setDeleteImagePath] = useState<string | null>(null);
   const { toast } = useToast();
 
   const {
@@ -47,7 +48,20 @@ export default function PortfolioManager() {
     resolver: zodResolver(imageSchema),
   });
 
-  const fetchImages = async () => {
+  const { 
+    state: uploadState, 
+    progress: uploadProgress, 
+    error: uploadError, 
+    uploadImage, 
+    deleteImage: deleteStorageImage,
+    reset: resetUpload 
+  } = useImageUpload({
+    folderPath: designerProfile?.id || '',
+  });
+
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+
+  const fetchImages = useCallback(async () => {
     if (!designerProfile?.id) return;
 
     try {
@@ -69,28 +83,44 @@ export default function PortfolioManager() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [designerProfile?.id, toast]);
 
   useEffect(() => {
     fetchImages();
-  }, [designerProfile?.id]);
+  }, [fetchImages]);
+
+  const handleFileSelect = useCallback((file: File) => {
+    setPendingFile(file);
+  }, []);
 
   const onAddImage = async (data: ImageFormData) => {
-    if (!designerProfile?.id) return;
+    if (!designerProfile?.id || !pendingFile) return;
 
     setIsSaving(true);
 
     try {
+      // Upload to storage
+      const result = await uploadImage(pendingFile);
+      if (!result) {
+        setIsSaving(false);
+        return;
+      }
+
+      // Save to database
       const { error } = await supabase.from('portfolio_images').insert({
         designer_id: designerProfile.id,
-        image_url: data.image_url,
+        image_url: result.url,
         title: data.title || null,
-        description: data.description || null,
-        industry: data.industry as any,
+        description: null,
+        industry: data.industry as Database['public']['Enums']['industry_type'],
         display_order: images.length,
       });
 
-      if (error) throw error;
+      if (error) {
+        // Rollback: delete uploaded file
+        await deleteStorageImage(result.path);
+        throw error;
+      }
 
       toast({
         title: 'Bild hinzugefügt',
@@ -98,6 +128,8 @@ export default function PortfolioManager() {
       });
 
       reset();
+      resetUpload();
+      setPendingFile(null);
       setIsAddDialogOpen(false);
       fetchImages();
     } catch (error) {
@@ -112,12 +144,28 @@ export default function PortfolioManager() {
     }
   };
 
+  const handleDeleteClick = (image: PortfolioImage) => {
+    setDeleteImageId(image.id);
+    // Extract storage path from URL
+    const url = image.image_url;
+    const bucketPath = url.includes('/portfolio-images/') 
+      ? url.split('/portfolio-images/')[1] 
+      : null;
+    setDeleteImagePath(bucketPath);
+  };
+
   const onDeleteImage = async () => {
     if (!deleteImageId) return;
 
     setIsSaving(true);
 
     try {
+      // Delete from storage if path exists
+      if (deleteImagePath) {
+        await deleteStorageImage(deleteImagePath);
+      }
+
+      // Delete from database
       const { error } = await supabase
         .from('portfolio_images')
         .delete()
@@ -131,6 +179,7 @@ export default function PortfolioManager() {
       });
 
       setDeleteImageId(null);
+      setDeleteImagePath(null);
       fetchImages();
     } catch (error) {
       console.error('Error deleting image:', error);
@@ -144,6 +193,15 @@ export default function PortfolioManager() {
     }
   };
 
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      reset();
+      resetUpload();
+      setPendingFile(null);
+    }
+    setIsAddDialogOpen(open);
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -151,6 +209,8 @@ export default function PortfolioManager() {
       </div>
     );
   }
+
+  const canSubmit = pendingFile && uploadState !== 'error' && watch('industry');
 
   return (
     <div className="space-y-6">
@@ -162,7 +222,7 @@ export default function PortfolioManager() {
           </p>
         </div>
 
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <Dialog open={isAddDialogOpen} onOpenChange={handleDialogClose}>
           <DialogTrigger asChild>
             <Button disabled={images.length >= 10}>
               <Plus className="mr-2 h-4 w-4" />
@@ -173,20 +233,24 @@ export default function PortfolioManager() {
             <DialogHeader>
               <DialogTitle>Neues Bild hinzufügen</DialogTitle>
               <DialogDescription>
-                Füge ein Bild zu deinem Portfolio hinzu
+                Lade ein Bild hoch (max. 5 MB, wird automatisch komprimiert)
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit(onAddImage)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="image_url">Bild-URL *</Label>
-                <Input
-                  id="image_url"
-                  placeholder="https://example.com/image.jpg"
-                  {...register('image_url')}
+                <Label>Bild *</Label>
+                <ImageUploadZone
+                  onFileSelect={handleFileSelect}
+                  state={uploadState}
+                  progress={uploadProgress}
+                  error={uploadError}
+                  onReset={resetUpload}
                   disabled={isSaving}
                 />
-                {errors.image_url && (
-                  <p className="text-sm text-destructive">{errors.image_url.message}</p>
+                {pendingFile && uploadState === 'idle' && (
+                  <p className="text-sm text-muted-foreground">
+                    Ausgewählt: {pendingFile.name}
+                  </p>
                 )}
               </div>
 
@@ -224,10 +288,10 @@ export default function PortfolioManager() {
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>
                   Abbrechen
                 </Button>
-                <Button type="submit" disabled={isSaving}>
+                <Button type="submit" disabled={isSaving || !canSubmit}>
                   {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Hinzufügen
                 </Button>
@@ -274,7 +338,7 @@ export default function PortfolioManager() {
                     <Button
                       size="icon"
                       variant="destructive"
-                      onClick={() => setDeleteImageId(image.id)}
+                      onClick={() => handleDeleteClick(image)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
