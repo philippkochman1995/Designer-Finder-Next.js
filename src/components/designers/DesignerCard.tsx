@@ -22,16 +22,19 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
 
   const handlePrevImage = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
   };
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
   };
 
   const handleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     setIsFavorite(!isFavorite);
     onToggleFavorite?.(designer.id);
   };
