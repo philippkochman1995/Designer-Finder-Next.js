@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { Upload, X, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
@@ -12,6 +12,7 @@ interface ImageUploadZoneProps {
   error: string | null;
   onReset: () => void;
   disabled?: boolean;
+  selectedFile?: File | null;
 }
 
 export function ImageUploadZone({
@@ -21,8 +22,21 @@ export function ImageUploadZone({
   error,
   onReset,
   disabled = false,
+  selectedFile,
 }: ImageUploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Generate preview URL when file is selected
+  useEffect(() => {
+    if (selectedFile) {
+      const url = URL.createObjectURL(selectedFile);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [selectedFile]);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -57,6 +71,11 @@ export function ImageUploadZone({
     e.target.value = '';
   }, [onFileSelect]);
 
+  const handleClearPreview = useCallback(() => {
+    setPreviewUrl(null);
+    onReset();
+  }, [onReset]);
+
   const isProcessing = state === 'validating' || state === 'compressing' || state === 'uploading';
 
   const getStatusText = () => {
@@ -82,7 +101,7 @@ export function ImageUploadZone({
         <div className="flex flex-col items-center gap-3 text-center">
           <AlertCircle className="h-8 w-8 text-destructive" />
           <p className="text-sm text-destructive">{error}</p>
-          <Button variant="outline" size="sm" onClick={onReset}>
+          <Button variant="outline" size="sm" onClick={handleClearPreview}>
             <X className="mr-2 h-4 w-4" />
             Erneut versuchen
           </Button>
@@ -95,9 +114,43 @@ export function ImageUploadZone({
     return (
       <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-6">
         <div className="flex flex-col items-center gap-3 text-center">
+          {previewUrl && (
+            <img
+              src={previewUrl}
+              alt="Vorschau"
+              className="mb-2 h-24 w-auto rounded object-contain opacity-50"
+            />
+          )}
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">{getStatusText()}</p>
           <Progress value={progress} className="w-full max-w-xs" />
+        </div>
+      </div>
+    );
+  }
+
+  // Show preview when file is selected but not yet processing
+  if (previewUrl && state === 'idle') {
+    return (
+      <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-4">
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={previewUrl}
+            alt="Vorschau"
+            className="max-h-40 w-auto rounded object-contain"
+          />
+          <p className="text-sm text-muted-foreground truncate max-w-full">
+            {selectedFile?.name}
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleClearPreview}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <X className="mr-2 h-4 w-4" />
+            Anderes Bild wählen
+          </Button>
         </div>
       </div>
     );
