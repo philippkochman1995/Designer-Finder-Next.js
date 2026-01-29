@@ -244,14 +244,13 @@ export default function PortfolioManager() {
                   state={uploadState}
                   progress={uploadProgress}
                   error={uploadError}
-                  onReset={resetUpload}
+                  onReset={() => {
+                    resetUpload();
+                    setPendingFile(null);
+                  }}
                   disabled={isSaving}
+                  selectedFile={pendingFile}
                 />
-                {pendingFile && uploadState === 'idle' && (
-                  <p className="text-sm text-muted-foreground">
-                    Ausgewählt: {pendingFile.name}
-                  </p>
-                )}
               </div>
 
               <div className="space-y-2">
