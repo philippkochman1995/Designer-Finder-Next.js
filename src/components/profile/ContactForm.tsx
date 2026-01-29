@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -33,13 +34,20 @@ type ContactFormData = z.infer<typeof contactSchema>;
 interface ContactFormProps {
   designerId: string;
   designerName: string;
+  designerAvatarUrl?: string | null;
 }
 
-export function ContactForm({ designerId, designerName }: ContactFormProps) {
+export function ContactForm({ designerId, designerName, designerAvatarUrl }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { toast } = useToast();
   const firstName = designerName.split(' ')[0];
+  const initials = designerName
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const {
     register,
@@ -108,9 +116,17 @@ export function ContactForm({ designerId, designerName }: ContactFormProps) {
 
   return (
     <div className="rounded-xl border bg-card p-6">
-      <h3 className="mb-4 text-lg font-semibold text-foreground">
-        {firstName} für ein Projekt anfragen
-      </h3>
+      <div className="mb-4 flex items-center gap-3">
+        <Avatar className="h-12 w-12">
+          <AvatarImage src={designerAvatarUrl || undefined} alt={designerName} />
+          <AvatarFallback className="bg-primary/10 text-primary font-medium">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+        <h3 className="text-lg font-semibold text-foreground">
+          {firstName} für ein Projekt anfragen
+        </h3>
+      </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">

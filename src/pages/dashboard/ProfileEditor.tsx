@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { AvatarUpload } from '@/components/dashboard/AvatarUpload';
 import { PROFESSIONS, BUDGET_LEVELS, MARKETS, BUNDESLAENDER_AT, BUNDESLAENDER_DE } from '@/lib/constants';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -44,6 +45,7 @@ export default function ProfileEditor() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
   const [fullDesignerProfile, setFullDesignerProfile] = useState<DesignerProfile | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { toast } = useToast();
 
   const {
@@ -82,6 +84,7 @@ export default function ProfileEditor() {
 
         if (data) {
           setFullDesignerProfile(data);
+          setAvatarUrl(profile?.avatar_url || null);
           // Reset form with fetched data
           reset({
             full_name: profile?.full_name || '',
@@ -223,6 +226,26 @@ export default function ProfileEditor() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Avatar Upload */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Profilbild</CardTitle>
+            <CardDescription>Dein Bild für Kunden und auf deinem Profil</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AvatarUpload
+              userId={user!.id}
+              currentAvatarUrl={avatarUrl}
+              userName={profile?.full_name || null}
+              onAvatarChange={(newUrl) => {
+                setAvatarUrl(newUrl);
+                refreshProfile();
+              }}
+              disabled={isLoading}
+            />
+          </CardContent>
+        </Card>
+
         {/* Basic Info */}
         <Card>
           <CardHeader>
