@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { useState } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ChevronDown } from 'lucide-react';
-import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from '@/lib/constants';
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
+import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from "@/lib/constants";
 
 interface FilterBarProps {
   selectedBundeslaender: string[];
@@ -25,7 +25,7 @@ interface FilterBarProps {
   onAwardWinnersChange: (value: boolean) => void;
   onStudentsChange: (value: boolean) => void;
   onClearAll: () => void;
-  onRemoveFilter: (type: 'bundesland' | 'budget' | 'industry', value: string) => void;
+  onRemoveFilter: (type: "bundesland" | "budget" | "industry", value: string) => void;
 }
 
 export function FilterBar({
@@ -109,7 +109,7 @@ export function FilterBar({
               <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="z-50 max-h-64 overflow-y-auto bg-popover">
+          <DropdownMenuContent className="z-50  overflow-y-auto bg-popover">
             {INDUSTRIES.map((industry) => (
               <DropdownMenuCheckboxItem
                 key={industry.id}
@@ -125,11 +125,7 @@ export function FilterBar({
 
         {/* Award Winners Toggle */}
         <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-          <Switch
-            id="award-winners"
-            checked={showAwardWinners}
-            onCheckedChange={onAwardWinnersChange}
-          />
+          <Switch id="award-winners" checked={showAwardWinners} onCheckedChange={onAwardWinnersChange} />
           <Label htmlFor="award-winners" className="cursor-pointer text-sm">
             Preisgekrönte Designer
           </Label>
@@ -137,11 +133,7 @@ export function FilterBar({
 
         {/* Students Toggle */}
         <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-          <Switch
-            id="students"
-            checked={showStudents}
-            onCheckedChange={onStudentsChange}
-          />
+          <Switch id="students" checked={showStudents} onCheckedChange={onStudentsChange} />
           <Label htmlFor="students" className="cursor-pointer text-sm">
             Studierende
           </Label>
@@ -149,11 +141,7 @@ export function FilterBar({
 
         {/* Clear All */}
         {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            onClick={onClearAll}
-            className="text-primary hover:text-primary"
-          >
+          <Button variant="ghost" onClick={onClearAll} className="text-primary hover:text-primary">
             Alle Filter löschen
           </Button>
         )}
@@ -169,22 +157,16 @@ export function FilterBar({
               className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
             >
               {bundesland}
-              <button
-                onClick={() => onRemoveFilter('bundesland', bundesland)}
-                className="ml-1 hover:text-primary/80"
-              >
+              <button onClick={() => onRemoveFilter("bundesland", bundesland)} className="ml-1 hover:text-primary/80">
                 <X className="h-3 w-3" />
               </button>
             </Badge>
           ))}
           {selectedBudgets.length > 0 && (
-            <Badge
-              variant="secondary"
-              className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
-            >
-              {selectedBudgets.join(', ')}
+            <Badge variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
+              {selectedBudgets.join(", ")}
               <button
-                onClick={() => selectedBudgets.forEach(b => onRemoveFilter('budget', b))}
+                onClick={() => selectedBudgets.forEach((b) => onRemoveFilter("budget", b))}
                 className="ml-1 hover:text-primary/80"
               >
                 <X className="h-3 w-3" />
@@ -192,16 +174,9 @@ export function FilterBar({
             </Badge>
           )}
           {selectedIndustries.map((industry) => (
-            <Badge
-              key={industry}
-              variant="secondary"
-              className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
-            >
+            <Badge key={industry} variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
               {industry}
-              <button
-                onClick={() => onRemoveFilter('industry', industry)}
-                className="ml-1 hover:text-primary/80"
-              >
+              <button onClick={() => onRemoveFilter("industry", industry)} className="ml-1 hover:text-primary/80">
                 <X className="h-3 w-3" />
               </button>
             </Badge>
