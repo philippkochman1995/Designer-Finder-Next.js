@@ -1,17 +1,17 @@
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ProfileHeader } from '@/components/profile/ProfileHeader';
-import { PortfolioGallery } from '@/components/profile/PortfolioGallery';
-import { ProfileBio } from '@/components/profile/ProfileBio';
-import { ProfileSidebar } from '@/components/profile/ProfileSidebar';
-import { ContactForm } from '@/components/profile/ContactForm';
-import { SimilarProfiles } from '@/components/profile/SimilarProfiles';
-import { useDesignerProfile } from '@/hooks/useDesignerProfile';
+import { useParams, Link } from "react-router-dom";
+import { ArrowLeft, AlertCircle } from "lucide-react";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ProfileHeader } from "@/components/profile/ProfileHeader";
+import { PortfolioGallery } from "@/components/profile/PortfolioGallery";
+import { ProfileBio } from "@/components/profile/ProfileBio";
+import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
+import { ContactForm } from "@/components/profile/ContactForm";
+import { SimilarProfiles } from "@/components/profile/SimilarProfiles";
+import { useDesignerProfile } from "@/hooks/useDesignerProfile";
 
 export default function DesignerProfile() {
   const { id } = useParams<{ id: string }>();
@@ -19,7 +19,7 @@ export default function DesignerProfile() {
 
   const handleToggleFavorite = () => {
     // TODO: Implement favorites with authentication
-    console.log('Toggle favorite:', id);
+    console.log("Toggle favorite:", id);
   };
 
   // Loading State
@@ -56,9 +56,7 @@ export default function DesignerProfile() {
           <div className="container py-8">
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Fehler beim Laden des Profils. Bitte versuche es erneut.
-              </AlertDescription>
+              <AlertDescription>Fehler beim Laden des Profils. Bitte versuche es erneut.</AlertDescription>
             </Alert>
             <Button variant="outline" className="mt-4" asChild>
               <Link to="/designer">
@@ -81,9 +79,7 @@ export default function DesignerProfile() {
         <main className="flex-1">
           <div className="container py-8">
             <div className="rounded-xl border bg-card p-12 text-center">
-              <p className="text-lg text-muted-foreground">
-                Designer:in nicht gefunden.
-              </p>
+              <p className="text-lg text-muted-foreground">Designer:in nicht gefunden.</p>
               <Button variant="outline" className="mt-4" asChild>
                 <Link to="/designer">
                   <ArrowLeft className="mr-2 h-4 w-4" />
@@ -101,7 +97,7 @@ export default function DesignerProfile() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      
+
       <main className="flex-1">
         <div className="container py-8">
           {/* Two Column Layout */}
@@ -109,23 +105,13 @@ export default function DesignerProfile() {
             {/* Left Column (2/3) */}
             <div className="lg:col-span-2 space-y-8">
               <ProfileHeader designer={designer} />
-              <PortfolioGallery 
-                images={designer.portfolioImages} 
-                designerName={designer.name} 
-              />
+              <PortfolioGallery images={designer.portfolioImages} designerName={designer.name} />
               <ProfileBio designer={designer} />
             </div>
 
             {/* Right Column (1/3) */}
             <div className="space-y-6">
-              <ProfileSidebar 
-                designer={designer} 
-                onToggleFavorite={handleToggleFavorite}
-              />
-              <ContactForm 
-                designerId={designer.id} 
-                designerName={designer.name} 
-              />
+              <ContactForm designerId={designer.id} designerName={designer.name} />
             </div>
           </div>
 
