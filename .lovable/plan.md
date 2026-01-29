@@ -1,49 +1,101 @@
 
-# Fix: Designer kann eigenes Profil nicht bearbeiten
 
-## Problem-Analyse
+# Portfolio-Bilder: Storage-Upload mit Komprimierung
 
-Dein Designer-Profil existiert in der Datenbank:
-- `designer_profile_id`: ce5c148e-4366-407d-aa06-5e547f533b45
-- `user_id`: f17d3c98-1c77-4064-b728-a5d417acde4e
-- `is_visible`: false
+## Uebersicht
 
-Aber die aktuelle RLS-Policy blockiert den Zugriff:
+Aktuell werden Portfolio-Bilder nur als URL gespeichert. Das aendern wir zu einem echten File-Upload mit:
+- Speicherung in einem Storage-Bucket
+- Client-seitige Bildkomprimierung vor dem Upload
+- Maximale Dateigroesse (5 MB vor Komprimierung)
+- Automatische Skalierung auf max. 1500px Breite/Hoehe
 
-```
-Policy: "Anyone can view visible designer profiles"
-Using Expression: (is_visible = true)
-```
+## Upload-Flow
 
-Diese Policy ist fuer die oeffentliche Suche gedacht - Designer sollten aber IMMER ihr eigenes Profil lesen koennen.
-
-## Loesung
-
-Eine neue RLS-Policy hinzufuegen, die dem Besitzer den Lesezugriff erlaubt:
-
-### SQL Migration
-
-```sql
--- Designer koennen ihr eigenes Profil immer lesen
-CREATE POLICY "Designers can view own profile"
-ON public.designer_profiles
-FOR SELECT
-TO authenticated
-USING (user_id = auth.uid());
+```text
++------------------+     +-------------------+     +------------------+
+|  Datei waehlen   | --> |   Validierung     | --> |  Komprimierung   |
+|  (max 5 MB)      |     |  (Typ + Groesse)  |     |  (max 1500px,    |
++------------------+     +-------------------+     |   ~80% Qualitaet)|
+                                                   +--------+---------+
+                                                            |
+                                                            v
+                         +-------------------+     +------------------+
+                         |  URL in DB        | <-- |  Upload zu       |
+                         |  speichern        |     |  Storage-Bucket  |
+                         +-------------------+     +------------------+
 ```
 
-## Warum das funktioniert
+## Technische Aenderungen
 
-PostgreSQL RLS kombiniert mehrere Policies mit OR. Das bedeutet:
-- ENTWEDER `is_visible = true` (oeffentlich sichtbar)
-- ODER `user_id = auth.uid()` (eigenes Profil)
+### 1. Storage-Bucket erstellen (SQL-Migration)
 
-So kann jeder sein eigenes Profil bearbeiten, auch wenn es nicht oeffentlich sichtbar ist.
+Ein neuer oeffentlicher Bucket `portfolio-images` mit RLS-Policies:
+- **Insert**: Nur authentifizierte Designer koennen in ihren eigenen Ordner hochladen
+- **Select**: Oeffentlich lesbar fuer alle
+- **Delete**: Designer koennen nur eigene Dateien loeschen
 
-## Betroffene Tabelle
+Dateistruktur: `portfolio-images/{designer_id}/{image_id}.webp`
 
-`designer_profiles` - nur eine neue Policy hinzufuegen
+### 2. Neue Dependency: browser-image-compression
 
-## Aufwand
+NPM-Paket zur Client-seitigen Komprimierung:
+- Nutzt Canvas API im Browser
+- Unterstuetzt Web Worker fuer Performance
+- Keine Server-Last durch Komprimierung
 
-Minimal - eine SQL-Zeile als Migration
+### 3. Neuer Hook: useImageUpload
+
+Ein wiederverwendbarer Hook fuer den gesamten Upload-Prozess:
+
+**Konfiguration:**
+- `maxSizeMB`: 5 (maximale Original-Dateigroesse)
+- `maxWidthOrHeight`: 1500 (Skalierung)
+- `quality`: 0.8 (Komprimierungsqualitaet)
+- `fileType`: image/webp (einheitliches Format)
+
+**Funktionen:**
+- Dateitypvalidierung (nur Bilder)
+- Groessenvalidierung vor Upload
+- Komprimierung (ohne Vorschau - direkter Upload)
+- Upload zu Storage
+- Rueckgabe der oeffentlichen URL
+
+### 4. PortfolioManager UI-Anpassungen
+
+Statt URL-Eingabe:
+- Datei-Input mit Drag & Drop Unterstuetzung
+- Fortschrittsbalken waehrend Komprimierung/Upload
+- Fehlermeldungen fuer zu grosse/falsche Dateien
+- Kein Vorschau-Schritt - Bild wird direkt hochgeladen
+
+Bei Loeschung:
+- Bild aus Storage-Bucket entfernen
+- Datenbank-Eintrag loeschen
+
+## Dateien
+
+| Datei | Aenderung |
+|-------|-----------|
+| `supabase/migrations/...` | Bucket + RLS-Policies erstellen |
+| `package.json` | browser-image-compression hinzufuegen |
+| `src/hooks/useImageUpload.ts` | Neuer Hook (erstellen) |
+| `src/pages/dashboard/PortfolioManager.tsx` | URL-Input durch File-Upload ersetzen |
+
+## Sicherheit
+
+- **RLS auf Bucket**: Nur der Besitzer kann in seinen Ordner hochladen/loeschen
+- **Dateitypvalidierung**: Nur image/* wird akzeptiert
+- **Groessenlimit**: 5 MB vor Komprimierung verhindert Missbrauch
+- **Eindeutige Pfade**: `{designer_id}/{uuid}.webp` verhindert Kollisionen
+
+## Limits
+
+| Parameter | Wert |
+|-----------|------|
+| Max. Original-Dateigroesse | 5 MB |
+| Max. komprimierte Breite/Hoehe | 1500 px |
+| Komprimierungsqualitaet | 80% |
+| Ausgabeformat | WebP |
+| Max. Portfolio-Bilder | 10 (bestehend) |
+
