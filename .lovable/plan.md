@@ -1,62 +1,49 @@
 
-# Fix: Slideshow-Navigation oeffnet Detailseite
+# Fix: Designer kann eigenes Profil nicht bearbeiten
 
-## Problem
+## Problem-Analyse
 
-Die DesignerCard ist komplett in einen `<Link>` gewickelt. Wenn man auf die Slideshow-Pfeile klickt, wird zwar `e.stopPropagation()` aufgerufen, aber nicht `e.preventDefault()`. Bei einem Link reicht `stopPropagation()` allein nicht aus - der Link fuehrt trotzdem die Navigation aus.
+Dein Designer-Profil existiert in der Datenbank:
+- `designer_profile_id`: ce5c148e-4366-407d-aa06-5e547f533b45
+- `user_id`: f17d3c98-1c77-4064-b728-a5d417acde4e
+- `is_visible`: false
+
+Aber die aktuelle RLS-Policy blockiert den Zugriff:
+
+```
+Policy: "Anyone can view visible designer profiles"
+Using Expression: (is_visible = true)
+```
+
+Diese Policy ist fuer die oeffentliche Suche gedacht - Designer sollten aber IMMER ihr eigenes Profil lesen koennen.
 
 ## Loesung
 
-In allen Button-Handlern zusaetzlich `e.preventDefault()` aufrufen:
+Eine neue RLS-Policy hinzufuegen, die dem Besitzer den Lesezugriff erlaubt:
 
-| Handler | Aktuell | Korrektur |
-|---------|---------|-----------|
-| handlePrevImage | stopPropagation | + preventDefault |
-| handleNextImage | stopPropagation | + preventDefault |
-| handleFavorite | stopPropagation | + preventDefault |
-| Dots onClick | Bereits korrekt | - |
+### SQL Migration
 
-## Betroffene Datei
-
-`src/components/designers/DesignerCard.tsx`
-
-## Aenderungen
-
-### handlePrevImage (Zeile 23-26)
-```typescript
-const handlePrevImage = (e: React.MouseEvent) => {
-  e.stopPropagation();
-  e.preventDefault();  // NEU
-  setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
-};
+```sql
+-- Designer koennen ihr eigenes Profil immer lesen
+CREATE POLICY "Designers can view own profile"
+ON public.designer_profiles
+FOR SELECT
+TO authenticated
+USING (user_id = auth.uid());
 ```
 
-### handleNextImage (Zeile 28-31)
-```typescript
-const handleNextImage = (e: React.MouseEvent) => {
-  e.stopPropagation();
-  e.preventDefault();  // NEU
-  setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
-};
-```
+## Warum das funktioniert
 
-### handleFavorite (Zeile 33-37)
-```typescript
-const handleFavorite = (e: React.MouseEvent) => {
-  e.stopPropagation();
-  e.preventDefault();  // NEU
-  setIsFavorite(!isFavorite);
-  onToggleFavorite?.(designer.id);
-};
-```
+PostgreSQL RLS kombiniert mehrere Policies mit OR. Das bedeutet:
+- ENTWEDER `is_visible = true` (oeffentlich sichtbar)
+- ODER `user_id = auth.uid()` (eigenes Profil)
 
-## Warum beide Methoden noetig sind
+So kann jeder sein eigenes Profil bearbeiten, auch wenn es nicht oeffentlich sichtbar ist.
 
-- `stopPropagation()`: Verhindert, dass das Event zu Parent-Elementen bubbled
-- `preventDefault()`: Verhindert die Standard-Aktion des Elements (bei Links: Navigation)
+## Betroffene Tabelle
 
-Da die Buttons innerhalb eines `<Link>` liegen, muss die Link-Navigation explizit verhindert werden.
+`designer_profiles` - nur eine neue Policy hinzufuegen
 
 ## Aufwand
 
-Minimal - nur 3 Zeilen hinzufuegen in einer Datei.
+Minimal - eine SQL-Zeile als Migration
