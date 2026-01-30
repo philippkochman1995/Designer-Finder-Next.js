@@ -40,7 +40,7 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
   };
 
   return (
-    <Link to={`/profil/${designer.id}`} className="block">
+    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block">
       <article className="group rounded-xl border bg-card shadow-sm transition-all hover:shadow-md">
         {/* Image Slideshow */}
         <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-muted">
