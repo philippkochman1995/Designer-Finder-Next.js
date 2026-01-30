@@ -41,9 +41,9 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
 
   return (
     <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block">
-      <article className="group rounded-xl border bg-card shadow-sm transition-all hover:shadow-md">
+      <article className="group">
         {/* Image Slideshow */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-muted">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
           {hasImages ? (
             <>
               <img
@@ -115,7 +115,7 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
         </div>
 
         {/* Card Content */}
-        <div className="p-4">
+        <div className="pt-4">
           {/* Name & Badges */}
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
