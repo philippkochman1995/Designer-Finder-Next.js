@@ -41,7 +41,7 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
 
   return (
     <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block">
-      <article className="group mb-4 sm:mb-0">
+      <article className="group mb-4">
         {/* Image Slideshow */}
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
           {hasImages ? (
