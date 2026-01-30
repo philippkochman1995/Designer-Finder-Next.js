@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, Award, GraduationCap, MapPin, Briefcase, Clock, Wallet } from 'lucide-react';
+import { Check, Award, GraduationCap, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { PROFESSIONS } from '@/lib/constants';
 import type { DesignerProfile } from '@/hooks/useDesignerProfile';
@@ -62,28 +62,22 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
       </div>
 
       {/* Meta Info */}
-      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-        <div className="flex items-center gap-1.5">
-          <Briefcase className="h-4 w-4" />
-          <span>{professionLabel}</span>
-        </div>
-        
-        <div className="flex items-center gap-1.5">
-          <Wallet className="h-4 w-4" />
-          <span>{designer.budget}</span>
-        </div>
-        
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-muted-foreground">
+        <span>{professionLabel}</span>
+        <span>·</span>
+        <span>{designer.budget}</span>
         {designer.yearsExperience && (
-          <div className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
+          <>
+            <span>·</span>
             <span>{designer.yearsExperience} Jahre Erfahrung</span>
-          </div>
+          </>
         )}
-        
-        <div className="flex items-center gap-1.5">
-          <MapPin className="h-4 w-4" />
-          <span>{locationString}</span>
-        </div>
+      </div>
+      
+      {/* Location - behält MapPin */}
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <MapPin className="h-4 w-4" />
+        <span>{locationString}</span>
       </div>
 
       {/* Tagline */}
