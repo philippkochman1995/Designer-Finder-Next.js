@@ -1,60 +1,44 @@
 
-# Scroll-to-Top bei Seitenwechsel
+# Plan: Meta-Infos im ProfileHeader vereinfachen
 
-## Problem
+## Ziel
+Die Eigenschaften (Beruf, Budget, Erfahrung) im ProfileHeader sollen durch Mittelpunkte (·) getrennt werden - genau wie auf der DesignerCard. Nur die Location behält das MapPin-Icon.
 
-React Router nutzt die Browser History API, die standardmaessig die Scroll-Position behaelt. Das fuehrt dazu, dass man beim Wechsel auf ein Designer-Profil mitten auf der Seite landet, statt oben.
+## Änderungen
 
-## Loesung
+### Datei: `src/components/profile/ProfileHeader.tsx`
 
-Eine kleine `ScrollToTop`-Komponente, die auf Routenaenderungen reagiert und automatisch nach oben scrollt.
+1. **Imports bereinigen** (Zeile 2)
+   - Entfernen: `Briefcase`, `Clock`, `Wallet`
+   - Behalten: `Check`, `Award`, `GraduationCap`, `MapPin`
 
-## Technische Umsetzung
+2. **Meta-Info Bereich umbauen** (Zeilen 64-87)
+   
+   **Vorher:** Separate divs mit Icons für jede Eigenschaft
+   
+   **Nachher:**
+   ```tsx
+   {/* Meta Info */}
+   <div className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-muted-foreground">
+     <span>{professionLabel}</span>
+     <span>·</span>
+     <span>{designer.budget}</span>
+     {designer.yearsExperience && (
+       <>
+         <span>·</span>
+         <span>{designer.yearsExperience} Jahre Erfahrung</span>
+       </>
+     )}
+   </div>
+   
+   {/* Location - behält MapPin */}
+   <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+     <MapPin className="h-4 w-4" />
+     <span>{locationString}</span>
+   </div>
+   ```
 
-### 1. Neue Komponente erstellen
-
-**Datei:** `src/components/ScrollToTop.tsx`
-
-```typescript
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
-
-export const ScrollToTop = () => {
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname]);
-
-  return null;
-};
-```
-
-**Funktionsweise:**
-- `useLocation()` liefert die aktuelle URL
-- Bei jeder Aenderung von `pathname` wird `window.scrollTo` aufgerufen
-- `behavior: "instant"` sorgt fuer sofortiges Scrollen ohne Animation
-
-### 2. In App.tsx einbinden
-
-Die Komponente muss **innerhalb** des `BrowserRouter` platziert werden:
-
-```typescript
-<BrowserRouter>
-  <ScrollToTop />  {/* <-- Hier einfuegen */}
-  <Routes>
-    ...
-  </Routes>
-</BrowserRouter>
-```
-
-## Dateiaenderungen
-
-| Datei | Aenderung |
-|-------|-----------|
-| `src/components/ScrollToTop.tsx` | Neue Komponente erstellen |
-| `src/App.tsx` | ScrollToTop importieren und einbinden |
-
-## Hinweis
-
-Das ist eine Standardloesung fuer React Router v6. Die Komponente rendert nichts (`return null`) und hat keinen Einfluss auf die Performance.
+## Ergebnis
+- Beruf, Budget und Erfahrung werden durch `·` getrennt (wie DesignerCard)
+- Location bleibt als separate Zeile mit MapPin-Icon
+- Konsistentes Design zwischen Karten-Übersicht und Detail-Seite
