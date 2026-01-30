@@ -1,101 +1,60 @@
 
+# Scroll-to-Top bei Seitenwechsel
 
-# Portfolio-Bilder: Storage-Upload mit Komprimierung
+## Problem
 
-## Uebersicht
+React Router nutzt die Browser History API, die standardmaessig die Scroll-Position behaelt. Das fuehrt dazu, dass man beim Wechsel auf ein Designer-Profil mitten auf der Seite landet, statt oben.
 
-Aktuell werden Portfolio-Bilder nur als URL gespeichert. Das aendern wir zu einem echten File-Upload mit:
-- Speicherung in einem Storage-Bucket
-- Client-seitige Bildkomprimierung vor dem Upload
-- Maximale Dateigroesse (5 MB vor Komprimierung)
-- Automatische Skalierung auf max. 1500px Breite/Hoehe
+## Loesung
 
-## Upload-Flow
+Eine kleine `ScrollToTop`-Komponente, die auf Routenaenderungen reagiert und automatisch nach oben scrollt.
 
-```text
-+------------------+     +-------------------+     +------------------+
-|  Datei waehlen   | --> |   Validierung     | --> |  Komprimierung   |
-|  (max 5 MB)      |     |  (Typ + Groesse)  |     |  (max 1500px,    |
-+------------------+     +-------------------+     |   ~80% Qualitaet)|
-                                                   +--------+---------+
-                                                            |
-                                                            v
-                         +-------------------+     +------------------+
-                         |  URL in DB        | <-- |  Upload zu       |
-                         |  speichern        |     |  Storage-Bucket  |
-                         +-------------------+     +------------------+
+## Technische Umsetzung
+
+### 1. Neue Komponente erstellen
+
+**Datei:** `src/components/ScrollToTop.tsx`
+
+```typescript
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+
+export const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
+  return null;
+};
 ```
 
-## Technische Aenderungen
+**Funktionsweise:**
+- `useLocation()` liefert die aktuelle URL
+- Bei jeder Aenderung von `pathname` wird `window.scrollTo` aufgerufen
+- `behavior: "instant"` sorgt fuer sofortiges Scrollen ohne Animation
 
-### 1. Storage-Bucket erstellen (SQL-Migration)
+### 2. In App.tsx einbinden
 
-Ein neuer oeffentlicher Bucket `portfolio-images` mit RLS-Policies:
-- **Insert**: Nur authentifizierte Designer koennen in ihren eigenen Ordner hochladen
-- **Select**: Oeffentlich lesbar fuer alle
-- **Delete**: Designer koennen nur eigene Dateien loeschen
+Die Komponente muss **innerhalb** des `BrowserRouter` platziert werden:
 
-Dateistruktur: `portfolio-images/{designer_id}/{image_id}.webp`
+```typescript
+<BrowserRouter>
+  <ScrollToTop />  {/* <-- Hier einfuegen */}
+  <Routes>
+    ...
+  </Routes>
+</BrowserRouter>
+```
 
-### 2. Neue Dependency: browser-image-compression
-
-NPM-Paket zur Client-seitigen Komprimierung:
-- Nutzt Canvas API im Browser
-- Unterstuetzt Web Worker fuer Performance
-- Keine Server-Last durch Komprimierung
-
-### 3. Neuer Hook: useImageUpload
-
-Ein wiederverwendbarer Hook fuer den gesamten Upload-Prozess:
-
-**Konfiguration:**
-- `maxSizeMB`: 5 (maximale Original-Dateigroesse)
-- `maxWidthOrHeight`: 1500 (Skalierung)
-- `quality`: 0.8 (Komprimierungsqualitaet)
-- `fileType`: image/webp (einheitliches Format)
-
-**Funktionen:**
-- Dateitypvalidierung (nur Bilder)
-- Groessenvalidierung vor Upload
-- Komprimierung (ohne Vorschau - direkter Upload)
-- Upload zu Storage
-- Rueckgabe der oeffentlichen URL
-
-### 4. PortfolioManager UI-Anpassungen
-
-Statt URL-Eingabe:
-- Datei-Input mit Drag & Drop Unterstuetzung
-- Fortschrittsbalken waehrend Komprimierung/Upload
-- Fehlermeldungen fuer zu grosse/falsche Dateien
-- Kein Vorschau-Schritt - Bild wird direkt hochgeladen
-
-Bei Loeschung:
-- Bild aus Storage-Bucket entfernen
-- Datenbank-Eintrag loeschen
-
-## Dateien
+## Dateiaenderungen
 
 | Datei | Aenderung |
 |-------|-----------|
-| `supabase/migrations/...` | Bucket + RLS-Policies erstellen |
-| `package.json` | browser-image-compression hinzufuegen |
-| `src/hooks/useImageUpload.ts` | Neuer Hook (erstellen) |
-| `src/pages/dashboard/PortfolioManager.tsx` | URL-Input durch File-Upload ersetzen |
+| `src/components/ScrollToTop.tsx` | Neue Komponente erstellen |
+| `src/App.tsx` | ScrollToTop importieren und einbinden |
 
-## Sicherheit
+## Hinweis
 
-- **RLS auf Bucket**: Nur der Besitzer kann in seinen Ordner hochladen/loeschen
-- **Dateitypvalidierung**: Nur image/* wird akzeptiert
-- **Groessenlimit**: 5 MB vor Komprimierung verhindert Missbrauch
-- **Eindeutige Pfade**: `{designer_id}/{uuid}.webp` verhindert Kollisionen
-
-## Limits
-
-| Parameter | Wert |
-|-----------|------|
-| Max. Original-Dateigroesse | 5 MB |
-| Max. komprimierte Breite/Hoehe | 1500 px |
-| Komprimierungsqualitaet | 80% |
-| Ausgabeformat | WebP |
-| Max. Portfolio-Bilder | 10 (bestehend) |
-
+Das ist eine Standardloesung fuer React Router v6. Die Komponente rendert nichts (`return null`) und hat keinen Einfluss auf die Performance.
