@@ -1,30 +1,21 @@
-import { useState } from 'react';
-import { Heart, ExternalLink, Check, Briefcase, Wallet, Clock, MapPin } from 'lucide-react';
+import { ExternalLink, Check, Briefcase, Wallet, Clock, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PROFESSIONS } from '@/lib/constants';
-import { cn } from '@/lib/utils';
+import { FavoriteButton } from '@/components/favorites/FavoriteButton';
 import type { DesignerProfile } from '@/hooks/useDesignerProfile';
 
 interface ProfileSidebarProps {
   designer: DesignerProfile;
-  onToggleFavorite?: () => void;
 }
 
-export function ProfileSidebar({ designer, onToggleFavorite }: ProfileSidebarProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
-  
+export function ProfileSidebar({ designer }: ProfileSidebarProps) {
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
   const initials = designer.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
   // Build location string
   const locationParts = [designer.city, designer.bundesland].filter(Boolean);
   const locationString = locationParts.join(', ') || 'Standort nicht angegeben';
-
-  const handleFavorite = () => {
-    setIsFavorite(!isFavorite);
-    onToggleFavorite?.();
-  };
 
   const infoItems = [
     { icon: Briefcase, label: 'Beruf', value: professionLabel },
@@ -71,17 +62,9 @@ export function ProfileSidebar({ designer, onToggleFavorite }: ProfileSidebarPro
 
       {/* Actions */}
       <div className="space-y-3">
-        <Button
-          variant="outline"
-          className={cn(
-            'w-full gap-2',
-            isFavorite && 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700'
-          )}
-          onClick={handleFavorite}
-        >
-          <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
-          {isFavorite ? 'Gemerkt' : 'Merken'}
-        </Button>
+        <div className="flex items-center justify-center">
+          <FavoriteButton designerId={designer.id} size="md" className="w-full flex items-center justify-center gap-2 border" />
+        </div>
 
         {designer.website && (
           <Button variant="outline" className="w-full gap-2" asChild>

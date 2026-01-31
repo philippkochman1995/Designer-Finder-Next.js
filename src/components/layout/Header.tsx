@@ -13,15 +13,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MARKETS, type Market } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFavorites } from '@/contexts/FavoritesContext';
 
-interface HeaderProps {
-  favoritesCount?: number;
-}
-
-export function Header({ favoritesCount = 0 }: HeaderProps) {
+export function Header() {
   const [market, setMarket] = useState<Market>('AT');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, profile, isDesigner, signOut, isLoading } = useAuth();
+  const { count: favoritesCount } = useFavorites();
   const navigate = useNavigate();
 
   const handleLogout = async () => {

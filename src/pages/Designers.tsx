@@ -105,10 +105,6 @@ export default function Designers() {
     }
   };
 
-  const handleToggleFavorite = (id: string) => {
-    // TODO: Implement favorites with authentication
-    console.log('Toggle favorite:', id);
-  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -182,7 +178,6 @@ export default function Designers() {
                 <DesignerCard
                   key={designer.id}
                   designer={designer}
-                  onToggleFavorite={handleToggleFavorite}
                 />
               ))}
             </div>
