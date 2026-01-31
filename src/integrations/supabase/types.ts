@@ -233,6 +233,30 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_lists: {
+        Row: {
+          created_at: string
+          designer_ids: string[]
+          expires_at: string | null
+          id: string
+          share_code: string
+        }
+        Insert: {
+          created_at?: string
+          designer_ids: string[]
+          expires_at?: string | null
+          id?: string
+          share_code: string
+        }
+        Update: {
+          created_at?: string
+          designer_ids?: string[]
+          expires_at?: string | null
+          id?: string
+          share_code?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

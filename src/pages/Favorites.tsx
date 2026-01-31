@@ -5,6 +5,7 @@ import { DesignerCard } from '@/components/designers/DesignerCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useFavoriteDesigners } from '@/hooks/useFavoriteDesigners';
+import { ShareListDialog } from '@/components/favorites/ShareListDialog';
 
 const Favorites = () => {
   const { count } = useFavorites();
@@ -21,12 +22,17 @@ const Favorites = () => {
           <span className="text-foreground">Merkliste</span>
         </nav>
 
-        <h1 className="font-display text-3xl font-bold">Merkliste</h1>
-        <p className="mt-2 text-muted-foreground">
-          {count === 0 
-            ? 'Du hast noch keine Designer gemerkt.' 
-            : `${count} Designer in deiner Merkliste.`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold">Merkliste</h1>
+            <p className="mt-2 text-muted-foreground">
+              {count === 0 
+                ? 'Du hast noch keine Designer gemerkt.' 
+                : `${count} Designer in deiner Merkliste.`}
+            </p>
+          </div>
+          <ShareListDialog />
+        </div>
 
         {/* Loading State */}
         {isLoading && (
