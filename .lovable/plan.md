@@ -1,95 +1,98 @@
 
-# Plan: Teilbare Merkliste
+# Plan: Sticky Filter-Leiste mit Mobile Collapsible
 
-## Übersicht
-Benutzer können ihre Merkliste mit einem generierten Link teilen. Wenn jemand diesen Link öffnet, sieht er dieselbe Auswahl an Designern.
+## Ziel
+Die Filterleiste soll beim Scrollen sticky unterhalb des Headers bleiben. Auf Mobile-Geräten wird sie in einen aufklappbaren Bereich umgewandelt, der über einen "Filter"-Button geöffnet werden kann.
 
-## Datenbank-Änderungen
+## Technische Umsetzung
 
-### Neue Tabelle: `shared_lists`
-```sql
-CREATE TABLE public.shared_lists (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  share_code text UNIQUE NOT NULL,
-  designer_ids uuid[] NOT NULL,
-  created_at timestamptz DEFAULT now() NOT NULL,
-  expires_at timestamptz DEFAULT (now() + interval '30 days')
-);
+### Datei: `src/pages/Designers.tsx`
 
--- RLS: Jeder darf lesen (öffentliche Links)
-ALTER TABLE public.shared_lists ENABLE ROW LEVEL SECURITY;
+**Änderungen:**
+1. Den Filter-Container mit `sticky top-16 z-40` versehen (unterhalb des Headers mit `h-16`)
+2. Hintergrund und Border hinzufügen für visuelle Trennung beim Scrollen
+3. Padding anpassen für bessere Optik im sticky-Zustand
 
-CREATE POLICY "Anyone can view shared lists"
-  ON public.shared_lists FOR SELECT
-  USING (true);
+### Datei: `src/components/designers/FilterBar.tsx`
 
--- Jeder kann erstellen (auch Gäste via localStorage)
-CREATE POLICY "Anyone can create shared lists"
-  ON public.shared_lists FOR INSERT
-  WITH CHECK (true);
-```
+**Änderungen:**
+1. Import von `SlidersHorizontal` Icon für den Mobile-Button
+2. State für Mobile-Collapsible: `isOpen`
+3. Hook `useIsMobile` für responsive Erkennung
 
-**Warum diese Struktur?**
-- `share_code`: Kurzer, lesbarer Code für die URL (z.B. "abc123xyz")
-- `designer_ids`: Array der Designer-IDs in der Liste
-- `expires_at`: Optional - Links verfallen nach 30 Tagen (Aufräumung)
+**Mobile-Verhalten:**
+- Button "Filter" mit Badge für aktive Filter-Anzahl
+- Beim Klick: Filter-Optionen klappen untereinander auf
+- Collapsible-Komponente für sanfte Animation
 
-## Frontend-Änderungen
+**Desktop-Verhalten:**
+- Bleibt wie bisher (inline Filter-Controls)
 
-### 1. Favorites Page erweitern (`src/pages/Favorites.tsx`)
-- "Merkliste teilen" Button hinzufügen
-- Bei Klick: 
-  - Generiert kurzen Share-Code
-  - Speichert in `shared_lists` Tabelle
-  - Zeigt kopierbaren Link in einem Dialog
-
-### 2. Neue Shared List Page (`src/pages/SharedFavorites.tsx`)
-- Route: `/merkliste/s/:shareCode`
-- Lädt Designer-IDs aus `shared_lists` anhand des Codes
-- Zeigt Designer im gleichen Grid-Layout
-- Hinweis: "Dies ist eine geteilte Merkliste"
-
-### 3. Neuer Hook (`src/hooks/useSharedList.ts`)
-- Erstellt Share-Link aus aktuellen Favoriten
-- Lädt geteilte Liste anhand des Codes
-
-### 4. Share Dialog Komponente (`src/components/favorites/ShareListDialog.tsx`)
-- Modal mit kopierarbem Link
-- "Link kopieren" Button
-- Erfolgsmeldung nach Kopieren
-
-## Benutzerfluss
+### Struktur auf Mobile (aufgeklappt):
 
 ```text
-1. Kunde öffnet /merkliste
-2. Klickt auf "Merkliste teilen"
-3. System generiert Code (z.B. "x7k9m2p4")
-4. Dialog zeigt: "https://domain.app/merkliste/s/x7k9m2p4"
-5. Kunde kopiert Link
-6. Empfänger öffnet Link
-7. Sieht die gleiche Designer-Auswahl
+┌─────────────────────────────┐
+│ [Filter ▼]  (3 aktiv)       │  <- Button mit Badge
+├─────────────────────────────┤
+│ Bundesland         [▼]      │
+│ Budget             [▼]      │
+│ Branchen           [▼]      │
+│ ☐ Preisgekrönte Designer    │
+│ ☐ Studierende               │
+│ [Alle Filter löschen]       │
+├─────────────────────────────┤
+│ Wien × | €€ × | Fashion ×   │  <- Active Pills
+└─────────────────────────────┘
 ```
+
+## Datei-Änderungen
+
+| Datei | Beschreibung |
+|-------|--------------|
+| `src/pages/Designers.tsx` | Sticky-Container für FilterBar |
+| `src/components/designers/FilterBar.tsx` | Mobile Collapsible-Logik |
 
 ## Technische Details
 
-### Share-Code Generierung
-```typescript
-function generateShareCode(): string {
-  // 8 Zeichen, URL-safe
-  return crypto.randomUUID().slice(0, 8);
-}
+### Sticky-Positionierung
+```tsx
+// In Designers.tsx - Filter-Container
+<div className="sticky top-16 z-40 -mx-4 mb-6 border-b bg-background px-4 py-4 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
+  <FilterBar ... />
+</div>
 ```
 
-### Datei-Änderungen
-| Datei | Änderung |
-|-------|----------|
-| `src/pages/Favorites.tsx` | Share-Button und Dialog hinzufügen |
-| `src/pages/SharedFavorites.tsx` | Neue Seite erstellen |
-| `src/hooks/useSharedList.ts` | Hook für Share-Logik |
-| `src/components/favorites/ShareListDialog.tsx` | Dialog-Komponente |
-| `src/App.tsx` | Neue Route hinzufügen |
+### Mobile Collapsible in FilterBar
+```tsx
+// Neue Imports
+import { SlidersHorizontal, ChevronUp } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useIsMobile } from '@/hooks/use-mobile';
 
-### RLS-Sicherheit
-- Jeder kann Links erstellen (INSERT) - ermöglicht auch Gästen das Teilen
-- Jeder kann Links lesen (SELECT) - Links sind per Design öffentlich
-- Kein UPDATE/DELETE nötig - Links sind immutabel
+// Komponenten-Logik
+const isMobile = useIsMobile();
+const [isOpen, setIsOpen] = useState(false);
+
+const activeFilterCount = 
+  selectedBundeslaender.length + 
+  selectedBudgets.length + 
+  selectedIndustries.length + 
+  (showAwardWinners ? 1 : 0) + 
+  (showStudents ? 1 : 0);
+
+// Mobile: Collapsible mit Button
+// Desktop: Direkte Anzeige der Filter
+```
+
+## Visuelles Verhalten
+
+**Desktop:**
+- Filter-Leiste sticky unter Header (64px Offset)
+- Weißer Hintergrund mit Bottom-Border beim Scrollen
+- Alle Filter horizontal angeordnet
+
+**Mobile:**
+- "Filter"-Button mit Anzahl aktiver Filter als Badge
+- Beim Tap: Sanftes Aufklappen der Filter untereinander
+- Chevron-Icon dreht sich beim Öffnen/Schließen
+- Aktive Filter-Pills bleiben immer sichtbar (unter dem Button)
