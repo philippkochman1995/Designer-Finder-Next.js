@@ -11,6 +11,7 @@ import Index from "./pages/Index";
 import Designers from "./pages/Designers";
 import DesignerProfile from "./pages/DesignerProfile";
 import Favorites from "./pages/Favorites";
+import SharedFavorites from "./pages/SharedFavorites";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/designer" element={<Designers />} />
             <Route path="/profil/:id" element={<DesignerProfile />} />
             <Route path="/merkliste" element={<Favorites />} />
+            <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registrieren" element={<Register />} />
             
