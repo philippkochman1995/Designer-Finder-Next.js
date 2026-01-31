@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PROFESSIONS } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
+import { FavoriteButton } from '@/components/favorites/FavoriteButton';
 import type { DesignerWithPortfolio } from '@/hooks/useDesigners';
 
 interface DesignerCardProps {
   designer: DesignerWithPortfolio;
-  onToggleFavorite?: (id: string) => void;
 }
 
-export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) {
+export function DesignerCard({ designer }: DesignerCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(false);
 
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
 
@@ -30,13 +29,6 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
     e.stopPropagation();
     e.preventDefault();
     setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
-  };
-
-  const handleFavorite = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setIsFavorite(!isFavorite);
-    onToggleFavorite?.(designer.id);
   };
 
   return (
@@ -100,18 +92,9 @@ export function DesignerCard({ designer, onToggleFavorite }: DesignerCardProps) 
           )}
 
           {/* Favorite Button */}
-          <button
-            onClick={handleFavorite}
-            className="absolute right-3 top-3 rounded-full bg-background/90 p-2 shadow-sm transition-colors hover:bg-background"
-            aria-label={isFavorite ? "Von Merkliste entfernen" : "Zur Merkliste hinzufügen"}
-          >
-            <Heart
-              className={cn(
-                "h-5 w-5 transition-colors",
-                isFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"
-              )}
-            />
-          </button>
+          <div className="absolute right-3 top-3">
+            <FavoriteButton designerId={designer.id} />
+          </div>
         </div>
 
         {/* Card Content */}
