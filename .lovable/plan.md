@@ -1,98 +1,146 @@
 
-# Plan: Sticky Filter-Leiste mit Mobile Collapsible
+# Plan: Sekundäre Kategorien-Navigation
 
 ## Ziel
-Die Filterleiste soll beim Scrollen sticky unterhalb des Headers bleiben. Auf Mobile-Geräten wird sie in einen aufklappbaren Bereich umgewandelt, der über einen "Filter"-Button geöffnet werden kann.
+Eine sekundäre Menüleiste unterhalb des Hauptheaders, die auf allen Übersichtsseiten angezeigt wird. Damit können Nutzer schnell zwischen den verschiedenen Designer-Sparten wechseln, ohne zur Startseite zurückzukehren.
+
+## Design-Referenz
+Basierend auf dem Screenshot:
+- Horizontale Leiste direkt unter dem Header
+- Links: "Alle Designer", gefolgt von den 7 Berufs-Kategorien
+- Dezentes Design mit dünner Linie darunter
+- Horizontal scrollbar auf Mobile
 
 ## Technische Umsetzung
 
-### Datei: `src/pages/Designers.tsx`
+### Neue Komponente: `CategoryNav.tsx`
 
-**Änderungen:**
-1. Den Filter-Container mit `sticky top-16 z-40` versehen (unterhalb des Headers mit `h-16`)
-2. Hintergrund und Border hinzufügen für visuelle Trennung beim Scrollen
-3. Padding anpassen für bessere Optik im sticky-Zustand
-
-### Datei: `src/components/designers/FilterBar.tsx`
-
-**Änderungen:**
-1. Import von `SlidersHorizontal` Icon für den Mobile-Button
-2. State für Mobile-Collapsible: `isOpen`
-3. Hook `useIsMobile` für responsive Erkennung
-
-**Mobile-Verhalten:**
-- Button "Filter" mit Badge für aktive Filter-Anzahl
-- Beim Klick: Filter-Optionen klappen untereinander auf
-- Collapsible-Komponente für sanfte Animation
-
-**Desktop-Verhalten:**
-- Bleibt wie bisher (inline Filter-Controls)
-
-### Struktur auf Mobile (aufgeklappt):
+Eine wiederverwendbare Komponente, die die Professions-Links anzeigt:
 
 ```text
-┌─────────────────────────────┐
-│ [Filter ▼]  (3 aktiv)       │  <- Button mit Badge
-├─────────────────────────────┤
-│ Bundesland         [▼]      │
-│ Budget             [▼]      │
-│ Branchen           [▼]      │
-│ ☐ Preisgekrönte Designer    │
-│ ☐ Studierende               │
-│ [Alle Filter löschen]       │
-├─────────────────────────────┤
-│ Wien × | €€ × | Fashion ×   │  <- Active Pills
-└─────────────────────────────┘
++-----------------------------------------------------------------------+
+| Alle Designer | Grafikdesign | Animation | Webdesign | Illustration |...
++-----------------------------------------------------------------------+
+                        (unterstreichung bei aktivem Item)
 ```
 
-## Datei-Änderungen
+**Funktionen:**
+- Zeigt "Alle Designer" + alle 7 Berufs-Kategorien
+- Aktive Kategorie wird hervorgehoben (basierend auf URL-Parametern)
+- Horizontal scrollbar auf Mobile-Geräten
+- Klick navigiert zu `/designer?profession=<id>`
+
+### Datei-Änderungen
 
 | Datei | Beschreibung |
 |-------|--------------|
-| `src/pages/Designers.tsx` | Sticky-Container für FilterBar |
-| `src/components/designers/FilterBar.tsx` | Mobile Collapsible-Logik |
+| `src/components/layout/CategoryNav.tsx` | Neue Komponente (erstellen) |
+| `src/pages/Designers.tsx` | CategoryNav einbinden |
+| `src/pages/Favorites.tsx` | CategoryNav einbinden |
+| `src/pages/SharedFavorites.tsx` | CategoryNav einbinden |
 
-## Technische Details
+### Struktur der Komponente
 
-### Sticky-Positionierung
 ```tsx
-// In Designers.tsx - Filter-Container
-<div className="sticky top-16 z-40 -mx-4 mb-6 border-b bg-background px-4 py-4 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
-  <FilterBar ... />
-</div>
+// src/components/layout/CategoryNav.tsx
+import { Link, useSearchParams } from 'react-router-dom';
+import { PROFESSIONS } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+
+export function CategoryNav() {
+  const [searchParams] = useSearchParams();
+  const activeProfession = searchParams.get('profession');
+
+  const categories = [
+    { id: null, label: 'Alle Designer', href: '/designer' },
+    ...PROFESSIONS.map(p => ({
+      id: p.id,
+      label: p.label,
+      href: `/designer?profession=${p.id}`
+    }))
+  ];
+
+  return (
+    <nav className="border-b bg-background">
+      <div className="container">
+        <div className="flex gap-6 overflow-x-auto scrollbar-hide py-3">
+          {categories.map((cat) => (
+            <Link
+              key={cat.id || 'all'}
+              to={cat.href}
+              className={cn(
+                "whitespace-nowrap text-sm font-medium transition-colors",
+                activeProfession === cat.id
+                  ? "text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {cat.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </nav>
+  );
+}
 ```
 
-### Mobile Collapsible in FilterBar
+### Integration in Seiten
+
+**Designers.tsx:**
 ```tsx
-// Neue Imports
-import { SlidersHorizontal, ChevronUp } from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { CategoryNav } from '@/components/layout/CategoryNav';
 
-// Komponenten-Logik
-const isMobile = useIsMobile();
-const [isOpen, setIsOpen] = useState(false);
-
-const activeFilterCount = 
-  selectedBundeslaender.length + 
-  selectedBudgets.length + 
-  selectedIndustries.length + 
-  (showAwardWinners ? 1 : 0) + 
-  (showStudents ? 1 : 0);
-
-// Mobile: Collapsible mit Button
-// Desktop: Direkte Anzeige der Filter
+// In der Return-Struktur:
+<Header />
+<CategoryNav />
+<main>...</main>
 ```
 
-## Visuelles Verhalten
+**Favorites.tsx & SharedFavorites.tsx:**
+```tsx
+// Gleiche Integration
+<Header />
+<CategoryNav />
+<main>...</main>
+```
 
-**Desktop:**
-- Filter-Leiste sticky unter Header (64px Offset)
-- Weißer Hintergrund mit Bottom-Border beim Scrollen
-- Alle Filter horizontal angeordnet
+### Aktive Kategorie-Erkennung
 
-**Mobile:**
-- "Filter"-Button mit Anzahl aktiver Filter als Badge
-- Beim Tap: Sanftes Aufklappen der Filter untereinander
-- Chevron-Icon dreht sich beim Öffnen/Schließen
-- Aktive Filter-Pills bleiben immer sichtbar (unter dem Button)
+Die Komponente liest den URL-Parameter `profession` aus:
+- Kein Parameter → "Alle Designer" aktiv
+- `?profession=grafikdesign` → "Grafikdesign" aktiv
+- usw.
+
+### Styling-Details
+
+- Container mit `container` Klasse für konsistente Breiten
+- `overflow-x-auto` für horizontales Scrollen auf Mobile
+- `scrollbar-hide` CSS-Klasse um Scrollbar auf Mobile zu verstecken
+- Aktives Item: dunklere Textfarbe
+- Hover: Sanfter Farbübergang
+- Border-bottom für visuelle Trennung vom Content
+
+### Mobile-Verhalten
+
+```text
+Breit genug:
+[Alle Designer] [Grafikdesign] [Animation] [Webdesign] [Illustration] [Fotografie] [Videografie] [3D Artist]
+
+Mobile (scrollbar):
+[Alle Designer] [Grafikdesign] [Animation] [Web... → (scroll)
+```
+
+## Zusätzliche CSS-Klasse
+
+Falls `scrollbar-hide` nicht existiert, wird sie in `index.css` hinzugefügt:
+
+```css
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+```
