@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
+import { CategoryNav } from '@/components/layout/CategoryNav';
 import { Footer } from '@/components/layout/Footer';
 import { DesignerCard } from '@/components/designers/DesignerCard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +15,7 @@ const Favorites = () => {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
+      <CategoryNav />
       <main className="container flex-1 py-8">
         {/* Breadcrumb */}
         <nav className="mb-4 text-sm text-muted-foreground">

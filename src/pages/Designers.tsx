@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
+import { CategoryNav } from '@/components/layout/CategoryNav';
 import { Footer } from '@/components/layout/Footer';
 import { FilterBar } from '@/components/designers/FilterBar';
 import { DesignerCard } from '@/components/designers/DesignerCard';
@@ -109,6 +110,7 @@ export default function Designers() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
+      <CategoryNav />
       
       <main className="flex-1">
         <div className="container py-8">
