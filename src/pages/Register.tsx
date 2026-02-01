@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -87,32 +88,23 @@ export default function Register() {
         return;
       }
 
-      // 2. Add designer role
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: authData.user.id,
-          role: 'designer',
-        });
+      // 2. Register as designer using secure server-side function
+      // This handles both role assignment and designer profile creation
+      const { error: registerError } = await supabase.rpc('register_as_designer', {
+        _profession: data.profession as Database['public']['Enums']['profession_type'],
+      });
 
-      if (roleError) {
-        console.error('Error adding designer role:', roleError);
+      if (registerError) {
+        console.error('Error registering as designer:', registerError);
+        toast({
+          title: 'Registrierung unvollständig',
+          description: 'Dein Konto wurde erstellt, aber das Designer-Profil konnte nicht angelegt werden. Bitte kontaktiere den Support.',
+          variant: 'destructive',
+        });
+        return;
       }
 
-      // 3. Create designer profile
-      const { error: profileError } = await supabase
-        .from('designer_profiles')
-        .insert({
-          user_id: authData.user.id,
-          profession: data.profession as any,
-          is_visible: false, // Start hidden until profile is complete
-        });
-
-      if (profileError) {
-        console.error('Error creating designer profile:', profileError);
-      }
-
-      // 4. Update profile with full name
+      // 3. Update profile with full name
       await supabase
         .from('profiles')
         .update({ full_name: data.fullName })
