@@ -302,6 +302,10 @@ export type Database = {
         Args: { _designer_id: string; _user_id: string }
         Returns: boolean
       }
+      register_as_designer: {
+        Args: { _profession: Database["public"]["Enums"]["profession_type"] }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "designer" | "customer"
