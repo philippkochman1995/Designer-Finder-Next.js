@@ -5,26 +5,29 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import type { Database } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { PROFESSIONS } from '@/lib/constants';
 
 const registerSchema = z.object({
-  fullName: z.string().trim().min(2, 'Der Name muss mindestens 2 Zeichen haben').max(100, 'Der Name ist zu lang'),
-  email: z.string().trim().email('Bitte gib eine gültige E-Mail-Adresse ein').max(255, 'E-Mail ist zu lang'),
-  password: z.string().min(6, 'Das Passwort muss mindestens 6 Zeichen haben'),
-  confirmPassword: z.string(),
-  profession: z.string().min(1, 'Bitte wähle deinen Beruf'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Die Passwörter stimmen nicht überein',
-  path: ['confirmPassword'],
+  displayName: z.string()
+    .trim()
+    .min(2, 'Der Name muss mindestens 2 Zeichen haben')
+    .max(100, 'Der Name ist zu lang'),
+  email: z.string()
+    .trim()
+    .email('Bitte gib eine gültige E-Mail-Adresse ein')
+    .max(255, 'E-Mail ist zu lang'),
+  password: z.string()
+    .min(8, 'Das Passwort muss mindestens 8 Zeichen haben')
+    .regex(/[a-z]/, 'Mindestens ein Kleinbuchstabe erforderlich')
+    .regex(/[A-Z]/, 'Mindestens ein Großbuchstabe erforderlich')
+    .regex(/[0-9]/, 'Mindestens eine Zahl erforderlich')
+    .regex(/[^a-zA-Z0-9]/, 'Mindestens ein Sonderzeichen erforderlich'),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -37,14 +40,10 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   });
-
-  const profession = watch('profession');
 
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
@@ -57,7 +56,7 @@ export default function Register() {
         options: {
           emailRedirectTo: window.location.origin,
           data: {
-            full_name: data.fullName,
+            full_name: data.displayName,
           },
         },
       });
@@ -89,10 +88,7 @@ export default function Register() {
       }
 
       // 2. Register as designer using secure server-side function
-      // This handles both role assignment and designer profile creation
-      const { error: registerError } = await supabase.rpc('register_as_designer', {
-        _profession: data.profession as Database['public']['Enums']['profession_type'],
-      });
+      const { error: registerError } = await supabase.rpc('register_as_designer');
 
       if (registerError) {
         console.error('Error registering as designer:', registerError);
@@ -104,18 +100,18 @@ export default function Register() {
         return;
       }
 
-      // 3. Update profile with full name
+      // 3. Update profile with display name
       await supabase
         .from('profiles')
-        .update({ full_name: data.fullName })
+        .update({ full_name: data.displayName })
         .eq('id', authData.user.id);
 
       toast({
-        title: 'Willkommen bei DesignerFinder!',
-        description: 'Dein Konto wurde erstellt. Richte jetzt dein Profil ein.',
+        title: 'Fast geschafft!',
+        description: 'Bitte bestätige deine E-Mail-Adresse, um fortzufahren.',
       });
 
-      navigate('/dashboard', { replace: true });
+      navigate('/login', { replace: true });
     } catch (error) {
       console.error('Registration error:', error);
       toast({
@@ -142,15 +138,18 @@ export default function Register() {
           <form onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="fullName">Vollständiger Name</Label>
+                <Label htmlFor="displayName">Name</Label>
                 <Input
-                  id="fullName"
+                  id="displayName"
                   placeholder="Max Mustermann"
-                  {...register('fullName')}
+                  {...register('displayName')}
                   disabled={isLoading}
                 />
-                {errors.fullName && (
-                  <p className="text-sm text-destructive">{errors.fullName.message}</p>
+                <p className="text-sm text-muted-foreground">
+                  Dies ist dein angezeigter Name
+                </p>
+                {errors.displayName && (
+                  <p className="text-sm text-destructive">{errors.displayName.message}</p>
                 )}
               </div>
 
@@ -169,29 +168,6 @@ export default function Register() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="profession">Beruf</Label>
-                <Select
-                  value={profession}
-                  onValueChange={(value) => setValue('profession', value)}
-                  disabled={isLoading}
-                >
-                  <SelectTrigger id="profession">
-                    <SelectValue placeholder="Wähle deinen Beruf" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PROFESSIONS.map((prof) => (
-                      <SelectItem key={prof.id} value={prof.id}>
-                        {prof.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.profession && (
-                  <p className="text-sm text-destructive">{errors.profession.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
                 <Label htmlFor="password">Passwort</Label>
                 <Input
                   id="password"
@@ -200,22 +176,11 @@ export default function Register() {
                   {...register('password')}
                   disabled={isLoading}
                 />
+                <p className="text-sm text-muted-foreground">
+                  Min. 8 Zeichen, Groß-/Kleinbuchstaben, Zahl und Sonderzeichen
+                </p>
                 {errors.password && (
                   <p className="text-sm text-destructive">{errors.password.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Passwort bestätigen</Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  {...register('confirmPassword')}
-                  disabled={isLoading}
-                />
-                {errors.confirmPassword && (
-                  <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
                 )}
               </div>
             </CardContent>
