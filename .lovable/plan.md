@@ -1,110 +1,117 @@
 
+# Plan: "Passwort vergessen" Funktion
 
-# Plan: Entkopplung der Verifizierungs-Anzeige von verification_requests
+## Übersicht
 
-## Problem
-
-Aktuell zeigt die `VerificationUploadCard` den Status (`approved`/`pending`/`rejected`) basierend auf der `verification_requests`-Tabelle. Wenn ein Request nach 90 Tagen automatisch gelöscht wird, verschwindet für den Designer die Info, dass die Verifizierung erfolgreich war – obwohl das Flag in `designer_profiles` noch gesetzt ist.
-
-## Lösung
-
-Die Logik wird so geändert, dass der **primäre Verifizierungsstatus aus `designer_profiles`** kommt, und `verification_requests` nur für den laufenden Prozess (pending/rejected) verwendet wird.
+Wir implementieren einen kompletten Passwort-Reset Flow:
+1. Link auf der Login-Seite
+2. Formular zum Anfordern des Reset-Links
+3. Edge Function zum Senden der E-Mail via Resend
+4. Seite zum Setzen eines neuen Passworts
 
 ```text
-┌────────────────────────────────────────────────────────────┐
-│  Logik für Anzeige pro Verifizierungstyp                  │
-├────────────────────────────────────────────────────────────┤
-│                                                            │
-│  BERUFSERFAHRUNG:                                         │
-│  ├─ designer_profiles.experience_verified = true          │
-│  │   → "Verifiziert" anzeigen (grünes Badge)             │
-│  │   → Kein Upload-Bereich                                │
-│  │                                                        │
-│  └─ experience_verified = false                           │
-│      ├─ Request mit status='pending' existiert            │
-│      │   → "Wird geprüft" anzeigen                        │
-│      ├─ Request mit status='rejected' existiert           │
-│      │   → "Abgelehnt" + Upload-Bereich (erneut senden)  │
-│      └─ Kein Request vorhanden                            │
-│          → Upload-Bereich anzeigen                        │
-│                                                            │
-│  Analog für STUDENT und AWARD_WINNER                      │
-└────────────────────────────────────────────────────────────┘
+┌─────────────┐    ┌──────────────────┐    ┌─────────────────┐    ┌──────────────────┐
+│   Login     │───▶│ Passwort         │───▶│ E-Mail mit      │───▶│ Neues Passwort   │
+│   Seite     │    │ vergessen Form   │    │ Reset-Link      │    │ setzen           │
+└─────────────┘    └──────────────────┘    └─────────────────┘    └──────────────────┘
 ```
 
-## Änderungen
+## Neue Dateien
 
-### 1. VerificationUploadCard erweitern
+### 1. Edge Function: `send-password-reset/index.ts`
 
-Neue Props:
-- `isVerified: boolean` – Ob das Profil-Flag bereits true ist (aus designer_profiles)
+Sendet die Reset-E-Mail via Resend (gleicher Stil wie Bestätigungs-E-Mail):
 
-Logik-Änderung:
 ```typescript
-// Vorher:
-const isApproved = currentStatus === 'approved';
-
-// Nachher:
-const isApproved = isVerified; // Primär aus designer_profiles
-const isPending = !isVerified && currentStatus === 'pending';
-const isRejected = !isVerified && currentStatus === 'rejected';
-const canUpload = !isVerified && (!currentStatus || currentStatus === 'rejected');
+// Erhält: { email, resetUrl }
+// Sendet: E-Mail mit Reset-Link
+// Verwendet: RESEND_API_KEY (bereits konfiguriert)
 ```
 
-### 2. ProfileEditor.tsx anpassen
+### 2. Seite: `ForgotPassword.tsx`
 
-Zusätzliche Props an jede Card übergeben:
+Formular zur Eingabe der E-Mail-Adresse:
+- E-Mail-Feld mit Validierung
+- Ruft Supabase `resetPasswordForEmail()` auf
+- Ruft Edge Function für Custom E-Mail auf
+- Zeigt Erfolgsmeldung
+
+### 3. Seite: `ResetPassword.tsx`
+
+Formular zum Setzen des neuen Passworts:
+- Zwei Passwort-Felder (Passwort + Bestätigung)
+- Validierung (min. 6 Zeichen, müssen übereinstimmen)
+- Ruft `updateUser({ password })` auf
+- Redirect zum Dashboard nach Erfolg
+
+## Änderungen an bestehenden Dateien
+
+### `Login.tsx`
+
+Link hinzufügen nach dem Passwort-Feld:
+
 ```typescript
-<VerificationUploadCard
-  type="experience"
-  isVerified={fullDesignerProfile.experience_verified}
-  currentStatus={experienceRequest?.status}
-  // ... rest
-/>
-
-<VerificationUploadCard
-  type="student"
-  isVerified={fullDesignerProfile.is_student}
-  currentStatus={studentRequest?.status}
-  // ...
-/>
-
-<VerificationUploadCard
-  type="award_winner"
-  isVerified={fullDesignerProfile.is_award_winner}
-  currentStatus={awardRequest?.status}
-  // ...
-/>
+// Nach dem Passwort-Input, vor CardFooter:
+<Link 
+  to="/passwort-vergessen" 
+  className="text-sm text-primary hover:underline"
+>
+  Passwort vergessen?
+</Link>
 ```
 
-### 3. Erfolgstext für Berufserfahrung anpassen
+### `App.tsx`
 
-Wenn `experience_verified = true` und `years_experience` vorhanden:
+Neue Routes registrieren:
+
+```typescript
+<Route path="/passwort-vergessen" element={<ForgotPassword />} />
+<Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
+```
+
+## Technischer Ablauf
+
 ```text
-"Deine Verifizierung wurde bestätigt: [X Jahre Erfahrung]"
+1. User klickt "Passwort vergessen?" auf Login-Seite
+   └─▶ Navigiert zu /passwort-vergessen
+
+2. User gibt E-Mail ein und klickt "Link senden"
+   └─▶ supabase.auth.resetPasswordForEmail(email, { redirectTo })
+   └─▶ Edge Function sendet Custom E-Mail via Resend
+
+3. User erhält E-Mail mit Link
+   └─▶ Link enthält Token: /passwort-zuruecksetzen?token=...
+
+4. User klickt Link und landet auf Reset-Seite
+   └─▶ Supabase verarbeitet Token automatisch (setzt Session)
+
+5. User gibt neues Passwort ein
+   └─▶ supabase.auth.updateUser({ password })
+   └─▶ Redirect zum Dashboard
 ```
 
-## Vorteile
+## E-Mail Design
 
-1. **Korrekte Anzeige** – Designer sehen "Verifiziert" auch nach Löschen des Requests
-2. **Keine Datenverluste** – Die eigentliche Verifizierung bleibt in `designer_profiles`
-3. **Saubere Trennung** – Request-Tabelle ist nur für den Workflow, nicht für Status-Anzeige
+Gleiches Design wie die Bestätigungs-E-Mail:
+- Designer Finder Header
+- Personalisierte Anrede
+- Erklärender Text
+- Prominenter CTA-Button
+- Fallback-Link als Text
+- Footer mit Hinweis
 
-## Dateien
+## Dateien-Übersicht
 
-| Datei | Änderung |
-|-------|----------|
-| `src/components/dashboard/VerificationUploadCard.tsx` | Neue `isVerified` Prop, Logik anpassen |
-| `src/pages/dashboard/ProfileEditor.tsx` | `isVerified` Props übergeben |
+| Datei | Aktion |
+|-------|--------|
+| `src/pages/ForgotPassword.tsx` | Neu erstellen |
+| `src/pages/ResetPassword.tsx` | Neu erstellen |
+| `src/pages/Login.tsx` | Link hinzufügen |
+| `src/App.tsx` | Routes hinzufügen |
+| `supabase/functions/send-password-reset/index.ts` | Neu erstellen |
 
-## Technische Details
+## Sicherheit
 
-Die Komponente erhält jetzt zwei Quellen für den Status:
-
-1. **`isVerified` (boolean)** – Aus `designer_profiles` (experience_verified, is_student, is_award_winner)
-2. **`currentStatus` (enum)** – Aus `verification_requests` (pending, approved, rejected)
-
-Die finale Anzeige-Logik:
-- `isVerified = true` → Immer "Verifiziert" anzeigen
-- `isVerified = false` → Request-Status zeigen oder Upload erlauben
-
+- Rate Limiting durch Supabase Auth integriert
+- Token läuft nach 1 Stunde ab (Supabase Default)
+- Keine Hinweise ob E-Mail existiert (Schutz vor Enumeration)
