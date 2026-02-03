@@ -1,5 +1,4 @@
-import { ExternalLink, Check, Briefcase, Wallet, Clock, MapPin } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Check, Briefcase, Wallet, Clock, MapPin, Globe } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PROFESSIONS } from '@/lib/constants';
 import { FavoriteButton } from '@/components/favorites/FavoriteButton';
@@ -60,20 +59,29 @@ export function ProfileSidebar({ designer }: ProfileSidebarProps) {
         ))}
       </div>
 
+      {/* Website Link */}
+      {designer.website && (
+        <a
+          href={designer.website}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 text-sm hover:text-primary transition-colors"
+        >
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
+            <Globe className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs">Website</p>
+            <p className="font-medium text-foreground hover:text-primary">Website besuchen</p>
+          </div>
+        </a>
+      )}
+
       {/* Actions */}
       <div className="space-y-3">
         <div className="flex items-center justify-center">
           <FavoriteButton designerId={designer.id} size="md" className="w-full flex items-center justify-center gap-2 border" />
         </div>
-
-        {designer.website && (
-          <Button variant="outline" className="w-full gap-2" asChild>
-            <a href={designer.website} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="h-4 w-4" />
-              Website besuchen
-            </a>
-          </Button>
-        )}
       </div>
     </div>
   );
