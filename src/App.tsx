@@ -15,6 +15,8 @@ import SharedFavorites from "./pages/SharedFavorites";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ConfirmEmail from "./pages/ConfirmEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import { DashboardLayout } from "./components/dashboard/DashboardLayout";
 import ProfileEditor from "./pages/dashboard/ProfileEditor";
@@ -43,6 +45,8 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/registrieren" element={<Register />} />
             <Route path="/confirm-email" element={<ConfirmEmail />} />
+            <Route path="/passwort-vergessen" element={<ForgotPassword />} />
+            <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
             
             {/* Protected Dashboard Routes */}
             <Route
