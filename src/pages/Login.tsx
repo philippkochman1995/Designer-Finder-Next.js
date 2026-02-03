@@ -118,6 +118,14 @@ export default function Login() {
                   <p className="text-sm text-destructive">{errors.password.message}</p>
                 )}
               </div>
+              <div className="text-right">
+                <Link
+                  to="/passwort-vergessen"
+                  className="text-sm text-primary hover:underline"
+                >
+                  Passwort vergessen?
+                </Link>
+              </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full" disabled={isLoading}>
