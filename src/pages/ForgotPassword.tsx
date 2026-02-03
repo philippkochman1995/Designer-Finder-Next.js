@@ -39,7 +39,7 @@ export default function ForgotPassword() {
     try {
       const resetUrl = `${window.location.origin}/passwort-zuruecksetzen`;
 
-      // Request password reset from Supabase
+      // Request password reset - Lovable Cloud automatically sends the email
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: resetUrl,
       });
@@ -47,19 +47,6 @@ export default function ForgotPassword() {
       if (error) {
         // Don't reveal if email exists or not for security
         console.error('Password reset error:', error);
-      }
-
-      // Send custom email via edge function
-      try {
-        await supabase.functions.invoke('send-password-reset', {
-          body: {
-            email: data.email,
-            resetUrl,
-          },
-        });
-      } catch (emailError) {
-        console.error('Custom email error:', emailError);
-        // Continue anyway - Supabase will send its default email
       }
 
       // Always show success to prevent email enumeration
