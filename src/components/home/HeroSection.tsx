@@ -39,7 +39,7 @@ export function HeroSection() {
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: `url('https://cdn.dribbble.com/userupload/46607843/file/still-17afa5a78da0dd762d9980f4bac27e12.png?format=webp&resize=640x480&vertical=center')`,
+          backgroundImage: `url('https://cdn.dribbble.com/userupload/46600991/file/e59b0bea96e0df8aa691e74e3f09eae1.jpg?resize=752x&vertical=center')`,
         }}
       ></div>
 
