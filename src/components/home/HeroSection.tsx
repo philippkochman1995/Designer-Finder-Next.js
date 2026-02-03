@@ -45,7 +45,7 @@ export function HeroSection() {
 
       <div className="container relative flex min-h-[calc(100vh-4rem)] items-center py-12 lg:py-16">
         {/* Selection Card */}
-        <Card className="w-full max-w-lg border-0 bg-background/95 p-6 shadow-xl backdrop-blur-sm md:p-8 lg:p-10">
+        <Card className="w-full max-w-lg border-0 bg-background/100 p-6 shadow-xl backdrop-blur-sm md:p-8 lg:p-10">
           {/* Hero Text */}
           <div className="mb-8">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
