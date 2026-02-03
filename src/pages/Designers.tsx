@@ -1,24 +1,20 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { Header } from '@/components/layout/Header';
-import { CategoryNav } from '@/components/layout/CategoryNav';
-import { Footer } from '@/components/layout/Footer';
-import { FilterBar } from '@/components/designers/FilterBar';
-import { DesignerCard } from '@/components/designers/DesignerCard';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
-import { useDesigners } from '@/hooks/useDesigners';
-import { useFilterParams } from '@/hooks/useFilterParams';
-import {
-  PROFESSIONS,
-  getIndustryId,
-  type IndustryType,
-} from '@/lib/constants';
-import type { Database } from '@/integrations/supabase/types';
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { Header } from "@/components/layout/Header";
+import { CategoryNav } from "@/components/layout/CategoryNav";
+import { Footer } from "@/components/layout/Footer";
+import { FilterBar } from "@/components/designers/FilterBar";
+import { DesignerCard } from "@/components/designers/DesignerCard";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+import { useDesigners } from "@/hooks/useDesigners";
+import { useFilterParams } from "@/hooks/useFilterParams";
+import { PROFESSIONS, getIndustryId, type IndustryType } from "@/lib/constants";
+import type { Database } from "@/integrations/supabase/types";
 
-type ProfessionType = Database['public']['Enums']['profession_type'];
-type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
+type ProfessionType = Database["public"]["Enums"]["profession_type"];
+type BudgetLevelType = Database["public"]["Enums"]["budget_level_type"];
 
 export default function Designers() {
   // URL-synchronized filter state
@@ -35,12 +31,16 @@ export default function Designers() {
   // Convert industry labels to DB enum values
   const selectedIndustries = useMemo(() => {
     return selectedIndustryLabels
-      .map(label => getIndustryId(label))
+      .map((label) => getIndustryId(label))
       .filter((id): id is IndustryType => id !== undefined);
   }, [selectedIndustryLabels]);
 
   // Fetch designers from database with filters
-  const { data: designers, isLoading, isError } = useDesigners({
+  const {
+    data: designers,
+    isLoading,
+    isError,
+  } = useDesigners({
     professions: selectedProfessions.length > 0 ? selectedProfessions : undefined,
     bundeslaender: selectedBundeslaender.length > 0 ? selectedBundeslaender : undefined,
     budgets: selectedBudgets.length > 0 ? selectedBudgets : undefined,
@@ -52,10 +52,10 @@ export default function Designers() {
   // Get the page title based on selected profession
   const pageTitle = useMemo(() => {
     if (selectedProfessions.length === 1) {
-      const profession = PROFESSIONS.find(p => p.id === selectedProfessions[0]);
-      return profession?.label || 'Alle Designer';
+      const profession = PROFESSIONS.find((p) => p.id === selectedProfessions[0]);
+      return profession?.label || "Alle Designer";
     }
-    return 'Alle Designer';
+    return "Alle Designer";
   }, [selectedProfessions]);
 
   // Filter handlers - update URL instead of local state
@@ -63,70 +63,78 @@ export default function Designers() {
     const newValue = selectedBundeslaender.includes(bundesland)
       ? selectedBundeslaender.filter((b) => b !== bundesland)
       : [...selectedBundeslaender, bundesland];
-    setFilter('bundesland', newValue);
+    setFilter("bundesland", newValue);
   };
 
   const handleBudgetChange = (budget: BudgetLevelType) => {
     const newValue = selectedBudgets.includes(budget)
       ? selectedBudgets.filter((b) => b !== budget)
       : [...selectedBudgets, budget];
-    setFilter('budget', newValue);
+    setFilter("budget", newValue);
   };
 
   const handleIndustryChange = (industry: string) => {
     const newValue = selectedIndustryLabels.includes(industry)
       ? selectedIndustryLabels.filter((i) => i !== industry)
       : [...selectedIndustryLabels, industry];
-    setFilter('industry', newValue);
+    setFilter("industry", newValue);
   };
 
   const handleAwardWinnersChange = (value: boolean) => {
-    setFilter('awards', value);
+    setFilter("awards", value);
   };
 
   const handleStudentsChange = (value: boolean) => {
-    setFilter('students', value);
+    setFilter("students", value);
   };
 
   const handleClearAll = () => {
     clearAll();
   };
 
-  const handleRemoveFilter = (type: 'bundesland' | 'budget' | 'industry', value: string) => {
+  const handleRemoveFilter = (type: "bundesland" | "budget" | "industry", value: string) => {
     switch (type) {
-      case 'bundesland':
-        setFilter('bundesland', selectedBundeslaender.filter((b) => b !== value));
+      case "bundesland":
+        setFilter(
+          "bundesland",
+          selectedBundeslaender.filter((b) => b !== value),
+        );
         break;
-      case 'budget':
-        setFilter('budget', selectedBudgets.filter((b) => b !== value));
+      case "budget":
+        setFilter(
+          "budget",
+          selectedBudgets.filter((b) => b !== value),
+        );
         break;
-      case 'industry':
-        setFilter('industry', selectedIndustryLabels.filter((i) => i !== value));
+      case "industry":
+        setFilter(
+          "industry",
+          selectedIndustryLabels.filter((i) => i !== value),
+        );
         break;
     }
   };
-
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <CategoryNav />
-      
+
       <main className="flex-1">
         {/* Breadcrumb & Page Header */}
         <div className="container pt-8">
           <nav className="mb-4 text-sm text-muted-foreground">
-            <Link to="/" className="hover:text-foreground">Startseite</Link>
+            <Link to="/" className="hover:text-foreground">
+              Startseite
+            </Link>
             <span className="mx-2">›</span>
             <span className="text-foreground">{pageTitle}</span>
           </nav>
 
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground md:text-4xl">
-              {pageTitle}
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-              Finde verifizierte {pageTitle === 'Alle Designer' ? 'Design' : pageTitle}-Expert:innen für dein Projekt.
+            <h1 className="text-3xl font-bold text-foreground md:text-4xl">{pageTitle}</h1>
+            <p className="mt-2 text-lg text-muted-foreground">
+              Finde verifizierte {pageTitle === "Alle Designer" ? "Design" : pageTitle}-Expert:innen für dein Projekt.
             </p>
           </div>
         </div>
@@ -154,16 +162,14 @@ export default function Designers() {
         {/* Results */}
         <div className="container py-6">
           <p className="mb-6 text-sm text-muted-foreground">
-            {isLoading ? 'Laden...' : `${designers?.length || 0} Designer:innen gefunden`}
+            {isLoading ? "Laden..." : `${designers?.length || 0} Designer:innen gefunden`}
           </p>
 
           {/* Error State */}
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Fehler beim Laden der Designer. Bitte versuche es erneut.
-              </AlertDescription>
+              <AlertDescription>Fehler beim Laden der Designer. Bitte versuche es erneut.</AlertDescription>
             </Alert>
           )}
 
@@ -180,10 +186,7 @@ export default function Designers() {
           {!isLoading && !isError && designers && designers.length > 0 && (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {designers.map((designer) => (
-                <DesignerCard
-                  key={designer.id}
-                  designer={designer}
-                />
+                <DesignerCard key={designer.id} designer={designer} />
               ))}
             </div>
           )}
@@ -191,12 +194,8 @@ export default function Designers() {
           {/* Empty State */}
           {!isLoading && !isError && designers && designers.length === 0 && (
             <div className="rounded-xl border bg-card p-12 text-center">
-              <p className="text-lg text-muted-foreground">
-                Keine Designer:innen gefunden.
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Versuche, weniger Filter anzuwenden.
-              </p>
+              <p className="text-lg text-muted-foreground">Keine Designer:innen gefunden.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Versuche, weniger Filter anzuwenden.</p>
             </div>
           )}
         </div>
