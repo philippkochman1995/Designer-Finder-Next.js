@@ -354,6 +354,15 @@ export type Database = {
         Returns: boolean
       }
       register_as_designer: { Args: never; Returns: undefined }
+      search_designers_by_name: {
+        Args: { search_term: string }
+        Returns: {
+          designer_id: string
+          similarity_score: number
+        }[]
+      }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       app_role: "admin" | "designer" | "customer"

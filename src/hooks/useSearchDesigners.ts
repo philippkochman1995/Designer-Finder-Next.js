@@ -9,9 +9,17 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
   }
 
   const searchTerm = query.trim();
-  const wildcardTerm = `%${searchTerm}%`;
 
-  // Search in designer_profiles and profiles using ILIKE
+  // Use pg_trgm fuzzy search function for name-only search
+  const { data: searchResults, error: searchError } = await supabase
+    .rpc('search_designers_by_name', { search_term: searchTerm });
+
+  if (searchError) throw searchError;
+  if (!searchResults || searchResults.length === 0) return [];
+
+  // Get full designer profiles for matched IDs
+  const designerIds = searchResults.map((r: { designer_id: string }) => r.designer_id);
+
   const { data: designers, error: designersError } = await supabase
     .from('designer_profiles')
     .select(`
@@ -33,49 +41,12 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
       city,
       profiles!inner(full_name)
     `)
-    .eq('is_visible', true)
-    .or(`tagline.ilike.${wildcardTerm},bio.ilike.${wildcardTerm},bundesland.ilike.${wildcardTerm},city.ilike.${wildcardTerm}`);
+    .in('id', designerIds);
 
   if (designersError) throw designersError;
-  
-  // Also search by name in profiles table (separate query due to OR limitation)
-  const { data: designersByName, error: nameError } = await supabase
-    .from('designer_profiles')
-    .select(`
-      id,
-      profession,
-      budget_level,
-      years_experience,
-      experience_verified,
-      tagline,
-      street,
-      bundesland,
-      is_verified,
-      is_award_winner,
-      is_student,
-      website,
-      user_id,
-      membership_tier,
-      bio,
-      city,
-      profiles!inner(full_name)
-    `)
-    .eq('is_visible', true)
-    .ilike('profiles.full_name', wildcardTerm);
-
-  if (nameError) throw nameError;
-
-  // Merge and deduplicate results
-  const allDesigners = [...(designers || []), ...(designersByName || [])];
-  const uniqueDesigners = allDesigners.filter(
-    (designer, index, self) => index === self.findIndex(d => d.id === designer.id)
-  );
-
-  if (uniqueDesigners.length === 0) return [];
+  if (!designers || designers.length === 0) return [];
 
   // Load portfolio images for all returned designers
-  const designerIds = uniqueDesigners.map(d => d.id);
-  
   const { data: portfolioImages, error: imagesError } = await supabase
     .from('portfolio_images')
     .select('designer_id, image_url, industry')
@@ -96,8 +67,20 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
     return acc;
   }, {} as Record<string, PortfolioImage[]>);
 
+  // Create a map of similarity scores for sorting
+  const scoreMap = new Map(
+    searchResults.map((r: { designer_id: string; similarity_score: number }) => 
+      [r.designer_id, r.similarity_score]
+    )
+  );
+
+  // Sort designers by similarity score (descending)
+  const sortedDesigners = designers.sort((a, b) => 
+    (scoreMap.get(b.id) || 0) - (scoreMap.get(a.id) || 0)
+  );
+
   // Transform data to match frontend interface
-  return uniqueDesigners.map(d => ({
+  return sortedDesigners.map(d => ({
     id: d.id,
     name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
     profession: d.profession,
