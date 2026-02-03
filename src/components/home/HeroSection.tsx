@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
-import heroImage from "https://cdn.dribbble.com/userupload/46607843/file/still-17afa5a78da0dd762d9980f4bac27e12.png?format=webp&resize=640x480&vertical=center";
 
 export function HeroSection() {
   const navigate = useNavigate();
@@ -39,7 +38,9 @@ export function HeroSection() {
       {/* Background Image */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroImage})` }}
+        style={{
+          backgroundImage: `url('https://cdn.dribbble.com/userupload/46607843/file/still-17afa5a78da0dd762d9980f4bac27e12.png?format=webp&resize=640x480&vertical=center')`,
+        }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-transparent" />
       </div>
