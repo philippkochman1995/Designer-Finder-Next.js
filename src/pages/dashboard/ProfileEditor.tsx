@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Save, Eye, EyeOff, Award, BadgeCheck, GraduationCap } from 'lucide-react';
+import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -35,7 +34,6 @@ const profileSchema = z.object({
   bundesland: z.string().optional().nullable(),
   market: z.enum(['AT', 'DE']),
   is_student: z.boolean(),
-  is_visible: z.boolean(),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -59,7 +57,6 @@ export default function ProfileEditor() {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       is_student: false,
-      is_visible: false,
       budget_level: '€€',
       market: 'AT',
     },
@@ -85,7 +82,7 @@ export default function ProfileEditor() {
         if (data) {
           setFullDesignerProfile(data);
           setAvatarUrl(profile?.avatar_url || null);
-          // Reset form with fetched data
+          // Reset form with fetched data (is_visible is now auto-calculated)
           reset({
             full_name: profile?.full_name || '',
             tagline: data.tagline || '',
@@ -100,7 +97,6 @@ export default function ProfileEditor() {
             bundesland: data.bundesland || '',
             market: data.market,
             is_student: data.is_student,
-            is_visible: data.is_visible,
           });
         }
       } catch (error) {
@@ -132,7 +128,7 @@ export default function ProfileEditor() {
 
       if (profileError) throw profileError;
 
-      // Update designer_profiles table
+      // Update designer_profiles table (is_visible is auto-calculated by trigger)
       const { error: designerError } = await supabase
         .from('designer_profiles')
         .update({
@@ -148,7 +144,6 @@ export default function ProfileEditor() {
           bundesland: data.bundesland || null,
           market: data.market,
           is_student: data.is_student,
-          is_visible: data.is_visible,
         })
         .eq('id', fullDesignerProfile.id);
 
@@ -320,36 +315,24 @@ export default function ProfileEditor() {
               )}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="budget_level">Budget-Level</Label>
-                <Select
-                  value={watch('budget_level')}
-                  onValueChange={(value: any) => setValue('budget_level', value, { shouldDirty: true })}
-                  disabled={isLoading}
-                >
-                  <SelectTrigger id="budget_level">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {BUDGET_LEVELS.map((level) => (
-                      <SelectItem key={level.value} value={level.value}>
-                        {level.label} - {level.description}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="years_experience">Berufserfahrung</Label>
-                <Input
-                  id="years_experience"
-                  placeholder="z.B. 5+ Jahre"
-                  {...register('years_experience')}
-                  disabled={isLoading}
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="budget_level">Budget-Level</Label>
+              <Select
+                value={watch('budget_level')}
+                onValueChange={(value: any) => setValue('budget_level', value, { shouldDirty: true })}
+                disabled={isLoading}
+              >
+                <SelectTrigger id="budget_level">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BUDGET_LEVELS.map((level) => (
+                    <SelectItem key={level.value} value={level.value}>
+                      {level.label} - {level.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
@@ -454,33 +437,57 @@ export default function ProfileEditor() {
           </CardContent>
         </Card>
 
-        {/* Status & Visibility */}
+        {/* Profile Visibility Status (read-only) */}
         <Card>
           <CardHeader>
-            <CardTitle>Status & Sichtbarkeit</CardTitle>
-            <CardDescription>Steuere, wie dein Profil angezeigt wird</CardDescription>
+            <CardTitle>Sichtbarkeit</CardTitle>
+            <CardDescription>Der Status deines Profils</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-4">
+              {fullDesignerProfile.is_visible ? (
+                <>
+                  <Eye className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="font-medium text-primary">Profil ist sichtbar</p>
+                    <p className="text-sm text-muted-foreground">
+                      Kunden können dein Profil finden und kontaktieren.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="font-medium">Profil ist nicht sichtbar</p>
+                    <p className="text-sm text-muted-foreground">
+                      Vervollständige alle Pflichtfelder oben, um dein Profil sichtbar zu machen.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Zusätzliche Angaben */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Zusätzliche Angaben</CardTitle>
+            <CardDescription>Optionale Informationen für dein Profil</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="is_visible" className="text-base">Profil sichtbar</Label>
-                <p className="text-sm text-muted-foreground">
-                  Wenn aktiv, können Kunden dein Profil finden
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {watch('is_visible') ? (
-                  <Eye className="h-4 w-4 text-primary" />
-                ) : (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
-                )}
-                <Switch
-                  id="is_visible"
-                  checked={watch('is_visible')}
-                  onCheckedChange={(checked) => setValue('is_visible', checked, { shouldDirty: true })}
-                  disabled={isLoading}
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="years_experience">Berufserfahrung</Label>
+              <Input
+                id="years_experience"
+                placeholder="z.B. 5+ Jahre"
+                {...register('years_experience')}
+                disabled={isLoading}
+              />
+              <p className="text-xs text-muted-foreground">
+                Wird später zu einem Upload-Feld für Nachweise
+              </p>
             </div>
 
             <div className="flex items-center space-x-3">
@@ -495,12 +502,12 @@ export default function ProfileEditor() {
                   Ich bin Student/in
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Kennzeichne dein Profil als Student für günstigere Angebote
+                  Kennzeichne dein Profil als Student (später mit Nachweis-Upload)
                 </p>
               </div>
             </div>
 
-            {/* Read-only status fields */}
+            {/* Admin-gesteuerte Felder */}
             <div className="rounded-lg bg-muted/50 p-4 space-y-2">
               <p className="text-sm font-medium">Admin-gesteuerte Felder</p>
               <p className="text-xs text-muted-foreground">
