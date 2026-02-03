@@ -77,31 +77,31 @@ export function Header() {
             </Button>
           </Link>
 
-          {/* Market Selector - temporarily disabled */}
-          {/* <DropdownMenu>
+          {/* Market Selector */}
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="hidden sm:flex gap-1">
-                <span className="text-sm">{market === 'AT' ? '🇦🇹' : '🇩🇪'}</span>
-                <span className="text-sm font-medium">{market}</span>
+                <span className="text-sm">🇦🇹</span>
+                <span className="text-sm font-medium">AT</span>
                 <ChevronDown className="h-3 w-3 opacity-50" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-popover">
-              {MARKETS.map((m) => (
-                <DropdownMenuItem
-                  key={m.value}
-                  onClick={() => setMarket(m.value)}
-                  className={cn(
-                    "cursor-pointer",
-                    market === m.value && "bg-accent"
-                  )}
-                >
-                  <span className="mr-2">{m.value === 'AT' ? '🇦🇹' : '🇩🇪'}</span>
-                  {m.label}
-                </DropdownMenuItem>
-              ))}
+              <DropdownMenuItem
+                className="cursor-pointer bg-accent"
+              >
+                <span className="mr-2">🇦🇹</span>
+                Österreich
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => window.open('https://studiovis.at', '_blank')}
+                className="cursor-pointer"
+              >
+                <span className="mr-2">🇩🇪</span>
+                Deutschland
+              </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu> */}
+          </DropdownMenu>
 
           {/* Favorites */}
           <Link to="/merkliste">
