@@ -299,6 +299,7 @@ export type Database = {
           status: Database["public"]["Enums"]["verification_status"]
           submitted_at: string
           type: Database["public"]["Enums"]["verification_type"]
+          years_experience_value: string | null
         }
         Insert: {
           admin_notes?: string | null
@@ -309,6 +310,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["verification_status"]
           submitted_at?: string
           type: Database["public"]["Enums"]["verification_type"]
+          years_experience_value?: string | null
         }
         Update: {
           admin_notes?: string | null
@@ -319,6 +321,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["verification_status"]
           submitted_at?: string
           type?: Database["public"]["Enums"]["verification_type"]
+          years_experience_value?: string | null
         }
         Relationships: [
           {
