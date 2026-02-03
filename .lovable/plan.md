@@ -1,146 +1,111 @@
 
-# Plan: Sekundäre Kategorien-Navigation
+# Plan: Resend E-Mail-Bestätigung einrichten
 
-## Ziel
-Eine sekundäre Menüleiste unterhalb des Hauptheaders, die auf allen Übersichtsseiten angezeigt wird. Damit können Nutzer schnell zwischen den verschiedenen Designer-Sparten wechseln, ohne zur Startseite zurückzukehren.
+## Überblick
+Einrichtung von Resend als professionellen E-Mail-Provider für die Registrierungsbestätigungen mit deiner eigenen Domain.
 
-## Design-Referenz
-Basierend auf dem Screenshot:
-- Horizontale Leiste direkt unter dem Header
-- Links: "Alle Designer", gefolgt von den 7 Berufs-Kategorien
-- Dezentes Design mit dünner Linie darunter
-- Horizontal scrollbar auf Mobile
+**Konfiguration:**
+- Absender: `noreply@designer-finder.com`
+- API-Key: Wird sicher als Secret gespeichert
 
-## Technische Umsetzung
+---
 
-### Neue Komponente: `CategoryNav.tsx`
+## Schritt 1: API-Key als Secret speichern
 
-Eine wiederverwendbare Komponente, die die Professions-Links anzeigt:
+Der `RESEND_API_KEY` wird sicher im Backend gespeichert, damit die Edge Function darauf zugreifen kann.
 
-```text
-+-----------------------------------------------------------------------+
-| Alle Designer | Grafikdesign | Animation | Webdesign | Illustration |...
-+-----------------------------------------------------------------------+
-                        (unterstreichung bei aktivem Item)
-```
+---
 
-**Funktionen:**
-- Zeigt "Alle Designer" + alle 7 Berufs-Kategorien
-- Aktive Kategorie wird hervorgehoben (basierend auf URL-Parametern)
-- Horizontal scrollbar auf Mobile-Geräten
-- Klick navigiert zu `/designer?profession=<id>`
+## Schritt 2: Edge Function erstellen
 
-### Datei-Änderungen
+Neue Datei: `supabase/functions/send-confirmation-email/index.ts`
 
-| Datei | Beschreibung |
-|-------|--------------|
-| `src/components/layout/CategoryNav.tsx` | Neue Komponente (erstellen) |
-| `src/pages/Designers.tsx` | CategoryNav einbinden |
-| `src/pages/Favorites.tsx` | CategoryNav einbinden |
-| `src/pages/SharedFavorites.tsx` | CategoryNav einbinden |
-
-### Struktur der Komponente
-
-```tsx
-// src/components/layout/CategoryNav.tsx
-import { Link, useSearchParams } from 'react-router-dom';
-import { PROFESSIONS } from '@/lib/constants';
-import { cn } from '@/lib/utils';
-
-export function CategoryNav() {
-  const [searchParams] = useSearchParams();
-  const activeProfession = searchParams.get('profession');
-
-  const categories = [
-    { id: null, label: 'Alle Designer', href: '/designer' },
-    ...PROFESSIONS.map(p => ({
-      id: p.id,
-      label: p.label,
-      href: `/designer?profession=${p.id}`
-    }))
-  ];
-
-  return (
-    <nav className="border-b bg-background">
-      <div className="container">
-        <div className="flex gap-6 overflow-x-auto scrollbar-hide py-3">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id || 'all'}
-              to={cat.href}
-              className={cn(
-                "whitespace-nowrap text-sm font-medium transition-colors",
-                activeProfession === cat.id
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {cat.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-    </nav>
-  );
-}
-```
-
-### Integration in Seiten
-
-**Designers.tsx:**
-```tsx
-import { CategoryNav } from '@/components/layout/CategoryNav';
-
-// In der Return-Struktur:
-<Header />
-<CategoryNav />
-<main>...</main>
-```
-
-**Favorites.tsx & SharedFavorites.tsx:**
-```tsx
-// Gleiche Integration
-<Header />
-<CategoryNav />
-<main>...</main>
-```
-
-### Aktive Kategorie-Erkennung
-
-Die Komponente liest den URL-Parameter `profession` aus:
-- Kein Parameter → "Alle Designer" aktiv
-- `?profession=grafikdesign` → "Grafikdesign" aktiv
-- usw.
-
-### Styling-Details
-
-- Container mit `container` Klasse für konsistente Breiten
-- `overflow-x-auto` für horizontales Scrollen auf Mobile
-- `scrollbar-hide` CSS-Klasse um Scrollbar auf Mobile zu verstecken
-- Aktives Item: dunklere Textfarbe
-- Hover: Sanfter Farbübergang
-- Border-bottom für visuelle Trennung vom Content
-
-### Mobile-Verhalten
+Die Function wird:
+- E-Mail-Adresse, Benutzername und Bestätigungs-URL empfangen
+- Eine professionell gestaltete HTML-E-Mail via Resend API senden
+- CORS-Header für Frontend-Aufrufe unterstützen
+- Fehlerbehandlung implementieren
 
 ```text
-Breit genug:
-[Alle Designer] [Grafikdesign] [Animation] [Webdesign] [Illustration] [Fotografie] [Videografie] [3D Artist]
-
-Mobile (scrollbar):
-[Alle Designer] [Grafikdesign] [Animation] [Web... → (scroll)
+┌─────────────────┐     ┌─────────────────────────┐     ┌─────────┐
+│   Register.tsx  │────▶│ send-confirmation-email │────▶│ Resend  │
+│   (Frontend)    │     │    (Edge Function)      │     │   API   │
+└─────────────────┘     └─────────────────────────┘     └─────────┘
 ```
 
-## Zusätzliche CSS-Klasse
+---
 
-Falls `scrollbar-hide` nicht existiert, wird sie in `index.css` hinzugefügt:
+## Schritt 3: E-Mail-Template
 
-```css
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+Die Bestätigungs-E-Mail enthält:
+- Persönliche Anrede mit dem Namen des Benutzers
+- Klarer Call-to-Action Button
+- Fallback-Link als Text
+- Professionelles Design passend zu Designer Finder
+
+---
+
+## Schritt 4: Register.tsx anpassen
+
+Nach erfolgreicher Registrierung wird die Edge Function aufgerufen:
+
+| Schritt | Aktion |
+|---------|--------|
+| 1 | `supabase.auth.signUp()` erstellt User |
+| 2 | `supabase.rpc('register_as_designer')` setzt Designer-Rolle |
+| 3 | `supabase.functions.invoke('send-confirmation-email')` sendet E-Mail |
+| 4 | Bestätigungsbildschirm wird angezeigt |
+
+---
+
+## Schritt 5: Bestätigungsseite erstellen
+
+Neue Seite: `src/pages/ConfirmEmail.tsx`
+
+Diese Seite:
+- Empfängt den Token aus der E-Mail via URL-Parameter
+- Verifiziert den Benutzer über Supabase Auth
+- Zeigt Erfolgs- oder Fehlermeldung an
+- Leitet zum Login/Dashboard weiter
+
+Route: `/confirm-email`
+
+---
+
+## Dateien
+
+| Datei | Aktion |
+|-------|--------|
+| `supabase/functions/send-confirmation-email/index.ts` | Neu erstellen |
+| `supabase/config.toml` | Function-Konfiguration hinzufügen |
+| `src/pages/Register.tsx` | Edge Function aufrufen |
+| `src/pages/ConfirmEmail.tsx` | Neu erstellen |
+| `src/App.tsx` | Route für ConfirmEmail hinzufügen |
+
+---
+
+## Technische Details
+
+**Edge Function - Kernlogik:**
+```typescript
+// CORS + Resend API Integration
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+await resend.emails.send({
+  from: "Designer Finder <noreply@designer-finder.com>",
+  to: [email],
+  subject: "Bestätige deine E-Mail-Adresse",
+  html: `...professionelles Template...`
+});
+```
+
+**Frontend-Aufruf:**
+```typescript
+await supabase.functions.invoke('send-confirmation-email', {
+  body: { 
+    email: data.email,
+    name: data.displayName,
+    confirmationUrl: `${window.location.origin}/confirm-email`
+  }
+});
 ```
