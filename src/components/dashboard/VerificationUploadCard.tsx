@@ -18,8 +18,13 @@ interface VerificationUploadCardProps {
   uploadHint: string;
   icon: React.ReactNode;
   designerId: string;
+  /** Primary verification status from designer_profiles (experience_verified, is_student, is_award_winner) */
+  isVerified: boolean;
+  /** Request status from verification_requests table (only used if isVerified is false) */
   currentStatus?: VerificationStatus | null;
   adminNotes?: string | null;
+  /** For experience type: display the verified years (e.g., "5+ Jahre") */
+  verifiedYearsExperience?: string | null;
   onSubmit: (documentPath: string) => Promise<void>;
   onDelete?: () => Promise<void>;
   isSubmitting?: boolean;
@@ -33,8 +38,10 @@ export function VerificationUploadCard({
   uploadHint,
   icon,
   designerId,
+  isVerified,
   currentStatus,
   adminNotes,
+  verifiedYearsExperience,
   onSubmit,
   onDelete,
   isSubmitting = false,
@@ -82,9 +89,13 @@ export function VerificationUploadCard({
 
   const isUploading = state === 'uploading' || state === 'validating';
   const hasError = state === 'error';
-  const isPending = currentStatus === 'pending';
-  const isApproved = currentStatus === 'approved';
-  const isRejected = currentStatus === 'rejected';
+  
+  // Primary status comes from designer_profiles (isVerified prop)
+  // verification_requests is only used for pending/rejected states when not yet verified
+  const isApproved = isVerified;
+  const isPending = !isVerified && currentStatus === 'pending';
+  const isRejected = !isVerified && currentStatus === 'rejected';
+  const canUpload = !isVerified && (!currentStatus || currentStatus === 'rejected');
 
   return (
     <Card className={cn(
@@ -152,8 +163,8 @@ export function VerificationUploadCard({
           </div>
         )}
 
-        {/* Show upload zone if not pending/approved, or if rejected (can resubmit) */}
-        {(!currentStatus || isRejected) && (
+        {/* Show upload zone if not verified and (no request or rejected) */}
+        {canUpload && (
           <>
             <p className="text-xs text-muted-foreground">{uploadHint}</p>
             
@@ -238,10 +249,14 @@ export function VerificationUploadCard({
           </div>
         )}
 
-        {/* Approved state - show success */}
+        {/* Approved state - show success with years if available */}
         {isApproved && (
           <div className="rounded-md bg-primary/10 p-3 text-sm text-primary">
-            <p>Deine Verifizierung wurde bestätigt und wird auf deinem Profil angezeigt.</p>
+            <p>
+              {type === 'experience' && verifiedYearsExperience
+                ? `Deine Verifizierung wurde bestätigt: ${verifiedYearsExperience} Berufserfahrung`
+                : 'Deine Verifizierung wurde bestätigt und wird auf deinem Profil angezeigt.'}
+            </p>
           </div>
         )}
       </CardContent>
