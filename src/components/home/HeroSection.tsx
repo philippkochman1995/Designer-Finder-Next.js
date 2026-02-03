@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
-import heroImage from "@/assets/hero-designer-workspace.jpg";
+import heroImage from "https://cdn.dribbble.com/userupload/46607843/file/still-17afa5a78da0dd762d9980f4bac27e12.png?format=webp&resize=640x480&vertical=center";
 
 export function HeroSection() {
   const navigate = useNavigate();
