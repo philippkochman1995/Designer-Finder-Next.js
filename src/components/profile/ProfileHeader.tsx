@@ -66,7 +66,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         <span>{professionLabel}</span>
         <span>·</span>
         <span>{designer.budget}</span>
-        {designer.yearsExperience && (
+        {designer.experienceVerified && designer.yearsExperience && (
           <>
             <span>·</span>
             <span>{designer.yearsExperience} Jahre Erfahrung</span>
