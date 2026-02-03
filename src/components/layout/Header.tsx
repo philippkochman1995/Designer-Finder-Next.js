@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -68,6 +68,13 @@ export function Header() {
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-3">
+          {/* Search */}
+          <Link to="/suche" className="hidden sm:block">
+            <Button variant="ghost" size="icon">
+              <Search className="h-5 w-5" />
+            </Button>
+          </Link>
+
           {/* Market Selector */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -197,6 +204,13 @@ export function Header() {
               onClick={() => setMobileMenuOpen(false)}
             >
               Warum DesignerFinder
+            </Link>
+            <Link 
+              to="/suche" 
+              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Suche
             </Link>
             <hr className="my-2" />
             {user ? (

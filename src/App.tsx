@@ -23,6 +23,7 @@ import ProfileEditor from "./pages/dashboard/ProfileEditor";
 import PortfolioManager from "./pages/dashboard/PortfolioManager";
 import ContactRequests from "./pages/dashboard/ContactRequests";
 import Settings from "./pages/dashboard/Settings";
+import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/confirm-email" element={<ConfirmEmail />} />
             <Route path="/passwort-vergessen" element={<ForgotPassword />} />
             <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
+            <Route path="/suche" element={<Search />} />
             
             {/* Protected Dashboard Routes */}
             <Route
