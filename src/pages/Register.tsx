@@ -76,7 +76,7 @@ export default function Register() {
         email: data.email,
         password: data.password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: `${window.location.origin}/confirm-email`,
           data: {
             full_name: data.displayName,
           },
@@ -109,6 +109,20 @@ export default function Register() {
         .from('profiles')
         .update({ full_name: data.displayName })
         .eq('id', authData.user.id);
+
+      // 4. Send confirmation email via Edge Function
+      const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
+        body: {
+          email: data.email,
+          name: data.displayName,
+          confirmationUrl: `${window.location.origin}/confirm-email`,
+        },
+      });
+
+      if (emailError) {
+        console.error('Error sending confirmation email:', emailError);
+        // Continue anyway - user can request new email later
+      }
 
       // Show confirmation screen
       setShowConfirmation(true);
