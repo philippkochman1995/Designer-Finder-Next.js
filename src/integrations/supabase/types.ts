@@ -59,6 +59,7 @@ export type Database = {
           bundesland: string | null
           city: string | null
           created_at: string
+          experience_verified: boolean
           id: string
           is_award_winner: boolean
           is_student: boolean
@@ -81,6 +82,7 @@ export type Database = {
           bundesland?: string | null
           city?: string | null
           created_at?: string
+          experience_verified?: boolean
           id?: string
           is_award_winner?: boolean
           is_student?: boolean
@@ -103,6 +105,7 @@ export type Database = {
           bundesland?: string | null
           city?: string | null
           created_at?: string
+          experience_verified?: boolean
           id?: string
           is_award_winner?: boolean
           is_student?: boolean
@@ -286,6 +289,47 @@ export type Database = {
           },
         ]
       }
+      verification_requests: {
+        Row: {
+          admin_notes: string | null
+          designer_id: string
+          document_url: string
+          id: string
+          reviewed_at: string | null
+          status: Database["public"]["Enums"]["verification_status"]
+          submitted_at: string
+          type: Database["public"]["Enums"]["verification_type"]
+        }
+        Insert: {
+          admin_notes?: string | null
+          designer_id: string
+          document_url: string
+          id?: string
+          reviewed_at?: string | null
+          status?: Database["public"]["Enums"]["verification_status"]
+          submitted_at?: string
+          type: Database["public"]["Enums"]["verification_type"]
+        }
+        Update: {
+          admin_notes?: string | null
+          designer_id?: string
+          document_url?: string
+          id?: string
+          reviewed_at?: string | null
+          status?: Database["public"]["Enums"]["verification_status"]
+          submitted_at?: string
+          type?: Database["public"]["Enums"]["verification_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_requests_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -334,6 +378,8 @@ export type Database = {
         | "fotografie"
         | "videografie"
         | "3d_artist"
+      verification_status: "pending" | "approved" | "rejected"
+      verification_type: "experience" | "student" | "award_winner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -488,6 +534,8 @@ export const Constants = {
         "videografie",
         "3d_artist",
       ],
+      verification_status: ["pending", "approved", "rejected"],
+      verification_type: ["experience", "student", "award_winner"],
     },
   },
 } as const

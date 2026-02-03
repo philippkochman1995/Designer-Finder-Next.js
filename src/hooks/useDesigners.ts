@@ -19,6 +19,7 @@ export interface DesignerWithPortfolio {
   profession: ProfessionType;
   budget: BudgetLevelType;
   yearsExperience: string | null;
+  experienceVerified: boolean;
   tagline: string | null;
   street: string | null;
   bundesland: string | null;
@@ -106,6 +107,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
       profession,
       budget_level,
       years_experience,
+      experience_verified,
       tagline,
       street,
       bundesland,
@@ -196,6 +198,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     profession: d.profession,
     budget: d.budget_level,
     yearsExperience: d.years_experience,
+    experienceVerified: d.experience_verified,
     tagline: d.tagline,
     street: d.street,
     bundesland: d.bundesland,
