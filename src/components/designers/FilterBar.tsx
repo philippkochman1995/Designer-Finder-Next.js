@@ -134,7 +134,7 @@ export function FilterBar({
       {/* Award Winners Toggle */}
       <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
         <Switch id="award-winners" checked={showAwardWinners} onCheckedChange={onAwardWinnersChange} />
-        <Label htmlFor="award-winners" className="cursor-pointer text-sm">
+        <Label htmlFor="award-winners" className="cursor-pointer text-base">
           Preisgekrönte Designer
         </Label>
       </div>
@@ -142,7 +142,7 @@ export function FilterBar({
       {/* Students Toggle */}
       <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
         <Switch id="students" checked={showStudents} onCheckedChange={onStudentsChange} />
-        <Label htmlFor="students" className="cursor-pointer text-sm">
+        <Label htmlFor="students" className="cursor-pointer text-base">
           Studierende
         </Label>
       </div>
