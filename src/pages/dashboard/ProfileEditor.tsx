@@ -488,8 +488,10 @@ export default function ProfileEditor() {
               uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, seit wann du selbstständig bist (z.B. Gewerbeschein, Firmenbuchauszug, SVS-Bescheid)."
               icon={<Briefcase className="h-4 w-4" />}
               designerId={fullDesignerProfile.id}
+              isVerified={fullDesignerProfile.experience_verified}
               currentStatus={getRequestByType('experience')?.status}
               adminNotes={getRequestByType('experience')?.adminNotes}
+              verifiedYearsExperience={fullDesignerProfile.years_experience}
               onSubmit={async (documentPath) => {
                 await createRequest({
                   designerId: fullDesignerProfile.id,
@@ -522,6 +524,7 @@ export default function ProfileEditor() {
               uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, dass du ein aktuell laufendes Studium in deiner Branche hast."
               icon={<GraduationCap className="h-4 w-4" />}
               designerId={fullDesignerProfile.id}
+              isVerified={fullDesignerProfile.is_student}
               currentStatus={getRequestByType('student')?.status}
               adminNotes={getRequestByType('student')?.adminNotes}
               onSubmit={async (documentPath) => {
@@ -556,6 +559,7 @@ export default function ProfileEditor() {
               uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, dass du einen Preis in deiner Branche gewonnen hast."
               icon={<Trophy className="h-4 w-4" />}
               designerId={fullDesignerProfile.id}
+              isVerified={fullDesignerProfile.is_award_winner}
               currentStatus={getRequestByType('award_winner')?.status}
               adminNotes={getRequestByType('award_winner')?.adminNotes}
               onSubmit={async (documentPath) => {
