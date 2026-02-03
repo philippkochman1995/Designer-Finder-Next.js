@@ -14,6 +14,7 @@ import Favorites from "./pages/Favorites";
 import SharedFavorites from "./pages/SharedFavorites";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ConfirmEmail from "./pages/ConfirmEmail";
 import Dashboard from "./pages/Dashboard";
 import { DashboardLayout } from "./components/dashboard/DashboardLayout";
 import ProfileEditor from "./pages/dashboard/ProfileEditor";
@@ -41,6 +42,7 @@ const App = () => (
             <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registrieren" element={<Register />} />
+            <Route path="/confirm-email" element={<ConfirmEmail />} />
             
             {/* Protected Dashboard Routes */}
             <Route
