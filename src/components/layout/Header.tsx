@@ -77,8 +77,8 @@ export function Header() {
             </Button>
           </Link>
 
-          {/* Market Selector */}
-          <DropdownMenu>
+          {/* Market Selector - temporarily disabled */}
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="hidden sm:flex gap-1">
                 <span className="text-sm">{market === 'AT' ? '🇦🇹' : '🇩🇪'}</span>
@@ -101,7 +101,7 @@ export function Header() {
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
 
           {/* Favorites */}
           <Link to="/merkliste">
