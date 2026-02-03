@@ -113,15 +113,14 @@ export default function Designers() {
       <CategoryNav />
       
       <main className="flex-1">
-        <div className="container py-8">
-          {/* Breadcrumb */}
+        {/* Breadcrumb & Page Header */}
+        <div className="container pt-8">
           <nav className="mb-4 text-sm text-muted-foreground">
             <Link to="/" className="hover:text-foreground">Startseite</Link>
             <span className="mx-2">›</span>
             <span className="text-foreground">{pageTitle}</span>
           </nav>
 
-          {/* Page Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground md:text-4xl">
               {pageTitle}
@@ -130,9 +129,11 @@ export default function Designers() {
               Finde verifizierte {pageTitle === 'Alle Designer' ? 'Design' : pageTitle}-Expert:innen für dein Projekt.
             </p>
           </div>
+        </div>
 
-          {/* Filter Bar - Sticky on scroll */}
-          <div className="sticky top-[64px] z-40 -mx-4 mb-6 border-b bg-background px-4 py-4 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
+        {/* Filter Bar - Sticky on scroll */}
+        <div className="sticky top-[64px] z-40 border-b bg-background">
+          <div className="container py-4">
             <FilterBar
               selectedBundeslaender={selectedBundeslaender}
               selectedBudgets={selectedBudgets}
@@ -148,8 +149,10 @@ export default function Designers() {
               onRemoveFilter={handleRemoveFilter}
             />
           </div>
+        </div>
 
-          {/* Results Count */}
+        {/* Results */}
+        <div className="container py-6">
           <p className="mb-6 text-sm text-muted-foreground">
             {isLoading ? 'Laden...' : `${designers?.length || 0} Designer:innen gefunden`}
           </p>
