@@ -68,7 +68,7 @@ export function FilterBar({
       {/* Bundesland Dropdown */}
       <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full justify-between gap-2 md:w-auto">
+          <Button variant="outline" className="w-full text-lg justify-between gap-2 md:w-auto">
             Bundesland
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -159,11 +159,7 @@ export function FilterBar({
   const activePills = hasActiveFilters && (
     <div className="flex flex-wrap gap-2">
       {selectedBundeslaender.map((bundesland) => (
-        <Badge
-          key={bundesland}
-          variant="secondary"
-          className="gap-1 bg-primary/10 text-primary hover:bg-primary/20"
-        >
+        <Badge key={bundesland} variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
           {bundesland}
           <button onClick={() => onRemoveFilter("bundesland", bundesland)} className="ml-1 hover:text-primary/80">
             <X className="h-3 w-3" />
@@ -211,9 +207,7 @@ export function FilterBar({
               {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4 flex flex-col gap-3">
-            {filterControls}
-          </CollapsibleContent>
+          <CollapsibleContent className="mt-4 flex flex-col gap-3">{filterControls}</CollapsibleContent>
         </Collapsible>
         {activePills}
       </div>
