@@ -1,252 +1,196 @@
 
-# Plan: Automatische Profil-Sichtbarkeit & Vollständigkeits-Anzeige
+# Plan: Dokument-Verifizierungssystem für Designer-Nachweise
 
 ## Überblick
 
-Die Sichtbarkeit eines Profils wird **automatisch** berechnet: Wenn alle 8 Pflichtfelder ausgefüllt sind, ist das Profil sichtbar - andernfalls nicht. Der User kann dies nicht manuell steuern. Zusätzlich wird eine Fortschrittsanzeige im Dashboard implementiert.
+Implementierung eines Nachweis-Upload-Systems für drei Kategorien:
+1. **Berufserfahrung** - Nachweis der Selbstständigkeit
+2. **Student:in** - Nachweis eines laufenden Studiums
+3. **Preisträger:in** - Nachweis gewonnener Preise
 
----
-
-## Pflichtfelder für Sichtbarkeit
-
-| Nr | Feld | Prüfung | Tabelle |
-|----|------|---------|---------|
-| 1 | Portfolio | min. 1 Bild | `portfolio_images` |
-| 2 | Profilbild | `avatar_url` vorhanden | `profiles` |
-| 3 | Name | `full_name` ausgefüllt | `profiles` |
-| 4 | Profession | `profession` gesetzt | `designer_profiles` |
-| 5 | Budget | `budget_level` gesetzt | `designer_profiles` |
-| 6 | Adresse | `city` ODER `bundesland` ausgefüllt | `designer_profiles` |
-| 7 | Über Mich | `bio` ausgefüllt | `designer_profiles` |
-| 8 | Tagline | `tagline` ausgefüllt | `designer_profiles` |
-
----
-
-## Architektur-Entscheidung
-
-Die Sichtbarkeit wird über einen **Datenbank-Trigger** automatisch gesetzt:
-
-```text
-┌─────────────────────┐     ┌─────────────────────────┐
-│  profiles UPDATE    │────▶│                         │
-└─────────────────────┘     │  update_visibility()    │
-┌─────────────────────┐     │  Trigger Function       │
-│ designer_profiles   │────▶│                         │
-│     UPDATE          │     │  Prüft alle 8 Felder    │
-└─────────────────────┘     │  Setzt is_visible       │
-┌─────────────────────┐     │                         │
-│ portfolio_images    │────▶│                         │
-│  INSERT/DELETE      │     └─────────────────────────┘
-└─────────────────────┘
-```
-
-**Vorteile dieser Lösung:**
-- Konsistente Datenintegrität
-- Keine Race Conditions
-- Funktioniert auch bei direkten DB-Änderungen
-- Frontend muss sich nicht um is_visible kümmern
+Die Dokumente werden hochgeladen und zur Prüfung eingereicht. Nach Admin-Genehmigung werden die entsprechenden Felder freigeschaltet.
 
 ---
 
 ## Datenbank-Änderungen
 
-### 1. Neue Funktion: check_profile_completeness
+### Neue Tabelle: `verification_requests`
 
-```sql
-CREATE OR REPLACE FUNCTION check_profile_completeness(designer_profile_id uuid)
-RETURNS boolean AS $$
-DECLARE
-  profile_complete boolean;
-  has_portfolio boolean;
-  has_avatar boolean;
-  has_name boolean;
-  dp_record RECORD;
-BEGIN
-  -- Get designer profile data
-  SELECT * INTO dp_record FROM designer_profiles WHERE id = designer_profile_id;
-  
-  -- Check portfolio images
-  SELECT EXISTS (
-    SELECT 1 FROM portfolio_images WHERE designer_id = designer_profile_id
-  ) INTO has_portfolio;
-  
-  -- Check profile data (avatar, name)
-  SELECT 
-    avatar_url IS NOT NULL AND avatar_url != '',
-    full_name IS NOT NULL AND full_name != ''
-  INTO has_avatar, has_name
-  FROM profiles WHERE id = dp_record.user_id;
-  
-  -- Calculate completeness
-  profile_complete := 
-    has_portfolio AND
-    has_avatar AND
-    has_name AND
-    dp_record.profession IS NOT NULL AND
-    dp_record.budget_level IS NOT NULL AND
-    (dp_record.city IS NOT NULL AND dp_record.city != '' OR 
-     dp_record.bundesland IS NOT NULL AND dp_record.bundesland != '') AND
-    dp_record.bio IS NOT NULL AND dp_record.bio != '' AND
-    dp_record.tagline IS NOT NULL AND dp_record.tagline != '';
-    
-  RETURN profile_complete;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
+| Spalte | Typ | Beschreibung |
+|--------|-----|--------------|
+| id | uuid | Primary Key |
+| designer_id | uuid | FK zu designer_profiles |
+| type | enum | 'experience' / 'student' / 'award_winner' |
+| document_url | text | URL zum hochgeladenen Dokument |
+| status | enum | 'pending' / 'approved' / 'rejected' |
+| submitted_at | timestamp | Einreichungsdatum |
+| reviewed_at | timestamp | Prüfdatum (nullable) |
+| admin_notes | text | Notizen vom Admin (nullable) |
 
-### 2. Trigger-Funktion: update_designer_visibility
+### Neuer Enum: `verification_type`
+- 'experience'
+- 'student'
+- 'award_winner'
 
-```sql
-CREATE OR REPLACE FUNCTION update_designer_visibility()
-RETURNS TRIGGER AS $$
-DECLARE
-  dp_id uuid;
-  new_visibility boolean;
-BEGIN
-  -- Determine which designer_profile to update
-  IF TG_TABLE_NAME = 'designer_profiles' THEN
-    dp_id := NEW.id;
-  ELSIF TG_TABLE_NAME = 'profiles' THEN
-    SELECT id INTO dp_id FROM designer_profiles WHERE user_id = NEW.id;
-  ELSIF TG_TABLE_NAME = 'portfolio_images' THEN
-    dp_id := COALESCE(NEW.designer_id, OLD.designer_id);
-  END IF;
-  
-  IF dp_id IS NOT NULL THEN
-    new_visibility := check_profile_completeness(dp_id);
-    UPDATE designer_profiles SET is_visible = new_visibility WHERE id = dp_id;
-  END IF;
-  
-  RETURN COALESCE(NEW, OLD);
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
+### Neuer Enum: `verification_status`
+- 'pending'
+- 'approved'
+- 'rejected'
 
-### 3. Triggers erstellen
+### Neue Spalte in `designer_profiles`
+- `experience_verified` (boolean, default false) - Berufserfahrung bestätigt
 
-```sql
--- Trigger für designer_profiles
-CREATE TRIGGER on_designer_profile_change
-  AFTER INSERT OR UPDATE ON designer_profiles
-  FOR EACH ROW EXECUTE FUNCTION update_designer_visibility();
+### RLS Policies für `verification_requests`
+- Designer können eigene Requests erstellen und lesen
+- Designer können nichts ändern/löschen (nur Admin)
 
--- Trigger für profiles (avatar, name)
-CREATE TRIGGER on_profile_change
-  AFTER UPDATE ON profiles
-  FOR EACH ROW EXECUTE FUNCTION update_designer_visibility();
+---
 
--- Trigger für portfolio_images
-CREATE TRIGGER on_portfolio_change
-  AFTER INSERT OR DELETE ON portfolio_images
-  FOR EACH ROW EXECUTE FUNCTION update_designer_visibility();
+## Storage Bucket
+
+### Neuer Bucket: `verification-documents`
+- **Nicht öffentlich** (sensible Dokumente)
+- RLS: Nur der Owner kann hochladen/lesen
+- Admin-Zugriff über Service Role
+
+---
+
+## Änderungen an der Anzeige
+
+### DesignerCard anpassen
+
+```text
+Vorher:  "5+ Jahre Erfahrung"
+Nachher: Nur wenn experience_verified = true UND years_experience gesetzt
+         Sonst: gar nichts anzeigen (kein "k.A.")
 ```
 
 ---
 
-## Frontend-Änderungen
+## Dashboard UI: Verifizierungs-Uploads
 
-### 1. Neuer Hook: useProfileCompleteness
-
-Datei: `src/hooks/useProfileCompleteness.ts`
-
-```typescript
-interface CompletenessItem {
-  key: string;
-  label: string;
-  completed: boolean;
-  link: string;
-}
-
-interface UseProfileCompletenessReturn {
-  items: CompletenessItem[];
-  completedCount: number;
-  totalCount: number;
-  percentage: number;
-  isComplete: boolean;
-  isLoading: boolean;
-}
-```
-
-Der Hook:
-- Nutzt AuthContext für Profil-Daten
-- Lädt Portfolio-Count via separater Query
-- Berechnet Status aller 8 Felder
-
-### 2. Neue Komponente: ProfileCompleteness
-
-Datei: `src/components/dashboard/ProfileCompleteness.tsx`
-
-Zeigt:
-- Fortschrittsbalken mit Prozentanzeige
-- Checkliste aller Pflichtfelder
-- Klickbare Links zu fehlenden Feldern
-- Erfolgsmeldung wenn vollständig
+### Drei Upload-Cards in "Zusätzliche Angaben"
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│  🎯 Profil-Vollständigkeit                     ████████░░  │
-│                                                     75%    │
-├─────────────────────────────────────────────────────────────┤
-│  ✓ Portfolio (min. 1 Bild)                                 │
-│  ✓ Profilbild                                              │
-│  ✓ Name                                                    │
-│  ○ Profession                                      → Link  │
-│  ✓ Budget                                                  │
-│  ○ Adresse                                         → Link  │
-│  ✓ Über Mich                                               │
-│  ✓ Tagline                                                 │
-├─────────────────────────────────────────────────────────────┤
-│  ⚠️ Dein Profil wird sichtbar, sobald alle Felder          │
-│     ausgefüllt sind.                                       │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│  📋 Berufserfahrung verifizieren                       │
+├─────────────────────────────────────────────────────────┤
+│  Zeige Kund:innen deine Berufserfahrung und werde     │
+│  häufiger gefunden, indem du diese von Designer       │
+│  Finder verifizieren lässt.                            │
+│                                                         │
+│  Lade ein Dokument hoch, aus dem hervorgeht, seit     │
+│  wann du selbstständig bist (z.B. Gewerbeschein,      │
+│  Firmenbuchauszug, SVS-Bescheid).                      │
+│                                                         │
+│  [Upload-Zone oder Status-Anzeige]                     │
+│                                                         │
+│  Status: ⏳ Wird geprüft / ✓ Verifiziert / ✗ Abgelehnt│
+└─────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────┐
+│  🎓 Student:in verifizieren                            │
+├─────────────────────────────────────────────────────────┤
+│  Zeige Kund:innen, dass du Student:in bist, und       │
+│  werde häufiger gefunden.                              │
+│                                                         │
+│  Lade ein Dokument hoch, aus dem hervorgeht, dass     │
+│  du ein aktuell laufendes Studium in deiner Branche   │
+│  hast.                                                  │
+│                                                         │
+│  [Upload-Zone oder Status-Anzeige]                     │
+└─────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────┐
+│  🏆 Preisträger:in verifizieren                        │
+├─────────────────────────────────────────────────────────┤
+│  Zeige Kund:innen, dass du Preisträger:in bist, und   │
+│  werde häufiger gefunden.                              │
+│                                                         │
+│  Lade ein Dokument hoch, aus dem hervorgeht, dass     │
+│  du einen Preis in deiner Branche gewonnen hast.       │
+│                                                         │
+│  [Upload-Zone oder Status-Anzeige]                     │
+└─────────────────────────────────────────────────────────┘
 ```
 
-### 3. DashboardLayout anpassen
+---
 
-Die ProfileCompleteness-Komponente wird oben im Dashboard eingebunden (nur wenn Profil unvollständig):
+## Admin-Benachrichtigung
+
+### Edge Function: `notify-verification-request`
+
+Bei jedem neuen Upload wird eine E-Mail an dich gesendet:
 
 ```text
-┌──────────────────────────────────────────────────────┐
-│  [Sidebar]  │  ProfileCompleteness (wenn <100%)     │
-│             │─────────────────────────────────────────
-│             │  [Dashboard-Inhalt via Outlet]        │
-└──────────────────────────────────────────────────────┘
+Betreff: Neue Verifizierungsanfrage von [Designer-Name]
+
+Hallo Admin,
+
+[Designer-Name] hat eine neue Verifizierungsanfrage eingereicht.
+
+Typ: Berufserfahrung / Student / Preisträger
+Designer: [Name] ([E-Mail])
+Eingereicht am: [Datum]
+
+Dokument ansehen: [Link zum Dokument]
+
+→ Anfrage prüfen im Admin-Dashboard
+
+Mit freundlichen Grüßen,
+Designer Finder System
 ```
 
-### 4. ProfileEditor anpassen
+**Hinweis:** Für den Download des Dokuments wird ein signierter URL generiert, da der Bucket privat ist.
 
-Änderungen:
-- **Entfernen**: Visibility-Toggle (Switch) komplett entfernen
-- **Neu**: Statusanzeige ob Profil sichtbar ist (read-only)
-- **Reorganisieren**: "Zusätzliche Angaben" Sektion für:
-  - Berufserfahrung (years_experience)
-  - Student-Checkbox (is_student)
-  - Admin-Felder (is_verified, is_award_winner) - nur Anzeige
+---
+
+## Admin-Workflow
+
+1. Du erhältst E-Mail mit Details und signiertem Dokument-Link
+2. Du prüfst das Dokument
+3. Bei Berufserfahrung: Du liest die Jahre aus dem Dokument ab
+4. Du gehst in das Backend-Dashboard und aktualisierst:
+   - `verification_requests.status` auf 'approved' oder 'rejected'
+   - Bei Erfahrung: `designer_profiles.years_experience` manuell setzen
+5. Ein Trigger aktualisiert automatisch `is_student`, `is_award_winner` oder `experience_verified`
 
 ---
 
 ## Dateien
 
-| Datei | Aktion |
-|-------|--------|
-| `src/hooks/useProfileCompleteness.ts` | Neu erstellen |
-| `src/components/dashboard/ProfileCompleteness.tsx` | Neu erstellen |
-| `src/components/dashboard/DashboardLayout.tsx` | Komponente einbinden |
-| `src/pages/dashboard/ProfileEditor.tsx` | Visibility-Toggle entfernen, Sektion reorganisieren |
+| Datei | Aktion | Beschreibung |
+|-------|--------|--------------|
+| `supabase/migrations/xxx.sql` | Neu | Tabelle, Enums, Bucket, Policies, Trigger |
+| `src/components/dashboard/VerificationUploadCard.tsx` | Neu | Upload-Komponente für Nachweise |
+| `src/hooks/useDocumentUpload.ts` | Neu | Hook für Dokument-Uploads (PDF, JPG, PNG) |
+| `src/hooks/useVerificationRequests.ts` | Neu | Hook zum Laden/Erstellen von Requests |
+| `src/pages/dashboard/ProfileEditor.tsx` | Ändern | Neue Verifizierungs-Sektion einbauen |
+| `src/components/designers/DesignerCard.tsx` | Ändern | Jahre Erfahrung nur bei Verifizierung |
+| `supabase/functions/notify-verification-request/index.ts` | Neu | E-Mail an Admin |
 
 ---
 
-## Sicherheit
+## Ablauf für Designer
 
-- Die Trigger-Funktionen sind `SECURITY DEFINER` damit sie RLS umgehen können
-- `is_visible` kann vom User nicht mehr direkt gesetzt werden (nur durch Trigger)
-- RLS-Policy für UPDATE auf `designer_profiles` bleibt bestehen, aber `is_visible` Änderungen werden durch den Trigger überschrieben
+1. Designer geht zu Dashboard → Profil bearbeiten
+2. Scrollt zu "Verifizierungen" Sektion
+3. Klickt auf z.B. "Berufserfahrung verifizieren"
+4. Lädt Dokument hoch (PDF/Bild)
+5. Klickt "Zur Prüfung einreichen"
+6. Status wechselt zu "Wird geprüft"
+7. Admin erhält E-Mail mit Link
+8. Admin prüft Dokument und liest Jahre Erfahrung aus dem Dokument ab
+9. Admin genehmigt/lehnt ab und trägt ggf. years_experience ein
+10. Designer erhält optional E-Mail über Ergebnis
+11. Bei Genehmigung: Badge/Erfahrung wird auf Profil angezeigt
 
 ---
 
 ## Zusammenfassung
 
-1. **Automatische Sichtbarkeit**: Datenbank-Trigger berechnet `is_visible` automatisch bei jeder relevanten Änderung
-2. **Fortschrittsanzeige**: Neue Komponente zeigt Usern klar, was noch fehlt
-3. **Keine manuelle Kontrolle**: Visibility-Toggle wird entfernt
-4. **Zusätzliche Angaben**: Optionale Felder werden in eigene Sektion verschoben
+1. **Datenbank**: Neue Tabelle `verification_requests`, neuer Bucket `verification-documents`, neue Spalte `experience_verified`
+2. **Frontend**: 3 Upload-Cards für Nachweise mit Status-Anzeige
+3. **Backend**: Edge Function für Admin-Benachrichtigung per E-Mail
+4. **Anzeige**: Jahre Erfahrung nur sichtbar wenn verifiziert (Admin trägt Wert ein)
+5. **Admin-Workflow**: E-Mail-Benachrichtigung + manuelles Backend-Update
