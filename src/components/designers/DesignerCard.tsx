@@ -124,7 +124,8 @@ export function DesignerCard({ designer }: DesignerCardProps) {
 
           {/* Profession & Details */}
           <p className="mb-2 text-sm text-muted-foreground">
-            {professionLabel} · {designer.budget} · {designer.yearsExperience || 'k.A.'} Jahre Erfahrung
+            {professionLabel} · {designer.budget}
+            {designer.experienceVerified && designer.yearsExperience && ` · ${designer.yearsExperience} Jahre Erfahrung`}
           </p>
 
           {/* Tagline */}

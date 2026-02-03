@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Briefcase, Trophy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -11,10 +11,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { AvatarUpload } from '@/components/dashboard/AvatarUpload';
+import { VerificationUploadCard } from '@/components/dashboard/VerificationUploadCard';
+import { useVerificationRequests } from '@/hooks/useVerificationRequests';
 import { PROFESSIONS, BUDGET_LEVELS, MARKETS, BUNDESLAENDER_AT, BUNDESLAENDER_DE } from '@/lib/constants';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -26,14 +27,12 @@ const profileSchema = z.object({
   bio: z.string().max(2000, 'Bio darf maximal 2000 Zeichen haben').optional().nullable(),
   profession: z.string().min(1, 'Beruf ist erforderlich'),
   budget_level: z.enum(['€', '€€', '€€€']),
-  years_experience: z.string().optional().nullable(),
   website: z.string().url('Bitte gib eine gültige URL ein').optional().nullable().or(z.literal('')),
   street: z.string().max(100).optional().nullable(),
   postal_code: z.string().max(10).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
   bundesland: z.string().optional().nullable(),
   market: z.enum(['AT', 'DE']),
-  is_student: z.boolean(),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -45,6 +44,14 @@ export default function ProfileEditor() {
   const [fullDesignerProfile, setFullDesignerProfile] = useState<DesignerProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { toast } = useToast();
+  
+  const { 
+    getRequestByType, 
+    createRequest, 
+    deleteRequest, 
+    isCreating,
+    isDeleting,
+  } = useVerificationRequests();
 
   const {
     register,
@@ -56,7 +63,6 @@ export default function ProfileEditor() {
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      is_student: false,
       budget_level: '€€',
       market: 'AT',
     },
@@ -89,14 +95,12 @@ export default function ProfileEditor() {
             bio: data.bio || '',
             profession: data.profession,
             budget_level: data.budget_level,
-            years_experience: data.years_experience || '',
             website: data.website || '',
             street: data.street || '',
             postal_code: data.postal_code || '',
             city: data.city || '',
             bundesland: data.bundesland || '',
             market: data.market,
-            is_student: data.is_student,
           });
         }
       } catch (error) {
@@ -136,14 +140,12 @@ export default function ProfileEditor() {
           bio: data.bio || null,
           profession: data.profession as any,
           budget_level: data.budget_level,
-          years_experience: data.years_experience || null,
           website: data.website || null,
           street: data.street || null,
           postal_code: data.postal_code || null,
           city: data.city || null,
           bundesland: data.bundesland || null,
           market: data.market,
-          is_student: data.is_student,
         })
         .eq('id', fullDesignerProfile.id);
 
@@ -470,60 +472,131 @@ export default function ProfileEditor() {
           </CardContent>
         </Card>
 
-        {/* Zusätzliche Angaben */}
+        {/* Verifizierungen */}
         <Card>
           <CardHeader>
-            <CardTitle>Zusätzliche Angaben</CardTitle>
-            <CardDescription>Optionale Informationen für dein Profil</CardDescription>
+            <CardTitle>Verifizierungen</CardTitle>
+            <CardDescription>
+              Lass deine Angaben verifizieren, um das Vertrauen von Kund:innen zu gewinnen und häufiger gefunden zu werden.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="years_experience">Berufserfahrung</Label>
-              <Input
-                id="years_experience"
-                placeholder="z.B. 5+ Jahre"
-                {...register('years_experience')}
-                disabled={isLoading}
-              />
-              <p className="text-xs text-muted-foreground">
-                Wird später zu einem Upload-Feld für Nachweise
-              </p>
-            </div>
+          <CardContent className="space-y-4">
+            <VerificationUploadCard
+              type="experience"
+              title="Berufserfahrung verifizieren"
+              description="Zeige Kund:innen deine Berufserfahrung und werde häufiger gefunden, indem du diese von Designer Finder verifizieren lässt."
+              uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, seit wann du selbstständig bist (z.B. Gewerbeschein, Firmenbuchauszug, SVS-Bescheid)."
+              icon={<Briefcase className="h-4 w-4" />}
+              designerId={fullDesignerProfile.id}
+              currentStatus={getRequestByType('experience')?.status}
+              adminNotes={getRequestByType('experience')?.adminNotes}
+              onSubmit={async (documentPath) => {
+                await createRequest({
+                  designerId: fullDesignerProfile.id,
+                  type: 'experience',
+                  documentUrl: documentPath,
+                });
+                toast({
+                  title: 'Anfrage eingereicht',
+                  description: 'Dein Dokument wird geprüft. Du wirst benachrichtigt, sobald die Prüfung abgeschlossen ist.',
+                });
+              }}
+              onDelete={async () => {
+                const request = getRequestByType('experience');
+                if (request) {
+                  await deleteRequest(request.id);
+                  toast({
+                    title: 'Anfrage gelöscht',
+                    description: 'Deine Verifizierungsanfrage wurde gelöscht.',
+                  });
+                }
+              }}
+              isSubmitting={isCreating}
+              disabled={isLoading || isDeleting}
+            />
 
-            <div className="flex items-center space-x-3">
-              <Checkbox
-                id="is_student"
-                checked={watch('is_student')}
-                onCheckedChange={(checked) => setValue('is_student', checked as boolean, { shouldDirty: true })}
-                disabled={isLoading}
-              />
-              <div className="space-y-0.5">
-                <Label htmlFor="is_student" className="text-base cursor-pointer">
-                  Ich bin Student/in
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Kennzeichne dein Profil als Student (später mit Nachweis-Upload)
-                </p>
-              </div>
-            </div>
+            <VerificationUploadCard
+              type="student"
+              title="Student:in verifizieren"
+              description="Zeige Kund:innen, dass du Student:in bist, und werde häufiger gefunden."
+              uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, dass du ein aktuell laufendes Studium in deiner Branche hast."
+              icon={<GraduationCap className="h-4 w-4" />}
+              designerId={fullDesignerProfile.id}
+              currentStatus={getRequestByType('student')?.status}
+              adminNotes={getRequestByType('student')?.adminNotes}
+              onSubmit={async (documentPath) => {
+                await createRequest({
+                  designerId: fullDesignerProfile.id,
+                  type: 'student',
+                  documentUrl: documentPath,
+                });
+                toast({
+                  title: 'Anfrage eingereicht',
+                  description: 'Dein Dokument wird geprüft. Du wirst benachrichtigt, sobald die Prüfung abgeschlossen ist.',
+                });
+              }}
+              onDelete={async () => {
+                const request = getRequestByType('student');
+                if (request) {
+                  await deleteRequest(request.id);
+                  toast({
+                    title: 'Anfrage gelöscht',
+                    description: 'Deine Verifizierungsanfrage wurde gelöscht.',
+                  });
+                }
+              }}
+              isSubmitting={isCreating}
+              disabled={isLoading || isDeleting}
+            />
 
-            {/* Admin-gesteuerte Felder */}
-            <div className="rounded-lg bg-muted/50 p-4 space-y-2">
-              <p className="text-sm font-medium">Admin-gesteuerte Felder</p>
-              <p className="text-xs text-muted-foreground">
-                Diese Felder können nur vom DesignerFinder-Team geändert werden:
-              </p>
-              <div className="flex flex-wrap gap-2 mt-2">
-                <Badge variant={fullDesignerProfile.is_verified ? 'default' : 'outline'}>
-                  <BadgeCheck className="mr-1 h-3 w-3" />
-                  {fullDesignerProfile.is_verified ? 'Verifiziert' : 'Nicht verifiziert'}
-                </Badge>
-                <Badge variant={fullDesignerProfile.is_award_winner ? 'default' : 'outline'}>
-                  <Award className="mr-1 h-3 w-3" />
-                  {fullDesignerProfile.is_award_winner ? 'Preisträger' : 'Kein Preisträger'}
-                </Badge>
+            <VerificationUploadCard
+              type="award_winner"
+              title="Preisträger:in verifizieren"
+              description="Zeige Kund:innen, dass du Preisträger:in bist, und werde häufiger gefunden."
+              uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, dass du einen Preis in deiner Branche gewonnen hast."
+              icon={<Trophy className="h-4 w-4" />}
+              designerId={fullDesignerProfile.id}
+              currentStatus={getRequestByType('award_winner')?.status}
+              adminNotes={getRequestByType('award_winner')?.adminNotes}
+              onSubmit={async (documentPath) => {
+                await createRequest({
+                  designerId: fullDesignerProfile.id,
+                  type: 'award_winner',
+                  documentUrl: documentPath,
+                });
+                toast({
+                  title: 'Anfrage eingereicht',
+                  description: 'Dein Dokument wird geprüft. Du wirst benachrichtigt, sobald die Prüfung abgeschlossen ist.',
+                });
+              }}
+              onDelete={async () => {
+                const request = getRequestByType('award_winner');
+                if (request) {
+                  await deleteRequest(request.id);
+                  toast({
+                    title: 'Anfrage gelöscht',
+                    description: 'Deine Verifizierungsanfrage wurde gelöscht.',
+                  });
+                }
+              }}
+              isSubmitting={isCreating}
+              disabled={isLoading || isDeleting}
+            />
+
+            {/* Verifiziert-Status (Admin-gesteuert) */}
+            {fullDesignerProfile.is_verified && (
+              <div className="rounded-lg bg-primary/10 p-4">
+                <div className="flex items-center gap-2">
+                  <BadgeCheck className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="font-medium text-primary">Verifizierter Designer</p>
+                    <p className="text-sm text-muted-foreground">
+                      Dein Profil wurde vom Designer Finder Team verifiziert.
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
