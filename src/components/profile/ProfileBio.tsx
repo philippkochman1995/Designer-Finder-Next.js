@@ -1,4 +1,4 @@
-import { Award } from "lucide-react";
+import { Award, Globe } from "lucide-react";
 import type { DesignerProfile } from "@/hooks/useDesignerProfile";
 
 interface ProfileBioProps {
