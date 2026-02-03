@@ -1,16 +1,16 @@
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search as SearchIcon, Loader2 } from 'lucide-react';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { DesignerCard } from '@/components/designers/DesignerCard';
-import { useSearchDesigners } from '@/hooks/useSearchDesigners';
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Search as SearchIcon, Loader2 } from "lucide-react";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { DesignerCard } from "@/components/designers/DesignerCard";
+import { useSearchDesigners } from "@/hooks/useSearchDesigners";
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
+  const initialQuery = searchParams.get("q") || "";
   const [inputValue, setInputValue] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
 
@@ -42,28 +42,26 @@ export default function Search() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      
+
       <main className="flex-1">
         {/* Search Header */}
         <div className="border-b bg-muted/30">
           <div className="container py-8 md:py-12">
             <h1 className="mb-6 text-2xl font-bold md:text-3xl">Designer suchen</h1>
-            
+
             <form onSubmit={handleSubmit} className="flex gap-2">
               <div className="relative flex-1">
                 <SearchIcon className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Name, Beruf, Ort oder Stichwort..."
+                  placeholder="Suche nach Designer:innern"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   className="pl-10"
                   autoFocus
                 />
               </div>
-              <Button type="submit">
-                Suchen
-              </Button>
+              <Button type="submit">Suchen</Button>
             </form>
           </div>
         </div>
@@ -105,9 +103,9 @@ export default function Search() {
           {!isLoading && !error && designers && designers.length > 0 && (
             <>
               <p className="mb-6 text-sm text-muted-foreground">
-                {designers.length} {designers.length === 1 ? 'Designer' : 'Designer'} gefunden
+                {designers.length} {designers.length === 1 ? "Designer" : "Designer"} gefunden
               </p>
-              
+
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {designers.map((designer) => (
                   <DesignerCard key={designer.id} designer={designer} />
