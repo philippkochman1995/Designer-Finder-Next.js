@@ -40,31 +40,33 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background">
       <div className="container flex h-16 items-center justify-between">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-            <span className="text-lg font-bold text-primary-foreground">DF</span>
-          </div>
-          <span className="font-display text-xl font-bold tracking-tight">
-            DesignerFinder
-          </span>
-        </Link>
+        {/* Logo + Navigation */}
+        <div className="flex items-center gap-8">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
+              <span className="text-lg font-bold text-primary-foreground">DF</span>
+            </div>
+            <span className="font-display text-xl font-bold tracking-tight">
+              DesignerFinder
+            </span>
+          </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6">
-          <Link 
-            to="/designer" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Designer finden
-          </Link>
-          <Link 
-            to="/warum-designerfinder" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Warum DesignerFinder
-          </Link>
-        </nav>
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-6">
+            <Link 
+              to="/designer" 
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Designer finden
+            </Link>
+            <Link 
+              to="/warum-designerfinder" 
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Warum DesignerFinder
+            </Link>
+          </nav>
+        </div>
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-3">
