@@ -67,7 +67,7 @@ export type Database = {
           market: Database["public"]["Enums"]["market_type"]
           membership_tier: Database["public"]["Enums"]["membership_tier_type"]
           postal_code: string | null
-          profession: Database["public"]["Enums"]["profession_type"]
+          profession: Database["public"]["Enums"]["profession_type"] | null
           street: string | null
           tagline: string | null
           updated_at: string
@@ -89,7 +89,7 @@ export type Database = {
           market?: Database["public"]["Enums"]["market_type"]
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
-          profession: Database["public"]["Enums"]["profession_type"]
+          profession?: Database["public"]["Enums"]["profession_type"] | null
           street?: string | null
           tagline?: string | null
           updated_at?: string
@@ -111,7 +111,7 @@ export type Database = {
           market?: Database["public"]["Enums"]["market_type"]
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
-          profession?: Database["public"]["Enums"]["profession_type"]
+          profession?: Database["public"]["Enums"]["profession_type"] | null
           street?: string | null
           tagline?: string | null
           updated_at?: string
@@ -302,10 +302,7 @@ export type Database = {
         Args: { _designer_id: string; _user_id: string }
         Returns: boolean
       }
-      register_as_designer: {
-        Args: { _profession: Database["public"]["Enums"]["profession_type"] }
-        Returns: undefined
-      }
+      register_as_designer: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "designer" | "customer"
