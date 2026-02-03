@@ -23,6 +23,7 @@ export interface DesignerProfile {
   profession: ProfessionType;
   budget: BudgetLevelType;
   yearsExperience: string | null;
+  experienceVerified: boolean;
   tagline: string | null;
   bio: string | null;
   street: string | null;
@@ -46,6 +47,7 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
       profession,
       budget_level,
       years_experience,
+      experience_verified,
       tagline,
       bio,
       street,
@@ -85,6 +87,7 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
     profession: designer.profession,
     budget: designer.budget_level,
     yearsExperience: designer.years_experience,
+    experienceVerified: designer.experience_verified,
     tagline: designer.tagline,
     bio: designer.bio,
     street: designer.street,

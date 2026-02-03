@@ -60,6 +60,20 @@ async function createVerificationRequest(params: CreateVerificationParams): Prom
 
   if (error) throw error;
 
+  // Notify admin via edge function (fire and forget - don't block on errors)
+  try {
+    await supabase.functions.invoke('notify-verification-request', {
+      body: {
+        designerId: params.designerId,
+        type: params.type,
+        documentPath: params.documentUrl,
+      },
+    });
+  } catch (notifyError) {
+    console.error('Failed to notify admin:', notifyError);
+    // Don't throw - the verification request was still created successfully
+  }
+
   return {
     id: data.id,
     designerId: data.designer_id,
