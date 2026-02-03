@@ -111,10 +111,9 @@ export default function DesignerProfile() {
 
             {/* Right Column (1/3) */}
             <div className="space-y-6">
-              <ProfileSidebar designer={designer} />
-              <ContactForm 
-                designerId={designer.id} 
-                designerName={designer.name} 
+              <ContactForm
+                designerId={designer.id}
+                designerName={designer.name}
                 designerAvatarUrl={designer.avatarUrl}
               />
             </div>
