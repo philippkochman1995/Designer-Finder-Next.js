@@ -132,7 +132,7 @@ export default function Designers() {
           </div>
 
           {/* Filter Bar - Sticky on scroll */}
-          <div className="sticky top-16 z-40 -mx-4 mb-6 border-b bg-background px-4 py-4 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
+          <div className="sticky top-[64px] z-40 -mx-4 mb-6 border-b bg-background px-4 py-4 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-0">
             <FilterBar
               selectedBundeslaender={selectedBundeslaender}
               selectedBudgets={selectedBudgets}
