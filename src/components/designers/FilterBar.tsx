@@ -68,7 +68,7 @@ export function FilterBar({
       {/* Bundesland Dropdown */}
       <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full text-lg justify-between gap-2 md:w-auto">
+          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
             Bundesland
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -90,7 +90,7 @@ export function FilterBar({
       {/* Budget Dropdown */}
       <DropdownMenu open={budgetOpen} onOpenChange={setBudgetOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full justify-between gap-2 md:w-auto">
+          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
             Budget
             <ChevronDown className="h-4 w-4" />
           </Button>
@@ -112,7 +112,7 @@ export function FilterBar({
       {/* Branchen Dropdown */}
       <DropdownMenu open={industriesOpen} onOpenChange={setIndustriesOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full justify-between gap-2 md:w-auto">
+          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
             Branchen
             <ChevronDown className="h-4 w-4" />
           </Button>
