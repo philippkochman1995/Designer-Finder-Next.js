@@ -1,0 +1,146 @@
+import { Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { TIER_CONFIG, MembershipTier, TIER_ORDER } from '@/lib/membership';
+import { useSubscription } from '@/hooks/useSubscription';
+import { cn } from '@/lib/utils';
+
+interface FeatureLabel {
+  key: string;
+  label: string;
+  isNumber?: boolean;
+}
+
+const FEATURE_LABELS: FeatureLabel[] = [
+  { key: 'preferredRanking', label: 'Bevorzugtes Ranking' },
+  { key: 'professions', label: 'Professionen', isNumber: true },
+  { key: 'portfolioImages', label: 'Portfolio-Fotos', isNumber: true },
+  { key: 'showAwards', label: 'Awards anzeigen' },
+  { key: 'multipleLocations', label: 'Mehrere Standorte' },
+  { key: 'industryMatch', label: 'Branchen-Match' },
+  { key: 'internationalMarket', label: 'Internationaler Markt' },
+];
+
+interface PricingTableProps {
+  currentTier?: MembershipTier;
+}
+
+export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
+  const { createCheckout, openCustomerPortal, subscribed } = useSubscription();
+
+  const handleUpgrade = async (tier: MembershipTier) => {
+    const config = TIER_CONFIG[tier];
+    if (config.priceId) {
+      await createCheckout.mutateAsync(config.priceId);
+    }
+  };
+
+  const handleManage = async () => {
+    await openCustomerPortal.mutateAsync();
+  };
+
+  return (
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {TIER_ORDER.map((tierKey) => {
+        const config = TIER_CONFIG[tierKey];
+        const isCurrentTier = tierKey === currentTier;
+        const isUpgrade = TIER_ORDER.indexOf(tierKey) > TIER_ORDER.indexOf(currentTier);
+        const isDowngrade = TIER_ORDER.indexOf(tierKey) < TIER_ORDER.indexOf(currentTier);
+        const isFree = tierKey === 'free';
+
+        return (
+          <Card
+            key={tierKey}
+            className={cn(
+              'relative flex flex-col',
+              isCurrentTier && 'border-primary ring-2 ring-primary'
+            )}
+          >
+            {isCurrentTier && (
+              <Badge className="absolute -top-3 left-1/2 -translate-x-1/2">
+                Dein Plan
+              </Badge>
+            )}
+
+            <CardHeader>
+              <CardTitle className="text-xl">{config.displayName}</CardTitle>
+              <CardDescription>
+                {config.price === 0 ? (
+                  <span className="text-2xl font-bold">Kostenlos</span>
+                ) : (
+                  <>
+                    <span className="text-2xl font-bold">{config.price} €</span>
+                    <span className="text-muted-foreground">/Monat</span>
+                  </>
+                )}
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="flex-1">
+              <ul className="space-y-3">
+                {FEATURE_LABELS.map(({ key, label, isNumber }) => {
+                  const value = config.features[key as keyof typeof config.features];
+                  const hasFeature = isNumber ? (value as number) > 0 : value;
+
+                  return (
+                    <li key={key} className="flex items-center gap-2">
+                      {hasFeature ? (
+                        <Check className="h-4 w-4 shrink-0 text-primary" />
+                      ) : (
+                        <X className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      )}
+                      <span className={cn(!hasFeature && 'text-muted-foreground')}>
+                        {isNumber ? `${value} ${label}` : label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+
+            <CardFooter>
+              {isCurrentTier ? (
+                subscribed && !isFree ? (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleManage}
+                    disabled={openCustomerPortal.isPending}
+                  >
+                    Plan verwalten
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="w-full" disabled>
+                    Aktueller Plan
+                  </Button>
+                )
+              ) : isUpgrade ? (
+                <Button
+                  className="w-full"
+                  onClick={() => handleUpgrade(tierKey)}
+                  disabled={createCheckout.isPending}
+                >
+                  {createCheckout.isPending ? 'Wird geladen...' : 'Upgrade'}
+                </Button>
+              ) : isDowngrade && subscribed ? (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleManage}
+                  disabled={openCustomerPortal.isPending}
+                >
+                  Downgrade
+                </Button>
+              ) : (
+                <Button variant="ghost" className="w-full" disabled>
+                  —
+                </Button>
+              )}
+            </CardFooter>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
