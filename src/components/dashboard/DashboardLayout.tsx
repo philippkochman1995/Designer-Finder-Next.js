@@ -2,10 +2,9 @@ import { Outlet } from 'react-router-dom';
 import { DashboardSidebar } from './DashboardSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { ProfileCompleteness } from './ProfileCompleteness';
 
 export function DashboardLayout() {
-  const { profile, isDesigner } = useAuth();
+  const { profile } = useAuth();
 
   return (
     <SidebarProvider>
@@ -20,7 +19,6 @@ export function DashboardLayout() {
             </span>
           </header>
           <div className="p-4 sm:p-6 space-y-6">
-            {isDesigner && <ProfileCompleteness />}
             <Outlet />
           </div>
         </main>
