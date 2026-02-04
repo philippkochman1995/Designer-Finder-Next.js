@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AvatarUpload } from '@/components/dashboard/AvatarUpload';
 import { VerificationUploadCard } from '@/components/dashboard/VerificationUploadCard';
 import { AnalyticsWidget } from '@/components/dashboard/AnalyticsWidget';
+import { ProfileCompleteness } from '@/components/dashboard/ProfileCompleteness';
 import { useVerificationRequests } from '@/hooks/useVerificationRequests';
 import { PROFESSIONS, BUDGET_LEVELS, MARKETS, BUNDESLAENDER_AT, BUNDESLAENDER_DE } from '@/lib/constants';
 import type { Database } from '@/integrations/supabase/types';
@@ -194,7 +195,8 @@ export default function ProfileEditor() {
 
   return (
     <div className="space-y-6">
-      {/* Analytics Widget */}
+      {/* Profile Completeness & Analytics */}
+      <ProfileCompleteness />
       <AnalyticsWidget />
 
       <div>
