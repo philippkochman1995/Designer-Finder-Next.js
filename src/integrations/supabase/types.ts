@@ -209,6 +209,92 @@ export type Database = {
           },
         ]
       }
+      profile_analytics: {
+        Row: {
+          created_at: string
+          designer_id: string
+          event_type: Database["public"]["Enums"]["profile_event_type"]
+          id: string
+          metadata: Json | null
+          session_id: string
+          viewer_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          designer_id: string
+          event_type: Database["public"]["Enums"]["profile_event_type"]
+          id?: string
+          metadata?: Json | null
+          session_id: string
+          viewer_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          designer_id?: string
+          event_type?: Database["public"]["Enums"]["profile_event_type"]
+          id?: string
+          metadata?: Json | null
+          session_id?: string
+          viewer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_analytics_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_analytics_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_analytics_daily: {
+        Row: {
+          clicks: number
+          contacts: number
+          date: string
+          designer_id: string
+          favorites: number
+          page_ones: number
+          slideshows: number
+          views: number
+        }
+        Insert: {
+          clicks?: number
+          contacts?: number
+          date: string
+          designer_id: string
+          favorites?: number
+          page_ones?: number
+          slideshows?: number
+          views?: number
+        }
+        Update: {
+          clicks?: number
+          contacts?: number
+          date?: string
+          designer_id?: string
+          favorites?: number
+          page_ones?: number
+          slideshows?: number
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_analytics_daily_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -338,9 +424,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      aggregate_and_cleanup_analytics: { Args: never; Returns: Json }
       check_profile_completeness: {
         Args: { designer_profile_id: string }
         Returns: boolean
+      }
+      get_designer_stats: {
+        Args: { p_days?: number; p_designer_id: string }
+        Returns: {
+          clicks: number
+          contacts: number
+          favorites: number
+          page_ones: number
+          prev_clicks: number
+          prev_contacts: number
+          prev_favorites: number
+          prev_page_ones: number
+          prev_slideshows: number
+          prev_views: number
+          slideshows: number
+          views: number
+        }[]
       }
       has_role: {
         Args: {
@@ -390,6 +494,13 @@ export type Database = {
         | "fotografie"
         | "videografie"
         | "3d_artist"
+      profile_event_type:
+        | "view"
+        | "page_one"
+        | "slideshow"
+        | "click"
+        | "contact"
+        | "favorite"
       verification_status: "pending" | "approved" | "rejected"
       verification_type: "experience" | "student" | "award_winner"
     }
@@ -545,6 +656,14 @@ export const Constants = {
         "fotografie",
         "videografie",
         "3d_artist",
+      ],
+      profile_event_type: [
+        "view",
+        "page_one",
+        "slideshow",
+        "click",
+        "contact",
+        "favorite",
       ],
       verification_status: ["pending", "approved", "rejected"],
       verification_type: ["experience", "student", "award_winner"],

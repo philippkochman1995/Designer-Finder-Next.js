@@ -3,6 +3,7 @@ import { DashboardSidebar } from './DashboardSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProfileCompleteness } from './ProfileCompleteness';
+import { AnalyticsWidget } from './AnalyticsWidget';
 
 export function DashboardLayout() {
   const { profile, isDesigner } = useAuth();
@@ -20,7 +21,12 @@ export function DashboardLayout() {
             </span>
           </header>
           <div className="p-4 sm:p-6 space-y-6">
-            {isDesigner && <ProfileCompleteness />}
+            {isDesigner && (
+              <>
+                <ProfileCompleteness />
+                <AnalyticsWidget />
+              </>
+            )}
             <Outlet />
           </div>
         </main>
