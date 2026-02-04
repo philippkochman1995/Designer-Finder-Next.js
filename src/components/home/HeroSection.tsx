@@ -49,7 +49,7 @@ export function HeroSection() {
           {/* Hero Text */}
           <div className="mb-8">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Finde den richtigen <span className="text-primary">Designer</span>
+              Finde den richtigen <span className="text-primary">Designer</span> in Österreich
             </h1>
             <p className="mt-4 text-base text-muted-foreground md:text-lg">
               Wähle eine Profession und dein Budget – wir zeigen dir die besten Designer für dein Projekt.
