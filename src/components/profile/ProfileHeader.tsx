@@ -61,7 +61,14 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         )}
       </div>
 
-      {/* Meta Info */}
+      {/* Tagline - directly after name, no quotes, no italic */}
+      {designer.tagline && (
+        <p className="text-lg text-foreground">
+          {designer.tagline}
+        </p>
+      )}
+
+      {/* Meta Info - all in one line */}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-muted-foreground">
         <span>{professionLabel}</span>
         <span>·</span>
@@ -72,20 +79,10 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
             <span>{designer.yearsExperience} Jahre Erfahrung</span>
           </>
         )}
-      </div>
-      
-      {/* Location - behält MapPin */}
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <MapPin className="h-4 w-4" />
+        <span>·</span>
+        <MapPin className="h-4 w-4 inline" />
         <span>{locationString}</span>
       </div>
-
-      {/* Tagline */}
-      {designer.tagline && (
-        <p className="text-lg text-foreground italic">
-          „{designer.tagline}"
-        </p>
-      )}
     </div>
   );
 }
