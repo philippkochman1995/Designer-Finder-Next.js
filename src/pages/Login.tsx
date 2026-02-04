@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { SEO } from '@/components/SEO';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 
@@ -81,6 +82,10 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title="Anmelden"
+        description="Melde dich bei DesignerFinder an, um dein Designer-Dashboard zu öffnen."
+      />
       <Header />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">

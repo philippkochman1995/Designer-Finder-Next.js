@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { SEO } from '@/components/SEO';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 
@@ -138,6 +139,11 @@ export default function Register() {
   if (showConfirmation) {
     return (
       <div className="flex min-h-screen flex-col">
+        <SEO 
+          title="Registrierung abgeschlossen"
+          description="Bestätige deine E-Mail-Adresse, um dich bei DesignerFinder anzumelden."
+          noIndex
+        />
         <Header />
         <main className="flex flex-1 items-center justify-center px-4 py-12">
           <Card className="w-full max-w-md text-center">
@@ -168,6 +174,10 @@ export default function Register() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title="Registrieren"
+        description="Registriere dich als Designer bei DesignerFinder und werde von Kunden gefunden."
+      />
       <Header />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">

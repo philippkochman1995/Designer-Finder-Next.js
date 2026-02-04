@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, AlertCircle } from "lucide-react";
 import { Header } from "@/components/layout/Header";
@@ -5,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SEO } from "@/components/SEO";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { PortfolioGallery } from "@/components/profile/PortfolioGallery";
 import { ProfileBio } from "@/components/profile/ProfileBio";
@@ -12,10 +14,42 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ContactForm } from "@/components/profile/ContactForm";
 import { SimilarProfiles } from "@/components/profile/SimilarProfiles";
 import { useDesignerProfile } from "@/hooks/useDesignerProfile";
+import { PROFESSIONS } from "@/lib/constants";
 
 export default function DesignerProfile() {
   const { id } = useParams<{ id: string }>();
   const { data: designer, isLoading, isError } = useDesignerProfile(id);
+
+  // Generate profession label for SEO
+  const professionLabel = useMemo(() => {
+    if (!designer?.profession) return 'Designer';
+    const profession = PROFESSIONS.find((p) => p.id === designer.profession);
+    return profession?.label || 'Designer';
+  }, [designer?.profession]);
+
+  // Generate JSON-LD structured data
+  const jsonLd = useMemo(() => {
+    if (!designer) return undefined;
+    
+    return {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": designer.name,
+      "jobTitle": professionLabel,
+      "description": designer.tagline || designer.bio,
+      "image": designer.avatarUrl,
+      "url": `https://designerfinder.at/profil/${designer.id}`,
+      ...(designer.city || designer.bundesland ? {
+        "address": {
+          "@type": "PostalAddress",
+          ...(designer.city && { "addressLocality": designer.city }),
+          ...(designer.bundesland && { "addressRegion": designer.bundesland }),
+          "addressCountry": "AT"
+        }
+      } : {}),
+      ...(designer.website && { "sameAs": [designer.website] })
+    };
+  }, [designer, professionLabel]);
 
   const handleToggleFavorite = () => {
     // TODO: Implement favorites with authentication
@@ -96,6 +130,12 @@ export default function DesignerProfile() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title={`${designer.name} - ${professionLabel}`}
+        description={designer.tagline || `${designer.name} ist ${professionLabel} in ${designer.city || designer.bundesland || 'Österreich'}.`}
+        ogImage={designer.portfolioImages?.[0] || designer.avatarUrl}
+        jsonLd={jsonLd}
+      />
       <Header />
 
       <main className="flex-1">

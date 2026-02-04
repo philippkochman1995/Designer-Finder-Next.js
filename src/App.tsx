@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { FavoritesProvider } from "@/contexts/FavoritesContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -29,51 +30,53 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <FavoritesProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <ScrollToTop />
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/designer" element={<Designers />} />
-            <Route path="/profil/:id" element={<DesignerProfile />} />
-            <Route path="/merkliste" element={<Favorites />} />
-            <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/registrieren" element={<Register />} />
-            <Route path="/confirm-email" element={<ConfirmEmail />} />
-            <Route path="/passwort-vergessen" element={<ForgotPassword />} />
-            <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
-            <Route path="/suche" element={<Search />} />
-            
-            {/* Protected Dashboard Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute requireDesigner>
-                  <DashboardLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Dashboard />} />
-              <Route path="profil" element={<ProfileEditor />} />
-              <Route path="portfolio" element={<PortfolioManager />} />
-              <Route path="anfragen" element={<ContactRequests />} />
-              <Route path="einstellungen" element={<Settings />} />
-            </Route>
+  <HelmetProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AuthProvider>
+          <FavoritesProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <ScrollToTop />
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/designer" element={<Designers />} />
+              <Route path="/profil/:id" element={<DesignerProfile />} />
+              <Route path="/merkliste" element={<Favorites />} />
+              <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/registrieren" element={<Register />} />
+              <Route path="/confirm-email" element={<ConfirmEmail />} />
+              <Route path="/passwort-vergessen" element={<ForgotPassword />} />
+              <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
+              <Route path="/suche" element={<Search />} />
+              
+              {/* Protected Dashboard Routes */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute requireDesigner>
+                    <DashboardLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Dashboard />} />
+                <Route path="profil" element={<ProfileEditor />} />
+                <Route path="portfolio" element={<PortfolioManager />} />
+                <Route path="anfragen" element={<ContactRequests />} />
+                <Route path="einstellungen" element={<Settings />} />
+              </Route>
 
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-        </FavoritesProvider>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+          </FavoritesProvider>
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </HelmetProvider>
 );
 
 export default App;
