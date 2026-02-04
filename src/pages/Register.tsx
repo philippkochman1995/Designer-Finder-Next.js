@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,36 +17,19 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 
 const registerSchema = z.object({
-  displayName: z.string()
-    .trim()
-    .min(2, 'Der Name muss mindestens 2 Zeichen haben')
-    .max(100, 'Der Name ist zu lang'),
   email: z.string()
     .trim()
     .email('Bitte gib eine gültige E-Mail-Adresse ein')
     .max(255, 'E-Mail ist zu lang'),
   password: z.string()
-    .min(8, 'Das Passwort muss mindestens 8 Zeichen haben')
-    .regex(/[a-z]/, 'Mindestens ein Kleinbuchstabe erforderlich')
-    .regex(/[A-Z]/, 'Mindestens ein Großbuchstabe erforderlich')
-    .regex(/[0-9]/, 'Mindestens eine Zahl erforderlich')
-    .regex(/[^a-zA-Z0-9]/, 'Mindestens ein Sonderzeichen erforderlich'),
+    .min(8, 'Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen')
+    .regex(/[a-z]/, 'Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen')
+    .regex(/[A-Z]/, 'Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen')
+    .regex(/[0-9]/, 'Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen')
+    .regex(/[^a-zA-Z0-9]/, 'Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen'),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
-
-interface PasswordRequirement {
-  label: string;
-  test: (password: string) => boolean;
-}
-
-const passwordRequirements: PasswordRequirement[] = [
-  { label: 'Min. 8 Zeichen', test: (pw) => pw.length >= 8 },
-  { label: 'Min. 1 Großbuchstabe', test: (pw) => /[A-Z]/.test(pw) },
-  { label: 'Min. 1 Kleinbuchstabe', test: (pw) => /[a-z]/.test(pw) },
-  { label: 'Min. 1 Zahl', test: (pw) => /[0-9]/.test(pw) },
-  { label: 'Min. 1 Sonderzeichen', test: (pw) => /[^a-zA-Z0-9]/.test(pw) },
-];
 
 export default function Register() {
   const [isLoading, setIsLoading] = useState(false);
@@ -58,20 +41,10 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   });
-
-  const password = watch('password') || '';
-
-  const requirementStatus = useMemo(() => {
-    return passwordRequirements.map((req) => ({
-      ...req,
-      met: req.test(password),
-    }));
-  }, [password]);
 
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
@@ -83,9 +56,6 @@ export default function Register() {
         password: data.password,
         options: {
           emailRedirectTo: `${window.location.origin}/confirm-email`,
-          data: {
-            full_name: data.displayName,
-          },
         },
       });
 
@@ -110,24 +80,17 @@ export default function Register() {
         console.error('Error registering as designer:', registerError);
       }
 
-      // 3. Update profile with display name
-      await supabase
-        .from('profiles')
-        .update({ full_name: data.displayName })
-        .eq('id', authData.user.id);
-
-      // 4. Send confirmation email via Edge Function
+      // 3. Send confirmation email via Edge Function
       const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.displayName,
+          name: data.email.split('@')[0], // Use email prefix as fallback name
           confirmationUrl: `${window.location.origin}/confirm-email`,
         },
       });
 
       if (emailError) {
         console.error('Error sending confirmation email:', emailError);
-        // Continue anyway - user can request new email later
       }
 
       // Show confirmation screen
@@ -220,22 +183,6 @@ export default function Register() {
           <form onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="displayName">Name</Label>
-                <Input
-                  id="displayName"
-                  placeholder="Max Mustermann"
-                  {...register('displayName')}
-                  disabled={isLoading}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Dies ist dein angezeigter Name
-                </p>
-                {errors.displayName && (
-                  <p className="text-sm text-destructive">{errors.displayName.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
                 <Label htmlFor="email">E-Mail</Label>
                 <Input
                   id="email"
@@ -258,27 +205,9 @@ export default function Register() {
                   {...register('password')}
                   disabled={isLoading}
                 />
-                
-                {/* Password requirements checklist */}
-                <div className="mt-3 space-y-1.5">
-                  {requirementStatus.map((req, index) => (
-                    <div 
-                      key={index}
-                      className={`flex items-center gap-2 text-sm transition-colors ${
-                        req.met ? 'text-green-600' : 'text-muted-foreground'
-                      }`}
-                    >
-                      <div className={`flex h-4 w-4 items-center justify-center rounded border transition-colors ${
-                        req.met 
-                          ? 'border-green-600 bg-green-600' 
-                          : 'border-muted-foreground/40'
-                      }`}>
-                        {req.met && <Check className="h-3 w-3 text-white" />}
-                      </div>
-                      <span>{req.label}</span>
-                    </div>
-                  ))}
-                </div>
+                {errors.password && (
+                  <p className="text-sm text-destructive">{errors.password.message}</p>
+                )}
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
