@@ -8,6 +8,7 @@ import { DesignerCard } from "@/components/designers/DesignerCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { SEO } from "@/components/SEO";
 import { useDesigners } from "@/hooks/useDesigners";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import { PROFESSIONS, getIndustryId, type IndustryType } from "@/lib/constants";
@@ -115,8 +116,21 @@ export default function Designers() {
     }
   };
 
+  // Generate SEO description based on profession
+  const seoDescription = useMemo(() => {
+    if (selectedProfessions.length === 1) {
+      const profession = PROFESSIONS.find((p) => p.id === selectedProfessions[0]);
+      return `Finde verifizierte ${profession?.label || 'Design'}-Expert:innen für dein Projekt in Österreich.`;
+    }
+    return "Finde verifizierte Designer:innen für Grafikdesign, Webdesign, Fotografie und mehr in Österreich.";
+  }, [selectedProfessions]);
+
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title={`${pageTitle} finden`}
+        description={seoDescription}
+      />
       <Header />
       <CategoryNav />
 

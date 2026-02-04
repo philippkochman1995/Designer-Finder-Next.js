@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DesignerCard } from "@/components/designers/DesignerCard";
+import { SEO } from "@/components/SEO";
 import { useSearchDesigners } from "@/hooks/useSearchDesigners";
 
 export default function Search() {
@@ -41,6 +42,10 @@ export default function Search() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title="Designer suchen"
+        description="Suche nach Designer:innen in Österreich. Finde Grafikdesigner, Webdesigner, Fotografen und mehr."
+      />
       <Header />
 
       <main className="flex-1">

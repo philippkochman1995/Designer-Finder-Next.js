@@ -4,6 +4,7 @@ import { CategoryNav } from '@/components/layout/CategoryNav';
 import { Footer } from '@/components/layout/Footer';
 import { DesignerCard } from '@/components/designers/DesignerCard';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SEO } from '@/components/SEO';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useFavoriteDesigners } from '@/hooks/useFavoriteDesigners';
 import { ShareListDialog } from '@/components/favorites/ShareListDialog';
@@ -14,6 +15,10 @@ const Favorites = () => {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SEO 
+        title="Merkliste"
+        description="Deine gemerkten Designer:innen auf DesignerFinder."
+      />
       <Header />
       <CategoryNav />
       <main className="container flex-1 py-8">
