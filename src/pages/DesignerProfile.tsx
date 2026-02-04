@@ -133,7 +133,7 @@ export default function DesignerProfile() {
       <SEO 
         title={`${designer.name} - ${professionLabel}`}
         description={designer.tagline || `${designer.name} ist ${professionLabel} in ${designer.city || designer.bundesland || 'Österreich'}.`}
-        ogImage={designer.portfolioImages?.[0] || designer.avatarUrl}
+        ogImage={designer.portfolioImages?.[0]?.url || designer.avatarUrl || undefined}
         jsonLd={jsonLd}
       />
       <Header />
