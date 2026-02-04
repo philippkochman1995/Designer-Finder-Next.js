@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Plus, Trash2, ExternalLink } from 'lucide-react';
+import { Loader2, Plus, Trash2, ExternalLink, Crown } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -12,10 +13,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { INDUSTRIES } from '@/lib/constants';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { ImageUploadZone } from '@/components/dashboard/ImageUploadZone';
+import { getPortfolioLimit, TIER_CONFIG, type MembershipTier } from '@/lib/membership';
 import type { Database } from '@/integrations/supabase/types';
 
 type PortfolioImage = Database['public']['Tables']['portfolio_images']['Row'];
@@ -212,19 +215,26 @@ export default function PortfolioManager() {
 
   const canSubmit = pendingFile && uploadState !== 'error' && watch('industry');
 
+  // Get membership tier and limit
+  const membershipTier = (designerProfile?.membership_tier || 'free') as MembershipTier;
+  const portfolioLimit = getPortfolioLimit(membershipTier);
+  const isAtLimit = images.length >= portfolioLimit;
+  const nextTier = membershipTier === 'free' ? 'plus' : membershipTier === 'plus' ? 'studio' : membershipTier === 'studio' ? 'agency' : null;
+  const nextTierLimit = nextTier ? TIER_CONFIG[nextTier].features.portfolioImages : null;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Portfolio</h1>
           <p className="text-muted-foreground">
-            Verwalte deine Portfolio-Bilder ({images.length}/10)
+            Verwalte deine Portfolio-Bilder ({images.length}/{portfolioLimit})
           </p>
         </div>
 
         <Dialog open={isAddDialogOpen} onOpenChange={handleDialogClose}>
           <DialogTrigger asChild>
-            <Button disabled={images.length >= 10}>
+            <Button disabled={isAtLimit}>
               <Plus className="mr-2 h-4 w-4" />
               Bild hinzufügen
             </Button>
@@ -299,6 +309,22 @@ export default function PortfolioManager() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Upgrade hint when at limit */}
+      {isAtLimit && nextTier && (
+        <Alert className="border-primary/20 bg-primary/5">
+          <Crown className="h-4 w-4 text-primary" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>
+              Du hast dein Limit von {portfolioLimit} Bildern erreicht. 
+              Mit {TIER_CONFIG[nextTier].displayName} kannst du bis zu {nextTierLimit} Bilder hochladen.
+            </span>
+            <Button asChild size="sm" className="ml-4">
+              <Link to="/dashboard/mitgliedschaft">Upgrade</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {images.length === 0 ? (
         <Card>
