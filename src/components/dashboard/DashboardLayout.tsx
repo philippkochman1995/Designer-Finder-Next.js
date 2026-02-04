@@ -2,9 +2,13 @@ import { Outlet } from 'react-router-dom';
 import { DashboardSidebar } from './DashboardSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
+import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
+import { Badge } from '@/components/ui/badge';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function DashboardLayout() {
   const { profile } = useAuth();
+  const { isComplete, isLoading } = useProfileCompleteness();
 
   return (
     <SidebarProvider>
@@ -14,9 +18,24 @@ export function DashboardLayout() {
           <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:px-6">
             <SidebarTrigger />
             <div className="flex-1" />
-            <span className="text-sm text-muted-foreground">
-              {profile?.full_name || profile?.email}
-            </span>
+            <div className="flex items-center gap-3">
+              {!isLoading && (
+                isComplete ? (
+                  <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
+                    <Eye className="h-3 w-3" />
+                    Sichtbar
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-1 border-amber-500 text-amber-600">
+                    <EyeOff className="h-3 w-3" />
+                    Nicht sichtbar
+                  </Badge>
+                )
+              )}
+              <span className="text-sm text-muted-foreground">
+                {profile?.full_name || profile?.email}
+              </span>
+            </div>
           </header>
           <div className="p-4 sm:p-6 space-y-6">
             <Outlet />

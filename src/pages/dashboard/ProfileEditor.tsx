@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Briefcase, Trophy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -41,6 +42,7 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 
 export default function ProfileEditor() {
   const { user, profile, designerProfile, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
   const [fullDesignerProfile, setFullDesignerProfile] = useState<DesignerProfile | null>(null);
@@ -197,8 +199,9 @@ export default function ProfileEditor() {
 
       if (designerError) throw designerError;
 
-      // Refresh auth context
+      // Refresh auth context and profile completeness
       await refreshProfile();
+      queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
 
       toast({
         title: 'Profil gespeichert',
