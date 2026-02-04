@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useFavorites } from '@/contexts/FavoritesContext';
+import { useTrackEvent } from '@/hooks/useTrackEvent';
 
 interface FavoriteButtonProps {
   designerId: string;
@@ -12,6 +13,7 @@ interface FavoriteButtonProps {
 
 export function FavoriteButton({ designerId, className, size = 'md' }: FavoriteButtonProps) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { trackEvent } = useTrackEvent();
   const [showTooltip, setShowTooltip] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   
@@ -37,8 +39,9 @@ export function FavoriteButton({ designerId, className, size = 'md' }: FavoriteB
     const wasActive = isActive;
     await toggleFavorite(designerId);
     
-    // Show tooltip only when adding to favorites
+    // Track and show tooltip only when adding to favorites
     if (!wasActive) {
+      trackEvent('favorite', designerId);
       setJustAdded(true);
       setShowTooltip(true);
     }

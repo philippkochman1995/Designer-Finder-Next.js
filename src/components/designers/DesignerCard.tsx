@@ -1,39 +1,103 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PROFESSIONS } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
 import { FavoriteButton } from '@/components/favorites/FavoriteButton';
+import { useTrackEvent } from '@/hooks/useTrackEvent';
 import type { DesignerWithPortfolio } from '@/hooks/useDesigners';
 
 interface DesignerCardProps {
   designer: DesignerWithPortfolio;
+  index?: number; // Position in results for page_one tracking
 }
 
-export function DesignerCard({ designer }: DesignerCardProps) {
+export function DesignerCard({ designer, index }: DesignerCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const { trackEvent } = useTrackEvent();
+  const cardRef = useRef<HTMLElement>(null);
+  const hasTrackedView = useRef(false);
+  const hasTrackedPageOne = useRef(false);
 
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
 
   const hasImages = designer.portfolioImages.length > 0;
   const totalImages = designer.portfolioImages.length;
 
+  // Viewport tracking with IntersectionObserver
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    let viewTimeout: number | null = null;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            // Track view after 1 second of 50% visibility
+            viewTimeout = window.setTimeout(() => {
+              if (!hasTrackedView.current) {
+                trackEvent('view', designer.id);
+                hasTrackedView.current = true;
+              }
+            }, 1000);
+          } else {
+            if (viewTimeout) {
+              clearTimeout(viewTimeout);
+              viewTimeout = null;
+            }
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    observer.observe(card);
+
+    return () => {
+      observer.disconnect();
+      if (viewTimeout) clearTimeout(viewTimeout);
+    };
+  }, [designer.id, trackEvent]);
+
+  // Track page_one for top 16 results
+  useEffect(() => {
+    if (index !== undefined && index < 16 && !hasTrackedPageOne.current) {
+      trackEvent('page_one', designer.id, { position: index + 1 });
+      hasTrackedPageOne.current = true;
+    }
+  }, [index, designer.id, trackEvent]);
+
   const handlePrevImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
+    trackEvent('slideshow', designer.id, { direction: 'prev' });
   };
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
+    trackEvent('slideshow', designer.id, { direction: 'next' });
+  };
+
+  const handleDotClick = (e: React.MouseEvent, idx: number) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setCurrentImageIndex(idx);
+    trackEvent('slideshow', designer.id, { direction: 'dot', target: idx });
+  };
+
+  const handleCardClick = () => {
+    trackEvent('click', designer.id);
   };
 
   return (
-    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block">
-      <article className="group mb-4">
+    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block" onClick={handleCardClick}>
+      <article ref={cardRef} className="group mb-4">
         {/* Image Slideshow */}
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
           {hasImages ? (
@@ -70,11 +134,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
                   {designer.portfolioImages.map((_, idx) => (
                     <button
                       key={idx}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        setCurrentImageIndex(idx);
-                      }}
+                      onClick={(e) => handleDotClick(e, idx)}
                       className={cn(
                         "h-2 w-2 rounded-full transition-colors",
                         idx === currentImageIndex ? "bg-background" : "bg-background/50"

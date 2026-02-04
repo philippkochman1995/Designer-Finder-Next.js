@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
+import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { supabase } from '@/integrations/supabase/client';
 
 const contactSchema = z.object({
@@ -41,6 +42,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { toast } = useToast();
+  const { trackEvent } = useTrackEvent();
   const firstName = designerName.split(' ')[0];
   const initials = designerName
     .split(' ')
@@ -70,6 +72,9 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
       });
 
       if (error) throw error;
+
+      // Track successful contact
+      trackEvent('contact', designerId);
 
       setIsSubmitted(true);
       reset();
