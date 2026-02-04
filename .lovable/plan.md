@@ -1,67 +1,110 @@
 
-# Plan: Suche auf Namen beschränken + pg_trgm Fuzzy-Suche
+# SEO-Optimierung mit react-helmet-async
 
-## Übersicht
+## Ziel
+Dynamische Meta-Tags pro Seite implementieren, um die SEO-Performance zu verbessern und korrekte Vorschauen in Suchmaschinen und Social Media sicherzustellen.
 
-Die Suche wird vereinfacht und gleichzeitig mit Tippfehler-Toleranz verbessert:
-1. **Nur Namenssuche**: Sucht ausschließlich in `profiles.full_name`
-2. **pg_trgm Extension**: Ermöglicht echte Fuzzy-Suche (z.B. "Mayer" findet auch "Maier")
+## Umsetzungsschritte
 
-## Technische Umsetzung
+### Schritt 1: index.html korrigieren (Fallback-Werte)
 
-### 1. Datenbank-Migration
+Die `index.html` wird mit korrekten deutschen Inhalten aktualisiert:
 
-```sql
--- pg_trgm Extension aktivieren
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
+| Attribut | Aktuell | Neu |
+|----------|---------|-----|
+| `lang` | `en` | `de` |
+| `title` | `Lovable App` | `DesignerFinder - Designer finden in Österreich` |
+| `description` | `Lovable Generated Project` | `Finde verifizierte Designer:innen für Grafikdesign, Webdesign, Fotografie und mehr. Die Plattform für Kreativprojekte in Österreich.` |
+| `og:title` | `Lovable App` | `DesignerFinder - Designer finden in Österreich` |
+| `og:description` | `Lovable Generated Project` | `Finde verifizierte Designer:innen für dein Projekt` |
+| `og:image` | Lovable-Standard | Eigenes Bild (vorerst Placeholder) |
+| `twitter:site` | `@Lovable` | Entfernen oder eigenen Handle |
 
--- Index für schnelle Trigram-Suche auf Namen
-CREATE INDEX idx_profiles_full_name_trgm 
-ON profiles USING gin (full_name gin_trgm_ops);
+### Schritt 2: react-helmet-async installieren und einrichten
 
--- Funktion für Fuzzy-Namenssuche
-CREATE OR REPLACE FUNCTION search_designers_by_name(search_term text)
-RETURNS TABLE (
-  designer_id uuid,
-  similarity_score real
-) AS $$
-BEGIN
-  RETURN QUERY
-  SELECT 
-    dp.id as designer_id,
-    similarity(p.full_name, search_term) as similarity_score
-  FROM designer_profiles dp
-  JOIN profiles p ON dp.user_id = p.id
-  WHERE dp.is_visible = true
-    AND (
-      p.full_name ILIKE '%' || search_term || '%'
-      OR similarity(p.full_name, search_term) > 0.2
-    )
-  ORDER BY similarity_score DESC;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+1. **Dependency hinzufügen**: `react-helmet-async`
+2. **HelmetProvider** in `App.tsx` als Wrapper einbinden
+3. **SEO-Komponente** erstellen (`src/components/SEO.tsx`) als wiederverwendbare Komponente
+
+### Schritt 3: SEO-Komponente erstellen
+
+Eine zentrale `<SEO>` Komponente mit Props:
+- `title` - Seitentitel
+- `description` - Meta-Beschreibung
+- `canonicalUrl` - Canonical URL (optional)
+- `ogImage` - Open Graph Bild (optional)
+- `noIndex` - Für Seiten die nicht indexiert werden sollen (optional)
+
+### Schritt 4: Seiten mit Meta-Tags ausstatten
+
+| Seite | Title | Description |
+|-------|-------|-------------|
+| **Index** | `DesignerFinder - Designer finden in Österreich` | `Finde verifizierte Designer:innen für Grafikdesign, Webdesign, Fotografie und mehr.` |
+| **Designers** | `{Profession} finden - DesignerFinder` (dynamisch) | `Finde verifizierte {Profession}-Expert:innen für dein Projekt.` |
+| **DesignerProfile** | `{Name} - {Profession} - DesignerFinder` | `{Tagline oder Kurzbeschreibung}` |
+| **Search** | `Designer suchen - DesignerFinder` | `Suche nach Designer:innen in Österreich.` |
+| **Favorites** | `Merkliste - DesignerFinder` | `Deine gemerkten Designer:innen.` |
+| **Login** | `Anmelden - DesignerFinder` | `Melde dich bei DesignerFinder an.` |
+| **Register** | `Registrieren - DesignerFinder` | `Registriere dich als Designer bei DesignerFinder.` |
+| **Dashboard** | `Dashboard - DesignerFinder` + `noIndex` | Nicht indexieren |
+
+### Schritt 5: JSON-LD Structured Data für Designer-Profile
+
+Für bessere Suchmaschinen-Darstellung wird JSON-LD hinzugefügt:
+
+```text
+┌─────────────────────────────────────────────┐
+│  DesignerProfile Page                       │
+│  ┌───────────────────────────────────────┐  │
+│  │  <SEO title="..." description="..." /> │  │
+│  │                                       │  │
+│  │  <script type="application/ld+json">  │  │
+│  │  {                                    │  │
+│  │    "@context": "schema.org",          │  │
+│  │    "@type": "Person",                 │  │
+│  │    "name": "Felix Schneider",         │  │
+│  │    "jobTitle": "Webdesigner",         │  │
+│  │    "address": { ... }                 │  │
+│  │  }                                    │  │
+│  │  </script>                            │  │
+│  └───────────────────────────────────────┘  │
+└─────────────────────────────────────────────┘
 ```
 
-### 2. Frontend-Hook vereinfachen
+## Dateien die geändert werden
 
-Die Suche nutzt nur noch die Datenbankfunktion für Namenssuche:
+| Datei | Änderung |
+|-------|----------|
+| `package.json` | `react-helmet-async` hinzufügen |
+| `index.html` | Deutsche Meta-Tags, `lang="de"` |
+| `src/App.tsx` | `HelmetProvider` Wrapper hinzufügen |
+| `src/components/SEO.tsx` | Neue Komponente erstellen |
+| `src/pages/Index.tsx` | SEO-Komponente einbinden |
+| `src/pages/Designers.tsx` | Dynamische SEO-Tags |
+| `src/pages/DesignerProfile.tsx` | Dynamische SEO + JSON-LD |
+| `src/pages/Search.tsx` | SEO-Komponente einbinden |
+| `src/pages/Favorites.tsx` | SEO-Komponente einbinden |
+| `src/pages/Login.tsx` | SEO-Komponente einbinden |
+| `src/pages/Register.tsx` | SEO-Komponente einbinden |
+| `src/pages/Dashboard.tsx` | SEO mit noIndex |
+| `src/pages/NotFound.tsx` | SEO mit noIndex |
+
+## Technische Details
+
+### SEO.tsx Komponenten-Struktur:
 
 ```typescript
-// Vereinfachte Suche: nur über Namen
-const { data, error } = await supabase
-  .rpc('search_designers_by_name', { search_term: query });
+interface SEOProps {
+  title: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  noIndex?: boolean;
+  jsonLd?: object;
+}
 ```
 
-## Änderungen
-
-| Datei/Bereich | Änderung |
-|---------------|----------|
-| Datenbank | pg_trgm Extension + Index + RPC-Funktion |
-| `src/hooks/useSearchDesigners.ts` | Vereinfachen auf RPC-Aufruf für Namenssuche |
-
-## Vorteile von pg_trgm
-
-- **Tippfehler-tolerant**: "Müler" findet "Müller"
-- **Ähnlichkeitsranking**: Bessere Treffer werden höher sortiert
-- **Performant**: GIN-Index für schnelle Suche
-- **Einfacher Code**: Eine Datenbankfunktion statt komplexer Frontend-Logik
+### Wichtige Hinweise
+- **CSR-Limitierung**: Bei Client-Side Rendering sehen Social-Media-Crawler (Facebook, Twitter) nur die `index.html` Fallback-Werte. Googlebot kann JavaScript rendern, aber mit Verzögerung.
+- **Für optimale Social-Media-Previews** wäre langfristig Server-Side Rendering (SSR) oder ein Pre-Rendering-Service notwendig.
+- **Canonical URLs**: Werden automatisch aus der aktuellen URL generiert, um Duplicate Content zu vermeiden.
