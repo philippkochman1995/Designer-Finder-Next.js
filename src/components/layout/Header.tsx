@@ -78,9 +78,16 @@ export function Header() {
           </Link>
 
           {/* Market Indicator */}
-          <div className="hidden sm:flex items-center gap-1 px-2">
-            <span className="text-sm">🇦🇹</span>
-            <span className="text-sm font-medium text-muted-foreground">AT</span>
+          <div className="hidden sm:flex items-center gap-2 px-2">
+            <div className="flex items-center gap-1">
+              <span className="text-sm">🇦🇹</span>
+              <span className="text-sm font-medium">AT</span>
+            </div>
+            <span className="text-muted-foreground/30">|</span>
+            <div className="flex items-center gap-1 opacity-40 cursor-not-allowed" title="Bald verfügbar">
+              <span className="text-sm grayscale">🇩🇪</span>
+              <span className="text-sm font-medium text-muted-foreground">DE</span>
+            </div>
           </div>
 
           {/* Favorites */}
