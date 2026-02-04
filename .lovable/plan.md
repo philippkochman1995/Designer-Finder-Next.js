@@ -1,66 +1,135 @@
 
-# Profil-Sichtbarkeit im Dashboard verbessern
+# Mitgliedschafts- und Bezahlsystem mit Stripe
 
 ## Zusammenfassung
-Zwei Verbesserungen werden implementiert:
-1. Klare Anzeige des Sichtbarkeitsstatus im Dashboard-Header (neben dem Namen)
-2. Sofortige Aktualisierung der ProfileCompleteness-Komponente nach dem Speichern
+Implementierung eines vollstaendigen Mitgliedschaftssystems mit vier Stufen (Free, Plus, Studio, Agency) gemaess dem Masterplan. Designer koennen im Dashboard ihre Mitgliedschaft verwalten und upgraden, wobei die Zahlung ueber Stripe abgewickelt wird.
+
+## Pricing-Stufen (aus Masterplan)
+
+| Feature               | Free | Plus (24 EUR/Monat) | Studio (44 EUR/Monat) | Agency (110 EUR/Monat) |
+| --------------------- | ---- | ------------------- | --------------------- | ---------------------- |
+| Bevorzugtes Ranking   | -    | Ja                  | Ja                    | Ja                     |
+| Professionen          | 1    | 1                   | 3                     | 5                      |
+| Slideshow Fotos       | 5    | 7                   | 10                    | 15                     |
+| Awards anzeigen       | -    | Ja                  | Ja                    | Ja                     |
+| Mehrere Locations     | -    | -                   | Ja                    | Ja                     |
+| Branchen-Match        | -    | -                   | Ja                    | Ja                     |
+| Internationaler Markt | -    | -                   | Ja                    | Ja                     |
+
+---
 
 ## Umsetzung
 
-### Task 1: Sichtbarkeitsstatus im Header anzeigen
+### 1. Stripe einrichten
+- Stripe-Integration aktivieren (es existiert bereits eine Lovable Stripe-Integration)
+- Produkte und Preise fuer Plus, Studio und Agency in Stripe anlegen
+- Webhook fuer Subscription-Events einrichten
 
-Im **DashboardLayout.tsx** wird neben dem Benutzernamen ein Badge angezeigt:
-- Gruen mit Eye-Icon und "Sichtbar" wenn das Profil vollstaendig ist
-- Orange/Gelb mit EyeOff-Icon und "Nicht sichtbar" wenn Felder fehlen
+### 2. Datenbank erweitern
+Die Spalte `membership_tier` existiert bereits in `designer_profiles` mit dem Enum `['free', 'plus', 'studio', 'agency']`. Zusaetzlich benoetigt:
+- Neue Tabelle `subscriptions` fuer Stripe-Subscription-Daten
+- Spalten: `designer_id`, `stripe_customer_id`, `stripe_subscription_id`, `status`, `current_period_end`
 
-Der Status wird aus dem bestehenden `useProfileCompleteness` Hook gelesen.
+### 3. Backend (Edge Functions)
+- **create-checkout-session**: Erstellt eine Stripe Checkout Session fuer Upgrades
+- **stripe-webhook**: Verarbeitet Subscription-Events (created, updated, cancelled)
+- **customer-portal**: Leitet zum Stripe Customer Portal fuer Subscription-Verwaltung
 
-### Task 2: Sofortige Aktualisierung nach Speichern
+### 4. Frontend-Komponenten
 
-Im **ProfileEditor.tsx** wird nach erfolgreichem Speichern der React Query Cache invalidiert:
-- `queryClient.invalidateQueries({ queryKey: ['profile-completeness'] })`
+#### Neue Komponente: MembershipCard
+Prominente Anzeige im Dashboard mit:
+- Aktueller Plan (Badge)
+- Naechstes Rechnungsdatum (falls bezahlt)
+- Upgrade-Button fuer Free-User
+- "Plan verwalten"-Button fuer bezahlte User
 
-Dies zwingt den `useProfileCompleteness` Hook zum sofortigen Neu-Laden der Daten, wodurch die `ProfileCompleteness`-Komponente und der Header-Status sofort aktualisiert werden.
+#### Dashboard-Sidebar erweitern
+- Neuer Menuepunkt "Mitgliedschaft" mit Crown-Icon
+- Visueller Hinweis wenn Free-Plan aktiv ist
+
+#### Neue Seite: MembershipManager (/dashboard/mitgliedschaft)
+- Vergleichstabelle aller Plaene
+- Feature-Uebersicht pro Plan
+- Upgrade-Buttons mit Stripe Checkout
+- Kuendigungsoption ueber Stripe Portal
+
+#### Settings.tsx aktualisieren
+- Mitgliedschafts-Card mit echten Daten ersetzen
+- Link zur Mitgliedschaftsseite
+
+### 5. Feature-Gating implementieren
+Basierend auf `membership_tier` folgende Limits durchsetzen:
+- Portfolio-Bilder: Free=5, Plus=7, Studio=10, Agency=15
+- Awards-Anzeige: Nur ab Plus
+- Ranking: Bezahlte Profile vor Free-Profilen anzeigen
 
 ---
 
 ## Technische Details
 
-### DashboardLayout.tsx Aenderungen
-```typescript
-import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
-import { Badge } from '@/components/ui/badge';
-import { Eye, EyeOff } from 'lucide-react';
+### Datenbank-Migration
+```sql
+-- Subscriptions-Tabelle fuer Stripe-Daten
+CREATE TABLE subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  designer_id uuid REFERENCES designer_profiles(id) ON DELETE CASCADE,
+  stripe_customer_id text UNIQUE,
+  stripe_subscription_id text UNIQUE,
+  status text DEFAULT 'inactive',
+  current_period_end timestamptz,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
 
-// Im Header, neben dem Namen:
-{isComplete ? (
-  <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
-    <Eye className="h-3 w-3" />
-    Sichtbar
-  </Badge>
-) : (
-  <Badge variant="outline" className="gap-1 border-amber-500 text-amber-600">
-    <EyeOff className="h-3 w-3" />
-    Nicht sichtbar
-  </Badge>
-)}
+-- RLS Policies
+ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
+-- Designer kann nur eigene Subscription sehen
 ```
 
-### ProfileEditor.tsx Aenderungen
+### Edge Function: create-checkout-session
 ```typescript
-import { useQueryClient } from '@tanstack/react-query';
-
-const queryClient = useQueryClient();
-
-// Nach erfolgreichem Speichern:
-await refreshProfile();
-queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
+// Empfaengt: { priceId: string, designerId: string }
+// Erstellt Stripe Checkout Session
+// Gibt session.url zurueck fuer Redirect
 ```
 
-### Ablauf nach Speichern
-1. User loescht Tagline und klickt "Speichern"
-2. Daten werden in der Datenbank aktualisiert
-3. `refreshProfile()` aktualisiert den AuthContext
-4. `invalidateQueries` erzwingt Neu-Laden der Completeness-Daten
-5. Header-Badge und ProfileCompleteness-Komponente zeigen sofort den neuen Status
+### Edge Function: stripe-webhook
+```typescript
+// Verarbeitet Events:
+// - customer.subscription.created -> membership_tier setzen
+// - customer.subscription.updated -> Status aktualisieren
+// - customer.subscription.deleted -> zurueck auf 'free'
+```
+
+### Frontend-Flow
+
+```text
++------------------+     +-----------------------+     +------------------+
+|  Dashboard       | --> |  Mitgliedschaftsseite | --> |  Stripe Checkout |
+|  (Upgrade-Hint)  |     |  (Planvergleich)      |     |  (Zahlung)       |
++------------------+     +-----------------------+     +------------------+
+                                                              |
+                                                              v
++------------------+     +-----------------------+     +------------------+
+|  Dashboard       | <-- |  Success-Page         | <-- |  Webhook         |
+|  (Neuer Status)  |     |  (Bestaetigung)       |     |  (DB Update)     |
++------------------+     +-----------------------+     +------------------+
+```
+
+### Neue Dateien
+- `src/pages/dashboard/MembershipManager.tsx` - Hauptseite fuer Mitgliedschaft
+- `src/components/dashboard/MembershipCard.tsx` - Kompakte Anzeige-Komponente
+- `src/components/dashboard/PricingTable.tsx` - Vergleichstabelle
+- `src/hooks/useSubscription.ts` - Hook fuer Subscription-Daten
+- `src/lib/membership.ts` - Constants und Tier-Limits
+- `supabase/functions/create-checkout-session/index.ts`
+- `supabase/functions/stripe-webhook/index.ts`
+- `supabase/functions/customer-portal/index.ts`
+
+### Zu aendernde Dateien
+- `src/components/dashboard/DashboardSidebar.tsx` - Neuer Menuepunkt
+- `src/pages/dashboard/Settings.tsx` - Mitgliedschafts-Card
+- `src/pages/dashboard/PortfolioManager.tsx` - Bild-Limit pro Tier
+- `src/hooks/useDesigners.ts` - Ranking-Sortierung (bezahlt vor free)
+- `src/App.tsx` - Neue Route /dashboard/mitgliedschaft
