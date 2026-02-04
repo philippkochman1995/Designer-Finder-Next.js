@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { User, Image, Mail, Settings, LogOut, Home } from 'lucide-react';
+import { User, Image, Mail, Settings, LogOut, Home, Crown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Sidebar,
@@ -20,6 +20,7 @@ const menuItems = [
   { title: 'Profil', url: '/dashboard/profil', icon: User },
   { title: 'Portfolio', url: '/dashboard/portfolio', icon: Image },
   { title: 'Kontaktanfragen', url: '/dashboard/anfragen', icon: Mail },
+  { title: 'Mitgliedschaft', url: '/dashboard/mitgliedschaft', icon: Crown },
   { title: 'Einstellungen', url: '/dashboard/einstellungen', icon: Settings },
 ];
 

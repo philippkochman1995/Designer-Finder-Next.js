@@ -24,6 +24,7 @@ import ProfileEditor from "./pages/dashboard/ProfileEditor";
 import PortfolioManager from "./pages/dashboard/PortfolioManager";
 import ContactRequests from "./pages/dashboard/ContactRequests";
 import Settings from "./pages/dashboard/Settings";
+import MembershipManager from "./pages/dashboard/MembershipManager";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 
@@ -66,6 +67,7 @@ const App = () => (
                 <Route path="portfolio" element={<PortfolioManager />} />
                 <Route path="anfragen" element={<ContactRequests />} />
                 <Route path="einstellungen" element={<Settings />} />
+                <Route path="mitgliedschaft" element={<MembershipManager />} />
               </Route>
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
