@@ -1,46 +1,66 @@
 
-# Website-Domain-Einzigartigkeit validieren
+# Profil-Sichtbarkeit im Dashboard verbessern
 
 ## Zusammenfassung
-Beim Speichern der Website-URL im Designer-Profil soll geprüft werden, ob die Domain (inklusive Subdomains der gleichen Root-Domain) bereits von einem anderen Account verwendet wird. Bei Duplikaten erscheint eine rote Fehlermeldung mit Hinweis auf den Support.
+Zwei Verbesserungen werden implementiert:
+1. Klare Anzeige des Sichtbarkeitsstatus im Dashboard-Header (neben dem Namen)
+2. Sofortige Aktualisierung der ProfileCompleteness-Komponente nach dem Speichern
 
 ## Umsetzung
 
-### 1. Datenbank-Funktion erstellen
-Eine neue PostgreSQL-Funktion `check_website_domain_unique` die:
-- Die Root-Domain aus einer URL extrahiert (z.B. `www.example.com` → `example.com`)
-- Prüft ob diese Root-Domain bereits in einem anderen Designer-Profil verwendet wird
-- Auch Subdomains blockiert (z.B. wenn `example.com` existiert, wird `sub.example.com` abgelehnt und umgekehrt)
+### Task 1: Sichtbarkeitsstatus im Header anzeigen
 
-### 2. Frontend-Validierung erweitern
-Im **ProfileEditor.tsx**:
-- Beim Blur oder vor dem Speichern die Datenbank-Funktion aufrufen
-- Bei Konflikt eine rote Fehlermeldung anzeigen: *"Diese Website-Domain wird bereits verwendet. Bitte kontaktiere den Support."*
-- Das Speichern blockieren wenn die Domain nicht einzigartig ist
+Im **DashboardLayout.tsx** wird neben dem Benutzernamen ein Badge angezeigt:
+- Gruen mit Eye-Icon und "Sichtbar" wenn das Profil vollstaendig ist
+- Orange/Gelb mit EyeOff-Icon und "Nicht sichtbar" wenn Felder fehlen
+
+Der Status wird aus dem bestehenden `useProfileCompleteness` Hook gelesen.
+
+### Task 2: Sofortige Aktualisierung nach Speichern
+
+Im **ProfileEditor.tsx** wird nach erfolgreichem Speichern der React Query Cache invalidiert:
+- `queryClient.invalidateQueries({ queryKey: ['profile-completeness'] })`
+
+Dies zwingt den `useProfileCompleteness` Hook zum sofortigen Neu-Laden der Daten, wodurch die `ProfileCompleteness`-Komponente und der Header-Status sofort aktualisiert werden.
 
 ---
 
 ## Technische Details
 
-### Datenbank-Migration
-```sql
-CREATE OR REPLACE FUNCTION check_website_domain_unique(
-  p_website text,
-  p_current_designer_id uuid
-) RETURNS boolean
+### DashboardLayout.tsx Aenderungen
+```typescript
+import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
+import { Badge } from '@/components/ui/badge';
+import { Eye, EyeOff } from 'lucide-react';
+
+// Im Header, neben dem Namen:
+{isComplete ? (
+  <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
+    <Eye className="h-3 w-3" />
+    Sichtbar
+  </Badge>
+) : (
+  <Badge variant="outline" className="gap-1 border-amber-500 text-amber-600">
+    <EyeOff className="h-3 w-3" />
+    Nicht sichtbar
+  </Badge>
+)}
 ```
 
-Die Funktion:
-1. Extrahiert die Root-Domain (entfernt `www.`, Protokoll, Pfade)
-2. Sucht nach anderen Profilen mit der gleichen oder verwandten Domain
-3. Gibt `true` zurück wenn einzigartig, `false` wenn Duplikat
+### ProfileEditor.tsx Aenderungen
+```typescript
+import { useQueryClient } from '@tanstack/react-query';
 
-### Logik für Domain-Matching
-- `example.com` blockiert auch `www.example.com`, `sub.example.com`
-- `sub.example.com` blockiert auch `example.com`, `other.example.com`
-- Verschiedene Root-Domains sind erlaubt (z.B. `service-a.com` und `service-b.com`)
+const queryClient = useQueryClient();
 
-### Frontend-Änderungen
-- Neue async Validierung im `ProfileEditor.tsx`
-- Fehlermeldung unter dem Website-Feld in Rot
-- Speichern-Button deaktiviert bei Domain-Konflikt
+// Nach erfolgreichem Speichern:
+await refreshProfile();
+queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
+```
+
+### Ablauf nach Speichern
+1. User loescht Tagline und klickt "Speichern"
+2. Daten werden in der Datenbank aktualisiert
+3. `refreshProfile()` aktualisiert den AuthContext
+4. `invalidateQueries` erzwingt Neu-Laden der Completeness-Daten
+5. Header-Badge und ProfileCompleteness-Komponente zeigen sofort den neuen Status
