@@ -77,18 +77,32 @@ export function Header() {
             </Button>
           </Link>
 
-          {/* Market Indicator */}
-          <div className="hidden sm:flex items-center gap-2 px-2">
-            <div className="flex items-center gap-1">
-              <span className="text-sm">🇦🇹</span>
-              <span className="text-sm font-medium">AT</span>
-            </div>
-            <span className="text-muted-foreground/30">|</span>
-            <div className="flex items-center gap-1 opacity-40 cursor-not-allowed" title="Bald verfügbar">
-              <span className="text-sm grayscale">🇩🇪</span>
-              <span className="text-sm font-medium text-muted-foreground">DE</span>
-            </div>
-          </div>
+          {/* Market Selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="hidden sm:flex gap-1">
+                <span className="text-sm">🇦🇹</span>
+                <span className="text-sm font-medium">AT</span>
+                <ChevronDown className="h-3 w-3 opacity-50" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-popover">
+              <DropdownMenuItem className="cursor-pointer bg-accent">
+                <span className="mr-2">🇦🇹</span>
+                Österreich
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled
+                className="flex flex-col items-start gap-0.5 opacity-50 cursor-not-allowed"
+              >
+                <div className="flex items-center">
+                  <span className="mr-2 grayscale">🇩🇪</span>
+                  Deutschland
+                </div>
+                <span className="text-[10px] text-muted-foreground ml-6">Bald verfügbar</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* Favorites */}
           <Link to="/merkliste">
