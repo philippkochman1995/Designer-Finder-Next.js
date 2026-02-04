@@ -429,6 +429,11 @@ export type Database = {
         Args: { designer_profile_id: string }
         Returns: boolean
       }
+      check_website_domain_unique: {
+        Args: { p_current_designer_id: string; p_website: string }
+        Returns: boolean
+      }
+      extract_root_domain: { Args: { p_url: string }; Returns: string }
       get_designer_stats: {
         Args: { p_days?: number; p_designer_id: string }
         Returns: {

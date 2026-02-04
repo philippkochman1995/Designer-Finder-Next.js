@@ -45,6 +45,8 @@ export default function ProfileEditor() {
   const [isFetching, setIsFetching] = useState(true);
   const [fullDesignerProfile, setFullDesignerProfile] = useState<DesignerProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [websiteDomainError, setWebsiteDomainError] = useState<string | null>(null);
+  const [isCheckingDomain, setIsCheckingDomain] = useState(false);
   const { toast } = useToast();
   
   const { 
@@ -69,6 +71,42 @@ export default function ProfileEditor() {
       market: 'AT',
     },
   });
+
+  // Check website domain uniqueness
+  const checkWebsiteDomain = async (website: string) => {
+    if (!website || !fullDesignerProfile?.id) {
+      setWebsiteDomainError(null);
+      return true;
+    }
+
+    setIsCheckingDomain(true);
+    try {
+      const { data, error } = await supabase.rpc('check_website_domain_unique', {
+        p_website: website,
+        p_current_designer_id: fullDesignerProfile.id,
+      });
+
+      if (error) {
+        console.error('Error checking domain:', error);
+        setWebsiteDomainError(null);
+        return true; // Allow save on error
+      }
+
+      if (data === false) {
+        setWebsiteDomainError('Diese Website-Domain wird bereits verwendet. Bitte kontaktiere den Support.');
+        return false;
+      }
+
+      setWebsiteDomainError(null);
+      return true;
+    } catch (err) {
+      console.error('Error checking domain:', err);
+      setWebsiteDomainError(null);
+      return true;
+    } finally {
+      setIsCheckingDomain(false);
+    }
+  };
 
   const market = watch('market');
   const bundeslaender = market === 'AT' ? BUNDESLAENDER_AT : BUNDESLAENDER_DE;
@@ -122,6 +160,12 @@ export default function ProfileEditor() {
 
   const onSubmit = async (data: ProfileFormData) => {
     if (!user?.id || !fullDesignerProfile?.id) return;
+
+    // Check domain uniqueness before saving
+    const isDomainUnique = await checkWebsiteDomain(data.website || '');
+    if (!isDomainUnique) {
+      return;
+    }
 
     setIsLoading(true);
 
@@ -351,9 +395,17 @@ export default function ProfileEditor() {
                 placeholder="https://deine-website.de"
                 {...register('website')}
                 disabled={isLoading}
+                onBlur={(e) => checkWebsiteDomain(e.target.value)}
+                className={websiteDomainError ? 'border-destructive' : ''}
               />
               {errors.website && (
                 <p className="text-sm text-destructive">{errors.website.message}</p>
+              )}
+              {websiteDomainError && !errors.website && (
+                <p className="text-sm text-destructive">{websiteDomainError}</p>
+              )}
+              {isCheckingDomain && (
+                <p className="text-sm text-muted-foreground">Prüfe Domain...</p>
               )}
             </div>
           </CardContent>
