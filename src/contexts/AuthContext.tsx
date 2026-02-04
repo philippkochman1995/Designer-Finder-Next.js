@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [designerProfile, setDesignerProfile] = useState<DesignerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchUserData = async (userId: string) => {
+  const fetchUserData = async (userId: string, isNewUser: boolean = false) => {
     try {
       // Fetch profile
       const { data: profileData } = await supabase
@@ -59,9 +59,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .select('role')
         .eq('user_id', userId);
 
-      if (rolesData) {
-        setRoles(rolesData.map((r) => r.role));
+      const userRoles = rolesData?.map((r) => r.role) || [];
+      
+      // If user has no designer role, register them as designer (for OAuth users)
+      if (userRoles.length > 0 && !userRoles.includes('designer')) {
+        console.log('User missing designer role, registering...');
+        const { error: registerError } = await supabase.rpc('register_as_designer');
+        if (!registerError) {
+          userRoles.push('designer');
+        } else {
+          console.error('Failed to register as designer:', registerError);
+        }
       }
+      
+      setRoles(userRoles);
 
       // Fetch designer profile if exists
       const { data: designerData } = await supabase
