@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Check, Award, GraduationCap, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { PROFESSIONS } from '@/lib/constants';
+import { canShowAwards } from '@/lib/membership';
 import type { DesignerProfile } from '@/hooks/useDesignerProfile';
 
 interface ProfileHeaderProps {
@@ -46,7 +47,8 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
           </div>
         )}
         
-        {designer.isAwardWinner && (
+        {/* Only show award badge for Plus+ tiers */}
+        {designer.isAwardWinner && canShowAwards(designer.membershipTier) && (
           <Badge variant="outline" className="gap-1 border-amber-400 bg-amber-50 text-amber-700">
             <Award className="h-3 w-3" />
             Preisgekrönter Designer
