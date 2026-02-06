@@ -1,7 +1,8 @@
-import { Check, X } from 'lucide-react';
+import { Check, X, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TIER_CONFIG, MembershipTier, TIER_ORDER } from '@/lib/membership';
 import { useSubscription } from '@/hooks/useSubscription';
 import { cn } from '@/lib/utils';
@@ -17,10 +18,13 @@ const FEATURE_LABELS: FeatureLabel[] = [
   { key: 'professions', label: 'Professionen', isNumber: true },
   { key: 'portfolioImages', label: 'Portfolio-Fotos', isNumber: true },
   { key: 'showAwards', label: 'Awards anzeigen' },
-  { key: 'multipleLocations', label: 'Mehrere Standorte' },
-  { key: 'industryMatch', label: 'Branchen-Match' },
-  { key: 'internationalMarket', label: 'Internationaler Markt' },
 ];
+
+function getLocationLabel(count: number): string {
+  if (count === 1) return '1 Standort';
+  if (count === 2) return '2 Standorte (z.B. Wien und Graz)';
+  return `${count} Standorte`;
+}
 
 interface PricingTableProps {
   currentTier?: MembershipTier;
@@ -48,6 +52,8 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
         const isUpgrade = TIER_ORDER.indexOf(tierKey) > TIER_ORDER.indexOf(currentTier);
         const isDowngrade = TIER_ORDER.indexOf(tierKey) < TIER_ORDER.indexOf(currentTier);
         const isFree = tierKey === 'free';
+        const locationCount = config.features.multipleLocations;
+        const hasMultipleLocations = locationCount > 1;
 
         return (
           <Card
@@ -90,12 +96,36 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
                       ) : (
                         <X className="h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
-                      <span className={cn(!hasFeature && 'text-muted-foreground')}>
+                      <span className={cn('flex items-center gap-1', !hasFeature && 'text-muted-foreground')}>
                         {isNumber ? `${value} ${label}` : label}
+                        {key === 'preferredRanking' && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-sm">
+                                Plus-, Studio- und Agency-Profile werden in den Suchergebnissen immer vor Free-Profilen angezeigt. Innerhalb jeder Gruppe wird die Reihenfolge zufällig gemischt – es gibt kein festes Ranking.
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
                       </span>
                     </li>
                   );
                 })}
+
+                {/* Standorte – custom row */}
+                <li className="flex items-center gap-2">
+                  {hasMultipleLocations ? (
+                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                  ) : (
+                    <X className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className={cn(!hasMultipleLocations && 'text-muted-foreground')}>
+                    {getLocationLabel(locationCount)}
+                  </span>
+                </li>
               </ul>
             </CardContent>
 
