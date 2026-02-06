@@ -14,9 +14,9 @@ interface FeatureLabel {
 }
 
 const FEATURE_LABELS: FeatureLabel[] = [
-  { key: 'preferredRanking', label: 'Bevorzugtes Ranking' },
   { key: 'professions', label: 'Professionen', isNumber: true },
   { key: 'portfolioImages', label: 'Portfolio-Fotos', isNumber: true },
+  { key: 'preferredRanking', label: 'Bevorzugtes Ranking' },
   { key: 'showAwards', label: 'Awards anzeigen' },
 ];
 
@@ -85,6 +85,12 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
 
             <CardContent className="flex-1">
               <ul className="space-y-3">
+                {/* Standorte – immer zuerst, immer mit Häkchen */}
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 shrink-0 text-primary" />
+                  <span>{getLocationLabel(locationCount)}</span>
+                </li>
+
                 {FEATURE_LABELS.map(({ key, label, isNumber }) => {
                   const value = config.features[key as keyof typeof config.features];
                   const hasFeature = isNumber ? (value as number) > 0 : value;
@@ -114,18 +120,6 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
                     </li>
                   );
                 })}
-
-                {/* Standorte – custom row */}
-                <li className="flex items-center gap-2">
-                  {hasMultipleLocations ? (
-                    <Check className="h-4 w-4 shrink-0 text-primary" />
-                  ) : (
-                    <X className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className={cn(!hasMultipleLocations && 'text-muted-foreground')}>
-                    {getLocationLabel(locationCount)}
-                  </span>
-                </li>
               </ul>
             </CardContent>
 
