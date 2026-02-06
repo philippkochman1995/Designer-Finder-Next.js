@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 import { PricingTable } from '@/components/dashboard/PricingTable';
-import { MembershipCard } from '@/components/dashboard/MembershipCard';
+
 import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -71,28 +71,22 @@ export default function MembershipManager() {
           </Alert>
         )}
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-          <div>
-            <h2 className="mb-4 text-lg font-semibold">Alle Pläne im Vergleich</h2>
-            <PricingTable currentTier={tier} />
-          </div>
+        <div>
+          <h2 className="mb-4 text-lg font-semibold">Alle Pläne im Vergleich</h2>
+          <PricingTable currentTier={tier} />
+        </div>
 
-          <aside className="space-y-6">
-            <MembershipCard />
-
-            <div className="rounded-lg border bg-muted/50 p-4">
-              <h3 className="mb-2 font-medium">Hast du Fragen?</h3>
-              <p className="text-sm text-muted-foreground">
-                Kontaktiere uns unter{' '}
-                <a
-                  href="mailto:support@designerfinder.at"
-                  className="text-primary hover:underline"
-                >
-                  support@designerfinder.at
-                </a>
-              </p>
-            </div>
-          </aside>
+        <div className="rounded-lg border bg-muted/50 p-4">
+          <h3 className="mb-2 font-medium">Hast du Fragen?</h3>
+          <p className="text-sm text-muted-foreground">
+            Kontaktiere uns unter{' '}
+            <a
+              href="mailto:support@designerfinder.at"
+              className="text-primary hover:underline"
+            >
+              support@designerfinder.at
+            </a>
+          </p>
         </div>
       </div>
     </>
