@@ -13,9 +13,7 @@ export interface TierConfig {
     portfolioImages: number;
     preferredRanking: boolean;
     showAwards: boolean;
-    multipleLocations: boolean;
-    industryMatch: boolean;
-    internationalMarket: boolean;
+    multipleLocations: number;
   };
 }
 
@@ -31,9 +29,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
       portfolioImages: 5,
       preferredRanking: false,
       showAwards: false,
-      multipleLocations: false,
-      industryMatch: false,
-      internationalMarket: false,
+      multipleLocations: 1,
     },
   },
   plus: {
@@ -47,9 +43,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
       portfolioImages: 7,
       preferredRanking: true,
       showAwards: true,
-      multipleLocations: false,
-      industryMatch: false,
-      internationalMarket: false,
+      multipleLocations: 1,
     },
   },
   studio: {
@@ -63,9 +57,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
       portfolioImages: 10,
       preferredRanking: true,
       showAwards: true,
-      multipleLocations: true,
-      industryMatch: true,
-      internationalMarket: true,
+      multipleLocations: 2,
     },
   },
   agency: {
@@ -79,9 +71,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
       portfolioImages: 15,
       preferredRanking: true,
       showAwards: true,
-      multipleLocations: true,
-      industryMatch: true,
-      internationalMarket: true,
+      multipleLocations: 3,
     },
   },
 };
