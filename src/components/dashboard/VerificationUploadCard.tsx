@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
-import { Upload, FileCheck, Clock, XCircle, Loader2, Trash2 } from 'lucide-react';
+import { Upload, FileCheck, Clock, XCircle, Loader2, Trash2, Lock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -29,6 +30,10 @@ interface VerificationUploadCardProps {
   onDelete?: () => Promise<void>;
   isSubmitting?: boolean;
   disabled?: boolean;
+  /** If true, the card is locked behind a paid tier */
+  locked?: boolean;
+  /** Message shown when locked, e.g. "Upgrade deinen Plan, um deine Awards anzuzeigen." */
+  lockedMessage?: string;
 }
 
 export function VerificationUploadCard({
@@ -46,6 +51,8 @@ export function VerificationUploadCard({
   onDelete,
   isSubmitting = false,
   disabled = false,
+  locked = false,
+  lockedMessage,
 }: VerificationUploadCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -96,6 +103,38 @@ export function VerificationUploadCard({
   const isPending = !isVerified && currentStatus === 'pending';
   const isRejected = !isVerified && currentStatus === 'rejected';
   const canUpload = !isVerified && (!currentStatus || currentStatus === 'rejected');
+
+  // Locked state – feature not available on current tier
+  if (locked) {
+    return (
+      <Card className="border-muted bg-muted/30">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              {icon}
+            </div>
+            <div>
+              <CardTitle className="text-base text-muted-foreground">{title}</CardTitle>
+            </div>
+          </div>
+          <CardDescription className="text-sm">{description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3 rounded-lg border border-dashed border-muted-foreground/30 p-4">
+            <Lock className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <div className="flex-1">
+              <p className="text-sm text-muted-foreground">
+                {lockedMessage || 'Upgrade deinen Plan, um dieses Feature freizuschalten.'}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/dashboard/mitgliedschaft">Upgrade</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className={cn(
