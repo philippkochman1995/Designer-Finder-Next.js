@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Briefcase, Trophy } from 'lucide-react';
+import { canShowAwards } from '@/lib/membership';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -623,6 +624,8 @@ export default function ProfileEditor() {
               isVerified={fullDesignerProfile.is_award_winner}
               currentStatus={getRequestByType('award_winner')?.status}
               adminNotes={getRequestByType('award_winner')?.adminNotes}
+              locked={!canShowAwards(fullDesignerProfile.membership_tier)}
+              lockedMessage="Upgrade deinen Plan, um deine Awards auf deinem Profil anzuzeigen."
               onSubmit={async (documentPath) => {
                 await createRequest({
                   designerId: fullDesignerProfile.id,
