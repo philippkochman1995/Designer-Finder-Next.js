@@ -60,9 +60,9 @@ export function Header() {
                   <ChevronDown className="h-3 w-3 opacity-50" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-52 bg-popover">
+              <DropdownMenuContent align="start" className="w-48 bg-popover">
                 <DropdownMenuItem asChild>
-                  <Link to="/designer" className="cursor-pointer font-medium">
+                  <Link to="/designer" className="cursor-pointer">
                     Alle Designer
                   </Link>
                 </DropdownMenuItem>
@@ -70,7 +70,6 @@ export function Header() {
                 {PROFESSIONS.map((p) => (
                   <DropdownMenuItem key={p.id} asChild>
                     <Link to={`/designer?profession=${p.id}`} className="cursor-pointer">
-                      <span className="mr-2">{p.icon}</span>
                       {p.label}
                     </Link>
                   </DropdownMenuItem>
@@ -223,10 +222,9 @@ export function Header() {
               <Link
                 key={p.id}
                 to={`/designer?profession=${p.id}`}
-                className="rounded-md px-3 py-2 pl-6 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                className="rounded-md px-3 py-2 pl-6 text-sm font-medium hover:bg-accent"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <span>{p.icon}</span>
                 {p.label}
               </Link>
             ))}
