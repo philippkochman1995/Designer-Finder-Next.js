@@ -22,12 +22,13 @@ import { ProfileCompleteness } from '@/components/dashboard/ProfileCompleteness'
 import { useVerificationRequests } from '@/hooks/useVerificationRequests';
 import { PROFESSIONS, BUDGET_LEVELS, MARKETS, BUNDESLAENDER_AT, BUNDESLAENDER_DE } from '@/lib/constants';
 import type { Database } from '@/integrations/supabase/types';
+import { cn } from '@/lib/utils';
 
 type DesignerProfile = Database['public']['Tables']['designer_profiles']['Row'];
 
 const profileSchema = z.object({
   full_name: z.string().trim().min(2, 'Name muss mindestens 2 Zeichen haben').max(100),
-  tagline: z.string().max(150, 'Tagline darf maximal 150 Zeichen haben').optional().nullable(),
+  tagline: z.string().max(50, 'Tagline darf maximal 50 Zeichen haben (inkl. Leerzeichen)').optional().nullable(),
   bio: z.string().max(2000, 'Bio darf maximal 2000 Zeichen haben').optional().nullable(),
   profession: z.string().min(1, 'Beruf ist erforderlich'),
   budget_level: z.enum(['€', '€€', '€€€']),
@@ -345,13 +346,22 @@ export default function ProfileEditor() {
               <Label htmlFor="tagline">Tagline</Label>
               <Input
                 id="tagline"
-                placeholder="Kreative Lösungen für Marken mit Haltung."
+                placeholder="Kreative Lösungen für Marken."
+                maxLength={50}
                 {...register('tagline')}
                 disabled={isLoading}
               />
-              <p className="text-xs text-muted-foreground">
-                Ein kurzer Slogan, der dich beschreibt (max. 150 Zeichen)
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">
+                  Ein kurzer Slogan, der dich beschreibt
+                </p>
+                <p className={cn(
+                  "text-xs",
+                  (watch('tagline')?.length || 0) > 50 ? "text-destructive font-medium" : "text-muted-foreground"
+                )}>
+                  {watch('tagline')?.length || 0}/50
+                </p>
+              </div>
               {errors.tagline && (
                 <p className="text-sm text-destructive">{errors.tagline.message}</p>
               )}
