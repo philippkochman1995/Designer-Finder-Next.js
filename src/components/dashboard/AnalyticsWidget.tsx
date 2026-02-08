@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Eye, MousePointerClick, MessageSquare, Heart, Images, Award, TrendingUp, TrendingDown } from 'lucide-react';
+import { Eye, MousePointerClick, MessageSquare, Heart, Images, Award, TrendingUp, TrendingDown, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useDesignerStats, calculateTrend } from '@/hooks/useDesignerStats';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,10 +13,11 @@ interface StatCardProps {
   value: number;
   previousValue: number;
   icon: React.ReactNode;
+  tooltip?: string;
   isLoading?: boolean;
 }
 
-function StatCard({ title, value, previousValue, icon, isLoading }: StatCardProps) {
+function StatCard({ title, value, previousValue, icon, tooltip, isLoading }: StatCardProps) {
   const trend = calculateTrend(value, previousValue);
   
   if (isLoading) {
@@ -33,7 +35,19 @@ function StatCard({ title, value, previousValue, icon, isLoading }: StatCardProp
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">{title}</span>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            {title}
+            {tooltip && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 cursor-help text-muted-foreground/60" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[220px]">
+                  <p className="text-xs">{tooltip}</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </span>
           <span className="text-muted-foreground">{icon}</span>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
@@ -71,6 +85,7 @@ export function AnalyticsWidget() {
   };
 
   return (
+    <TooltipProvider delayDuration={200}>
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <CardTitle className="text-lg font-semibold">Statistiken</CardTitle>
@@ -98,6 +113,7 @@ export function AnalyticsWidget() {
             value={stats?.views || 0}
             previousValue={stats?.prevViews || 0}
             icon={<Eye className="h-4 w-4" />}
+            tooltip="Wie oft dein Profil für Kunden in den Suchergebnissen sichtbar war."
             isLoading={isLoading}
           />
           <StatCard
@@ -105,6 +121,7 @@ export function AnalyticsWidget() {
             value={stats?.pageOnes || 0}
             previousValue={stats?.prevPageOnes || 0}
             icon={<Award className="h-4 w-4" />}
+            tooltip="Wie oft dein Profil auf der ersten Seite der Suchergebnisse angezeigt wurde. Die Reihenfolge wird zufällig gemischt."
             isLoading={isLoading}
           />
           <StatCard
@@ -141,5 +158,6 @@ export function AnalyticsWidget() {
         </p>
       </CardContent>
     </Card>
+    </TooltipProvider>
   );
 }
