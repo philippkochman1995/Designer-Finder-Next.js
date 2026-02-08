@@ -26,6 +26,7 @@ import ContactRequests from "./pages/dashboard/ContactRequests";
 import Settings from "./pages/dashboard/Settings";
 import MembershipManager from "./pages/dashboard/MembershipManager";
 import Search from "./pages/Search";
+import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -52,6 +53,7 @@ const App = () => (
               <Route path="/passwort-vergessen" element={<ForgotPassword />} />
               <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
               <Route path="/suche" element={<Search />} />
+              <Route path="/preise" element={<Pricing />} />
               
               {/* Protected Dashboard Routes */}
               <Route
