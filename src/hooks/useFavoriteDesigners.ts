@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import type { DesignerWithPortfolio, PortfolioImage } from './useDesigners';
 import type { IndustryType } from '@/lib/constants';
+import { fetchPublicProfiles } from '@/lib/fetchDesignerNames';
 
 async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio[]> {
   if (ids.length === 0) return [];
@@ -23,8 +24,7 @@ async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio
       is_student,
       website,
       user_id,
-      membership_tier,
-      profiles!inner(full_name)
+      membership_tier
     `)
     .in('id', ids)
     .eq('is_visible', true);
@@ -55,10 +55,14 @@ async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio
     return acc;
   }, {} as Record<string, PortfolioImage[]>);
 
+  // Fetch public profile names via secure RPC
+  const userIds = designers.map(d => d.user_id);
+  const profileMap = await fetchPublicProfiles(userIds);
+
   // Transform data
   return designers.map(d => ({
     id: d.id,
-    name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
+    name: profileMap[d.user_id]?.full_name || 'Unbekannt',
     profession: d.profession,
     budget: d.budget_level,
     yearsExperience: d.years_experience,

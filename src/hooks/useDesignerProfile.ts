@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import type { IndustryType } from '@/lib/constants';
+import { fetchPublicProfiles } from '@/lib/fetchDesignerNames';
 
 type ProfessionType = Database['public']['Enums']['profession_type'];
 type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
@@ -59,8 +60,7 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
       is_award_winner,
       is_student,
       membership_tier,
-      user_id,
-      profiles!inner(full_name, avatar_url)
+      user_id
     `)
     .eq('id', id)
     .eq('is_visible', true)
@@ -68,6 +68,10 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
 
   if (designerError) throw designerError;
   if (!designer) return null;
+
+  // Fetch public profile info (name, avatar) via secure RPC
+  const profileMap = await fetchPublicProfiles([designer.user_id]);
+  const profileInfo = profileMap[designer.user_id];
 
   // Fetch portfolio images
   const { data: images, error: imagesError } = await supabase
@@ -78,12 +82,10 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
 
   if (imagesError) throw imagesError;
 
-  const profile = designer.profiles as { full_name: string | null; avatar_url: string | null };
-
   return {
     id: designer.id,
-    name: profile?.full_name || 'Unbekannt',
-    avatarUrl: profile?.avatar_url || null,
+    name: profileInfo?.full_name || 'Unbekannt',
+    avatarUrl: profileInfo?.avatar_url || null,
     profession: designer.profession,
     budget: designer.budget_level,
     yearsExperience: designer.years_experience,
