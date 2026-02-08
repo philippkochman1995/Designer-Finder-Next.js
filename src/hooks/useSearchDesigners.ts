@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { DesignerWithPortfolio, PortfolioImage } from './useDesigners';
 import type { IndustryType } from '@/lib/constants';
+import { fetchPublicProfiles } from '@/lib/fetchDesignerNames';
 
 async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> {
   if (!query || query.trim().length < 2) {
@@ -38,8 +39,7 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
       user_id,
       membership_tier,
       bio,
-      city,
-      profiles!inner(full_name)
+      city
     `)
     .in('id', designerIds);
 
@@ -79,10 +79,14 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
     (scoreMap.get(b.id) || 0) - (scoreMap.get(a.id) || 0)
   );
 
+  // Fetch public profile names via secure RPC
+  const userIds = sortedDesigners.map(d => d.user_id);
+  const profileMap = await fetchPublicProfiles(userIds);
+
   // Transform data to match frontend interface
   return sortedDesigners.map(d => ({
     id: d.id,
-    name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
+    name: profileMap[d.user_id]?.full_name || 'Unbekannt',
     profession: d.profession,
     budget: d.budget_level,
     yearsExperience: d.years_experience,

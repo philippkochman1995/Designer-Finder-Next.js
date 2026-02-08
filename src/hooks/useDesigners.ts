@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import type { IndustryType } from '@/lib/constants';
+import { fetchPublicProfiles } from '@/lib/fetchDesignerNames';
 
 type ProfessionType = Database['public']['Enums']['profession_type'];
 type BudgetLevelType = Database['public']['Enums']['budget_level_type'];
@@ -116,8 +117,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
       is_student,
       website,
       user_id,
-      membership_tier,
-      profiles!inner(full_name)
+      membership_tier
     `)
     .eq('is_visible', true);
 
@@ -191,10 +191,14 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     }
   }
 
-  // Step 5: Transform data to match frontend interface
+  // Step 5: Fetch public profile names via secure RPC
+  const userIds = designers.map(d => d.user_id);
+  const profileMap = await fetchPublicProfiles(userIds);
+
+  // Step 6: Transform data to match frontend interface
   const transformedDesigners = designers.map(d => ({
     id: d.id,
-    name: (d.profiles as { full_name: string | null })?.full_name || 'Unbekannt',
+    name: profileMap[d.user_id]?.full_name || 'Unbekannt',
     profession: d.profession,
     budget: d.budget_level,
     yearsExperience: d.years_experience,
@@ -210,7 +214,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     membershipTier: d.membership_tier,
   }));
 
-  // Step 6: Shuffle within tier groups using session seed - paid accounts first, then free
+  // Step 7: Shuffle within tier groups using session seed - paid accounts first, then free
   const seed = getSessionShuffleSeed();
   const paidDesigners = transformedDesigners.filter(d => d.membershipTier !== 'free');
   const freeDesigners = transformedDesigners.filter(d => d.membershipTier === 'free');

@@ -495,6 +495,14 @@ export type Database = {
           views: number
         }[]
       }
+      get_public_designer_profiles: {
+        Args: { designer_ids: string[] }
+        Returns: {
+          avatar_url: string
+          designer_id: string
+          full_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
