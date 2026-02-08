@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MARKETS, type Market } from '@/lib/constants';
+import { MARKETS, PROFESSIONS, type Market } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -53,12 +53,30 @@ export function Header() {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6">
-            <Link 
-              to="/designer" 
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Designer finden
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  Designer finden
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-52 bg-popover">
+                <DropdownMenuItem asChild>
+                  <Link to="/designer" className="cursor-pointer font-medium">
+                    Alle Designer
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {PROFESSIONS.map((p) => (
+                  <DropdownMenuItem key={p.id} asChild>
+                    <Link to={`/designer?profession=${p.id}`} className="cursor-pointer">
+                      <span className="mr-2">{p.icon}</span>
+                      {p.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link 
               to="/warum-designerfinder" 
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -196,24 +214,28 @@ export function Header() {
           <nav className="container flex flex-col gap-2 py-4">
             <Link 
               to="/designer" 
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+              className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-accent"
               onClick={() => setMobileMenuOpen(false)}
             >
-              Designer finden
+              Alle Designer
             </Link>
+            {PROFESSIONS.map((p) => (
+              <Link
+                key={p.id}
+                to={`/designer?profession=${p.id}`}
+                className="rounded-md px-3 py-2 pl-6 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{p.icon}</span>
+                {p.label}
+              </Link>
+            ))}
             <Link 
               to="/warum-designerfinder" 
               className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
               onClick={() => setMobileMenuOpen(false)}
             >
               Warum DesignerFinder
-            </Link>
-            <Link 
-              to="/suche" 
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Suche
             </Link>
             <hr className="my-2" />
             {user ? (
