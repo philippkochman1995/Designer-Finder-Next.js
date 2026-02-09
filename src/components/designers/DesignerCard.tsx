@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -86,11 +86,55 @@ export function DesignerCard({ designer }: DesignerCardProps) {
     trackEvent('click', designer.id);
   };
 
+  // Touch swipe support for image slideshow
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const swiped = useRef(false);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+    swiped.current = false;
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    // Only swipe if horizontal movement > 40px and greater than vertical
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) && totalImages > 1) {
+      e.preventDefault();
+      swiped.current = true;
+      if (dx < 0) {
+        setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
+        trackEvent('slideshow', designer.id, { direction: 'swipe_next' });
+      } else {
+        setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
+        trackEvent('slideshow', designer.id, { direction: 'swipe_prev' });
+      }
+    }
+    touchStartX.current = null;
+    touchStartY.current = null;
+  }, [totalImages, designer.id, trackEvent]);
+
+  const handleLinkClick = useCallback((e: React.MouseEvent) => {
+    if (swiped.current) {
+      e.preventDefault();
+      swiped.current = false;
+    } else {
+      handleCardClick();
+    }
+  }, []);
+
   return (
-    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block" onClick={handleCardClick}>
+    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block" onClick={handleLinkClick}>
       <article ref={cardRef} className="group mb-4">
         {/* Image Slideshow */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
+        <div
+          className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           {hasImages ? (
             <>
               <img
