@@ -202,11 +202,11 @@ export function DesignerCard({ designer }: DesignerCardProps) {
         {/* Card Content */}
         <div className="pt-4">
           {/* Name & Badges */}
-          <div className="mb-1 flex flex-wrap items-center gap-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
 
             {designer.isVerified && (
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary">
+              <div className="flex h-4 w-4 items-center justify-center rounded-full bg-primary">
                 <Check className="h-3 w-3 text-primary-foreground" />
               </div>
             )}
@@ -226,7 +226,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           </div>
 
           {/* Profession & Details */}
-          <p className="mb-1 text-sm text-muted-foreground">
+          <p className="mb-2 text-sm text-muted-foreground">
             {professionLabel} · {designer.budget}
             {designer.experienceVerified &&
               designer.yearsExperience &&
@@ -234,7 +234,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           </p>
 
           {/* Tagline */}
-          <p className="mb-1 text-sm text-foreground">{designer.tagline || "Kein Slogan vorhanden"}</p>
+          <p className="mb-3 text-sm text-foreground">{designer.tagline || "Kein Slogan vorhanden"}</p>
 
           {/* Location */}
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
