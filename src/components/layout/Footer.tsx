@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 
 export function Footer() {
   return (
@@ -34,7 +34,7 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/warum-designerfinder" className="hover:text-foreground transition-colors">
-                  Warum DesignerFinder
+                  So funktioniert's
                 </Link>
               </li>
             </ul>
