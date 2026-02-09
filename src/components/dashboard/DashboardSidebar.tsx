@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useUnreadContactRequests } from '@/hooks/useUnreadContactRequests';
+import { Badge } from '@/components/ui/badge';
 
 const menuItems = [
   { title: 'Profil', url: '/dashboard/profil', icon: User },
@@ -30,6 +32,7 @@ export function DashboardSidebar() {
   const { signOut, profile } = useAuth();
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
+  const { unreadCount } = useUnreadContactRequests();
 
   const handleLogout = async () => {
     await signOut();
@@ -67,9 +70,16 @@ export function DashboardSidebar() {
                     isActive={isActive(item.url)}
                     tooltip={item.title}
                   >
-                    <Link to={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                    <Link to={item.url} className="flex items-center justify-between">
+                      <span className="flex items-center gap-2">
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </span>
+                      {item.title === 'Kontaktanfragen' && unreadCount > 0 && (
+                        <Badge variant="destructive" className="ml-auto h-5 min-w-5 justify-center px-1 text-[10px]">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Badge>
+                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

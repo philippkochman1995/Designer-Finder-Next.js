@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search } from "lucide-react";
+import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,12 +14,14 @@ import { MARKETS, PROFESSIONS, type Market } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites } from "@/contexts/FavoritesContext";
+import { useUnreadContactRequests } from "@/hooks/useUnreadContactRequests";
 
 export function Header() {
   const [market, setMarket] = useState<Market>("AT");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, profile, isDesigner, signOut, isLoading } = useAuth();
   const { count: favoritesCount } = useFavorites();
+  const { unreadCount } = useUnreadContactRequests();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -128,6 +130,18 @@ export function Header() {
             </Button>
           </Link>
 
+          {/* Unread Contact Requests */}
+          {user && isDesigner && unreadCount > 0 && (
+            <Link to="/dashboard/anfragen">
+              <Button variant="ghost" size="icon" className="relative">
+                <Mail className="h-5 w-5" />
+                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              </Button>
+            </Link>
+          )}
+
           {/* Auth Section */}
           {!isLoading && (
             <>
@@ -233,6 +247,18 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     Dashboard
+                  </Link>
+                )}
+                {isDesigner && unreadCount > 0 && (
+                  <Link
+                    to="/dashboard/anfragen"
+                    className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Kontaktanfragen
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
                   </Link>
                 )}
                 <button
