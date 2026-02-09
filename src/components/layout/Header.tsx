@@ -131,9 +131,9 @@ export function Header() {
             </Button>
           </Link>
 
-          {/* Unread Contact Requests */}
+          {/* Unread Contact Requests - hidden on mobile, shown in sheet menu instead */}
           {user && isDesigner && unreadCount > 0 && (
-            <Link to="/dashboard/anfragen">
+            <Link to="/dashboard/anfragen" className="hidden sm:block">
               <Button variant="ghost" size="icon" className="relative">
                 <Mail className="h-5 w-5" />
                 <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
