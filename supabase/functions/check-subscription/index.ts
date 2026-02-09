@@ -24,12 +24,6 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const supabaseClient = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-    { auth: { persistSession: false } }
-  );
-
   try {
     logStep("Function started");
 
@@ -41,7 +35,22 @@ serve(async (req) => {
     if (!authHeader) throw new Error("No authorization header provided");
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
+
+    // Auth client with anon key for token validation (supports ES256 signing keys)
+    const supabaseAuth = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    // Service role client for privileged DB operations
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    const { data: userData, error: userError } = await supabaseAuth.auth.getUser(token);
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
     
     const user = userData.user;
@@ -54,8 +63,7 @@ serve(async (req) => {
     if (customers.data.length === 0) {
       logStep("No customer found");
       
-      // Also update the database to ensure consistency
-      await supabaseClient
+      await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: 'free' })
         .eq('user_id', user.id);
@@ -97,17 +105,15 @@ serve(async (req) => {
         endDate: subscriptionEnd 
       });
 
-      // Update designer_profiles with the correct tier
-      await supabaseClient
+      await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: tier })
         .eq('user_id', user.id);
 
-      // Update or insert subscription record
-      await supabaseClient
+      await supabaseAdmin
         .from('subscriptions')
         .upsert({
-          designer_id: (await supabaseClient
+          designer_id: (await supabaseAdmin
             .from('designer_profiles')
             .select('id')
             .eq('user_id', user.id)
@@ -122,8 +128,7 @@ serve(async (req) => {
     } else {
       logStep("No active subscription found");
       
-      // Reset to free tier
-      await supabaseClient
+      await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: 'free' })
         .eq('user_id', user.id);
