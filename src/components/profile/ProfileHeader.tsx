@@ -17,9 +17,9 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
   const locationString = locationParts.join(', ') || 'Standort nicht angegeben';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 overflow-hidden">
       {/* Breadcrumbs */}
-      <nav className="text-sm text-muted-foreground">
+      <nav className="text-sm text-muted-foreground truncate">
         <Link to="/" className="hover:text-foreground transition-colors">Startseite</Link>
         <span className="mx-2">›</span>
         <Link 
@@ -71,7 +71,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
       )}
 
       {/* Meta Info - all in one line */}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-muted-foreground min-w-0">
         <span>{professionLabel}</span>
         <span>·</span>
         <span>{designer.budget}</span>
@@ -82,8 +82,8 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
           </>
         )}
         <span>·</span>
-        <MapPin className="h-4 w-4 inline" />
-        <span>{locationString}</span>
+        <MapPin className="h-4 w-4 inline flex-shrink-0" />
+        <span className="break-words">{locationString}</span>
       </div>
     </div>
   );

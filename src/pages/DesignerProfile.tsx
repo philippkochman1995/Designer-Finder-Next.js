@@ -138,8 +138,8 @@ export default function DesignerProfile() {
       />
       <Header />
 
-      <main className="flex-1">
-        <div className="container py-8">
+      <main className="flex-1 overflow-x-hidden">
+        <div className="container py-8 overflow-x-hidden">
           {/* Two Column Layout */}
           <div className="grid gap-8 lg:grid-cols-3">
             {/* Left Column (2/3) */}
