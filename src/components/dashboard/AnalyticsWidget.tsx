@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, MousePointerClick, MessageSquare, Heart, Images, Award, TrendingUp, TrendingDown, Info } from 'lucide-react';
+import { Eye, MousePointerClick, MessageSquare, Heart, Images, TrendingUp, TrendingDown, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -114,14 +114,6 @@ export function AnalyticsWidget() {
             previousValue={stats?.prevViews || 0}
             icon={<Eye className="h-4 w-4" />}
             tooltip="Wie oft dein Profil für Kunden in den Suchergebnissen sichtbar war."
-            isLoading={isLoading}
-          />
-          <StatCard
-            title="Seite-1-Platzierungen"
-            value={stats?.pageOnes || 0}
-            previousValue={stats?.prevPageOnes || 0}
-            icon={<Award className="h-4 w-4" />}
-            tooltip="Wie oft dein Profil auf der ersten Seite der Suchergebnisse angezeigt wurde. Die Reihenfolge wird zufällig gemischt."
             isLoading={isLoading}
           />
           <StatCard

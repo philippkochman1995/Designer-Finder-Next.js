@@ -199,8 +199,8 @@ export default function Designers() {
           {/* Designer Grid */}
           {!isLoading && !isError && designers && designers.length > 0 && (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {designers.map((designer, index) => (
-                <DesignerCard key={designer.id} designer={designer} index={index} />
+              {designers.map((designer) => (
+                <DesignerCard key={designer.id} designer={designer} />
               ))}
             </div>
           )}
