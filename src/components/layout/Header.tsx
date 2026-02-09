@@ -148,7 +148,7 @@ export function Header() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative hidden sm:flex">
+                    <Button variant="ghost" size="icon" className="relative">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={profile?.avatar_url || undefined} />
                         <AvatarFallback className="bg-primary text-primary-foreground text-xs">
@@ -215,7 +215,7 @@ export function Header() {
           {/* Backdrop */}
           <div className="fixed inset-0 top-16 z-40 bg-black/50 md:hidden" onClick={() => setMobileMenuOpen(false)} />
           {/* Menu panel */}
-          <div className="absolute left-0 right-0 top-full z-50 border-b bg-background shadow-lg md:hidden animate-in slide-in-from-top-2 duration-200">
+          <div className="absolute left-0 right-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background shadow-lg md:hidden animate-in slide-in-from-top-2 duration-200">
             <nav className="container flex flex-col gap-1 py-4">
               <Link
                 to="/suche"
@@ -238,6 +238,19 @@ export function Header() {
                   </span>
                 )}
               </Link>
+              {user && isDesigner && unreadCount > 0 && (
+                <Link
+                  to="/dashboard/anfragen"
+                  className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Mail className="h-4 w-4" />
+                  Kontaktanfragen
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                </Link>
+              )}
               <hr className="my-2" />
               <Link
                 to="/designer"
@@ -274,19 +287,6 @@ export function Header() {
                     >
                       <LayoutDashboard className="h-4 w-4" />
                       Dashboard
-                    </Link>
-                  )}
-                  {isDesigner && unreadCount > 0 && (
-                    <Link
-                      to="/dashboard/anfragen"
-                      className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <Mail className="h-4 w-4" />
-                      Kontaktanfragen
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                        {unreadCount > 99 ? "99+" : unreadCount}
-                      </span>
                     </Link>
                   )}
                   <button
