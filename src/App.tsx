@@ -28,6 +28,7 @@ import MembershipManager from "./pages/dashboard/MembershipManager";
 import Search from "./pages/Search";
 import Pricing from "./pages/Pricing";
 import HowItWorks from "./pages/HowItWorks";
+import WhyDesignerFinder from "./pages/WhyDesignerFinder";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/suche" element={<Search />} />
               <Route path="/preise" element={<Pricing />} />
               <Route path="/so-funktionierts" element={<HowItWorks />} />
+              <Route path="/warum-designerfinder" element={<WhyDesignerFinder />} />
               
               {/* Protected Dashboard Routes */}
               <Route
