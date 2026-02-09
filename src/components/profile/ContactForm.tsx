@@ -47,7 +47,6 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
   const { trackEvent } = useTrackEvent();
   const honeypotRef = useRef<HTMLInputElement>(null);
   const formLoadedAt = useRef(Date.now());
-  const firstName = designerName.split(' ')[0];
   const initials = designerName
     .split(' ')
     .map((n) => n[0])
@@ -75,7 +74,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
       reset();
       toast({
         title: 'Anfrage gesendet!',
-        description: `Deine Nachricht wurde an ${firstName} übermittelt.`,
+        description: `Deine Nachricht wurde an ${designerName} übermittelt.`,
       });
       return;
     }
@@ -106,7 +105,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
       reset();
       toast({
         title: 'Anfrage gesendet!',
-        description: `Deine Nachricht wurde an ${firstName} übermittelt.`,
+        description: `Deine Nachricht wurde an ${designerName} übermittelt.`,
       });
     } catch (error) {
       console.error('Contact form error:', error);
@@ -132,7 +131,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
           Anfrage gesendet!
         </h3>
         <p className="text-sm text-muted-foreground">
-          {firstName} wird sich bei dir melden.
+          {designerName} wird sich bei dir melden.
         </p>
         <Button
           variant="outline"
@@ -155,7 +154,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
           </AvatarFallback>
         </Avatar>
         <h3 className="text-lg font-semibold text-foreground">
-          {firstName} für ein Projekt anfragen
+          {designerName} für ein Projekt anfragen
         </h3>
       </div>
 

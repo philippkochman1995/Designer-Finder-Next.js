@@ -62,7 +62,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error(`Designer email not found: ${pError?.message || "no data"}`);
     }
 
-    const designerFirstName = profile.full_name?.split(" ")[0] || "Designer";
+    const designerName = profile.full_name || "Designer";
     const dashboardUrl = "https://designerfinder.at/dashboard/kontaktanfragen";
 
     const emailHtml = `
@@ -89,7 +89,7 @@ const handler = async (req: Request): Promise<Response> => {
                 Neue Kontaktanfrage
               </h2>
               <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #52525b;">
-                Hallo ${designerFirstName}, du hast eine neue Projektanfrage erhalten!
+                Hallo ${designerName}, du hast eine neue Projektanfrage erhalten!
               </p>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px; background-color: #fafafa; border-radius: 8px;">
                 <tr>

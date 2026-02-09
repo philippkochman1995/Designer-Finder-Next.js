@@ -6,12 +6,10 @@ interface ProfileBioProps {
 }
 
 export function ProfileBio({ designer }: ProfileBioProps) {
-  const firstName = designer.name.split(" ")[0];
-
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="mb-3 text-2xl font-semibold text-foreground">Über {firstName}</h2>
+        <h2 className="mb-3 text-2xl font-semibold text-foreground">Über {designer.name}</h2>
 
         {designer.bio ? (
           <p className="whitespace-pre-wrap text-muted-foreground leading-relaxed">{designer.bio}</p>

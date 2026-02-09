@@ -29,7 +29,7 @@ function formatTrend(current: number, previous: number): string {
 }
 
 function generateEmailHtml(designer: DesignerWithStats): string {
-  const firstName = designer.full_name?.split(' ')[0] || 'Designer';
+  const designerName = designer.full_name || 'Designer';
   
   return `
 <!DOCTYPE html>
@@ -40,7 +40,7 @@ function generateEmailHtml(designer: DesignerWithStats): string {
   <title>Deine Wochenstatistik</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a1a; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <h1 style="font-size: 24px; margin-bottom: 24px;">Hallo ${firstName}! 👋</h1>
+  <h1 style="font-size: 24px; margin-bottom: 24px;">Hallo ${designerName}! 👋</h1>
   
   <p style="color: #666; margin-bottom: 24px;">Hier ist dein Wochenrückblick:</p>
   
