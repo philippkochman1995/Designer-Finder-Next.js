@@ -1,14 +1,14 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import useEmblaCarousel from 'embla-carousel-react';
-import { cn } from '@/lib/utils';
-import { PROFESSIONS } from '@/lib/constants';
-import { Badge } from '@/components/ui/badge';
-import { FavoriteButton } from '@/components/favorites/FavoriteButton';
-import { useTrackEvent } from '@/hooks/useTrackEvent';
-import { canShowAwards } from '@/lib/membership';
-import type { DesignerWithPortfolio } from '@/hooks/useDesigners';
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { MapPin, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import useEmblaCarousel from "embla-carousel-react";
+import { cn } from "@/lib/utils";
+import { PROFESSIONS } from "@/lib/constants";
+import { Badge } from "@/components/ui/badge";
+import { FavoriteButton } from "@/components/favorites/FavoriteButton";
+import { useTrackEvent } from "@/hooks/useTrackEvent";
+import { canShowAwards } from "@/lib/membership";
+import type { DesignerWithPortfolio } from "@/hooks/useDesigners";
 
 interface DesignerCardProps {
   designer: DesignerWithPortfolio;
@@ -21,12 +21,15 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   const hasTrackedView = useRef(false);
   const isDragging = useRef(false);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, watchDrag: (_, evt) => {
-    // Only allow drag on touch devices to not interfere with link clicks on desktop
-    return 'touches' in evt;
-  }});
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: true,
+    watchDrag: (_, evt) => {
+      // Only allow drag on touch devices to not interfere with link clicks on desktop
+      return "touches" in evt;
+    },
+  });
 
-  const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
+  const professionLabel = PROFESSIONS.find((p) => p.id === designer.profession)?.label || designer.profession;
 
   const hasImages = designer.portfolioImages.length > 0;
   const totalImages = designer.portfolioImages.length;
@@ -39,13 +42,17 @@ export function DesignerCard({ designer }: DesignerCardProps) {
 
   useEffect(() => {
     if (!emblaApi) return;
-    emblaApi.on('select', onSelect);
+    emblaApi.on("select", onSelect);
     // Track if user swiped (to prevent link navigation)
-    emblaApi.on('pointerDown', () => { isDragging.current = false; });
-    emblaApi.on('pointerUp', () => {
+    emblaApi.on("pointerDown", () => {
+      isDragging.current = false;
+    });
+    emblaApi.on("pointerUp", () => {
       // If scroll snapped to different index, it was a swipe
     });
-    emblaApi.on('scroll', () => { isDragging.current = true; });
+    emblaApi.on("scroll", () => {
+      isDragging.current = true;
+    });
     onSelect();
   }, [emblaApi, onSelect]);
 
@@ -62,7 +69,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
             viewTimeout = window.setTimeout(() => {
               if (!hasTrackedView.current) {
-                trackEvent('view', designer.id);
+                trackEvent("view", designer.id);
                 hasTrackedView.current = true;
               }
             }, 1000);
@@ -74,7 +81,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           }
         });
       },
-      { threshold: 0.5 }
+      { threshold: 0.5 },
     );
 
     observer.observe(card);
@@ -89,34 +96,43 @@ export function DesignerCard({ designer }: DesignerCardProps) {
     e.stopPropagation();
     e.preventDefault();
     emblaApi?.scrollPrev();
-    trackEvent('slideshow', designer.id, { direction: 'prev' });
+    trackEvent("slideshow", designer.id, { direction: "prev" });
   };
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     emblaApi?.scrollNext();
-    trackEvent('slideshow', designer.id, { direction: 'next' });
+    trackEvent("slideshow", designer.id, { direction: "next" });
   };
 
   const handleDotClick = (e: React.MouseEvent, idx: number) => {
     e.stopPropagation();
     e.preventDefault();
     emblaApi?.scrollTo(idx);
-    trackEvent('slideshow', designer.id, { direction: 'dot', target: idx });
+    trackEvent("slideshow", designer.id, { direction: "dot", target: idx });
   };
 
-  const handleLinkClick = useCallback((e: React.MouseEvent) => {
-    if (isDragging.current) {
-      e.preventDefault();
-      isDragging.current = false;
-    } else {
-      trackEvent('click', designer.id);
-    }
-  }, [designer.id, trackEvent]);
+  const handleLinkClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (isDragging.current) {
+        e.preventDefault();
+        isDragging.current = false;
+      } else {
+        trackEvent("click", designer.id);
+      }
+    },
+    [designer.id, trackEvent],
+  );
 
   return (
-    <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block" onClick={handleLinkClick}>
+    <Link
+      to={`/profil/${designer.id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block"
+      onClick={handleLinkClick}
+    >
       <article ref={cardRef} className="group mb-4">
         {/* Image Slideshow */}
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
@@ -135,7 +151,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
                   ))}
                 </div>
               </div>
-              
+
               {/* Navigation Arrows */}
               {totalImages > 1 && (
                 <>
@@ -155,7 +171,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
                   </button>
                 </>
               )}
-              
+
               {/* Dots Indicator */}
               {totalImages > 1 && (
                 <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
@@ -165,7 +181,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
                       onClick={(e) => handleDotClick(e, idx)}
                       className={cn(
                         "h-2 w-2 rounded-full transition-colors",
-                        idx === currentImageIndex ? "bg-background" : "bg-background/50"
+                        idx === currentImageIndex ? "bg-background" : "bg-background/50",
                       )}
                       aria-label={`Bild ${idx + 1}`}
                     />
@@ -174,9 +190,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
               )}
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-muted-foreground">
-              Kein Bild vorhanden
-            </div>
+            <div className="flex h-full items-center justify-center text-muted-foreground">Kein Bild vorhanden</div>
           )}
 
           {/* Favorite Button */}
@@ -188,22 +202,22 @@ export function DesignerCard({ designer }: DesignerCardProps) {
         {/* Card Content */}
         <div className="pt-4">
           {/* Name & Badges */}
-          <div className="mb-2 flex flex-wrap items-center gap-2">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
-            
+
             {designer.isVerified && (
               <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary">
                 <Check className="h-3 w-3 text-primary-foreground" />
               </div>
             )}
-            
+
             {/* Only show award badge for Plus+ tiers */}
             {designer.isAwardWinner && canShowAwards(designer.membershipTier) && (
               <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-700">
                 Preisgekrönter Designer
               </Badge>
             )}
-            
+
             {designer.isStudent && (
               <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
                 Student
@@ -212,18 +226,23 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           </div>
 
           {/* Profession & Details */}
-          <p className="mb-2 text-sm text-muted-foreground">
+          <p className="mb-1 text-sm text-muted-foreground">
             {professionLabel} · {designer.budget}
-            {designer.experienceVerified && designer.yearsExperience && ` · ${designer.yearsExperience} Jahre Erfahrung`}
+            {designer.experienceVerified &&
+              designer.yearsExperience &&
+              ` · ${designer.yearsExperience} Jahre Erfahrung`}
           </p>
 
           {/* Tagline */}
-          <p className="mb-3 text-sm text-foreground">{designer.tagline || 'Kein Slogan vorhanden'}</p>
+          <p className="mb-1 text-sm text-foreground">{designer.tagline || "Kein Slogan vorhanden"}</p>
 
           {/* Location */}
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <MapPin className="h-4 w-4" />
-            <span>{designer.street || 'Adresse nicht angegeben'}{designer.bundesland ? `, ${designer.bundesland}` : ''}</span>
+            <span>
+              {designer.street || "Adresse nicht angegeben"}
+              {designer.bundesland ? `, ${designer.bundesland}` : ""}
+            </span>
           </div>
         </div>
       </article>
