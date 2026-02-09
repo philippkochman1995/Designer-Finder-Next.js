@@ -1,36 +1,59 @@
 
 
-## Anpassungen an der Preistabelle (PricingTable)
+# Spamschutz fuer das Kontaktformular
 
-### 1. Features entfernen
-- **Branchen-Match** und **Internationaler Markt** werden aus der `FEATURE_LABELS`-Liste entfernt, sodass sie in keiner Tier-Karte mehr angezeigt werden.
+## Ausgangslage
 
-### 2. Standorte mit konkreten Angaben
-- Das Feature "Mehrere Standorte" wird umbenannt und tier-spezifisch dargestellt:
-  - **Free / Plus**: X-Icon, "1 Standort" (ausgegraut)
-  - **Studio**: Check-Icon, "2 Standorte (z.B. Wien und Graz)"
-  - **Agency**: Check-Icon, "3 Standorte"
-- Dazu wird `multipleLocations` in `membership.ts` von `boolean` auf eine Zahl umgestellt (free: 1, plus: 1, studio: 2, agency: 3), und die Anzeige-Logik in der PricingTable entsprechend angepasst.
+Das Kontaktformular hat bereits serverseitiges Rate-Limiting in der Datenbank:
+- Max 5 Anfragen pro Sender-E-Mail an denselben Designer pro Stunde
+- Max 10 Anfragen pro Sender-E-Mail insgesamt pro Stunde
 
-### 3. Tooltip bei "Bevorzugtes Ranking"
-- Neben dem Text "Bevorzugtes Ranking" erscheint ein kleines, dezentes Info-Icon (Lucide `Info`, grau, ca. 14px) mit einem Tooltip.
-- Tooltip-Text (sinngemäss): *"Plus-, Studio- und Agency-Profile werden in den Suchergebnissen immer vor Free-Profilen angezeigt. Innerhalb jeder Gruppe wird die Reihenfolge zufällig gemischt -- es gibt kein festes Ranking."*
-- Verwendet die bereits vorhandenen `Tooltip`-Komponenten aus `@radix-ui/react-tooltip`.
+Was fehlt: Ein clientseitiger Schutz gegen automatisierte Bot-Anfragen, damit Spam gar nicht erst die Datenbank erreicht.
 
-### Technische Details
+## Loesung: Honeypot-Feld + Zeitpruefung
 
-**Dateien die geaendert werden:**
+Zwei bewaehrte, benutzerfreundliche Anti-Bot-Massnahmen (kein nerviges CAPTCHA noetig):
 
-1. **`src/lib/membership.ts`**
-   - `multipleLocations` von `boolean` auf `number` aendern (1, 1, 2, 3)
-   - `industryMatch` und `internationalMarket` koennen aus dem features-Interface entfernt werden
+### 1. Honeypot-Feld
+Ein unsichtbares Formularfeld, das fuer echte Benutzer nicht sichtbar ist. Bots fuellen es automatisch aus -- wenn es einen Wert hat, wird die Anfrage abgelehnt.
 
-2. **`src/components/dashboard/PricingTable.tsx`**
-   - `FEATURE_LABELS`: Eintraege fuer `industryMatch` und `internationalMarket` entfernen
-   - `multipleLocations`-Eintrag wird zu einer Custom-Render-Zeile mit tier-spezifischem Text:
-     - Wert 1: ausgegraut "1 Standort"
-     - Wert 2: "2 Standorte (z.B. Wien und Graz)"
-     - Wert 3: "3 Standorte"
-   - Import von `Info` aus lucide-react, `Tooltip/TooltipTrigger/TooltipContent/TooltipProvider` aus UI-Komponenten
-   - Bei "Bevorzugtes Ranking" ein `Info`-Icon mit Tooltip einfuegen
+### 2. Zeitpruefung (Submission Timing)
+Ein Mensch braucht mindestens ein paar Sekunden, um ein Formular auszufuellen. Wenn das Formular in unter 3 Sekunden abgeschickt wird, ist es hoechstwahrscheinlich ein Bot.
+
+## Aenderungen
+
+### Datei: `src/components/profile/ContactForm.tsx`
+
+- Ein verstecktes Honeypot-Input-Feld hinzufuegen (z.B. `website`), das per CSS unsichtbar gemacht wird (`position: absolute; left: -9999px`)
+- Einen Zeitstempel beim Laden des Formulars speichern
+- Vor dem Absenden pruefen:
+  - Honeypot-Feld muss leer sein
+  - Mindestens 3 Sekunden seit Laden des Formulars vergangen
+- Bei Verdacht auf Bot: Fake-Erfolgsmeldung anzeigen (damit der Bot denkt, es hat funktioniert), aber nichts an die Datenbank senden
+
+## Technische Details
+
+```text
+Formular geladen
+      |
+      v
+Zeitstempel gespeichert (useRef)
+      |
+      v
+Benutzer fuellt Formular aus
+      |
+      v
+Submit geklickt
+      |
+      +-- Honeypot-Feld ausgefuellt? --> Fake-Erfolg (kein DB-Insert)
+      |
+      +-- Weniger als 3 Sekunden? --> Fake-Erfolg (kein DB-Insert)
+      |
+      +-- Alles OK --> Normaler Submit an Datenbank
+```
+
+- Das Honeypot-Feld wird NICHT ins Zod-Schema aufgenommen (es wird separat via `useRef` geprueft)
+- Die Zeitpruefung nutzt ebenfalls `useRef` mit `Date.now()`
+- Keine zusaetzlichen Abhaengigkeiten noetig
+- Kein CAPTCHA, keine externe Services -- komplett kostenfrei und datenschutzfreundlich
 
