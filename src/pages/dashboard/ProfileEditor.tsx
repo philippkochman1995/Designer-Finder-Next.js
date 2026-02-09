@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Briefcase, Trophy } from 'lucide-react';
+import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Trophy } from 'lucide-react';
 import { canShowAwards } from '@/lib/membership';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -553,42 +553,6 @@ export default function ProfileEditor() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <VerificationUploadCard
-              type="experience"
-              title="Berufserfahrung verifizieren"
-              description="Zeige Kund:innen deine Berufserfahrung und werde häufiger gefunden, indem du diese von Designer Finder verifizieren lässt."
-              uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, seit wann du selbstständig bist (z.B. Gewerbeschein, Firmenbuchauszug, SVS-Bescheid)."
-              icon={<Briefcase className="h-4 w-4" />}
-              designerId={fullDesignerProfile.id}
-              isVerified={fullDesignerProfile.experience_verified}
-              currentStatus={getRequestByType('experience')?.status}
-              adminNotes={getRequestByType('experience')?.adminNotes}
-              verifiedYearsExperience={fullDesignerProfile.years_experience}
-              onSubmit={async (documentPath) => {
-                await createRequest({
-                  designerId: fullDesignerProfile.id,
-                  type: 'experience',
-                  documentUrl: documentPath,
-                });
-                toast({
-                  title: 'Anfrage eingereicht',
-                  description: 'Dein Dokument wird geprüft. Du wirst benachrichtigt, sobald die Prüfung abgeschlossen ist.',
-                });
-              }}
-              onDelete={async () => {
-                const request = getRequestByType('experience');
-                if (request) {
-                  await deleteRequest(request.id);
-                  toast({
-                    title: 'Anfrage gelöscht',
-                    description: 'Deine Verifizierungsanfrage wurde gelöscht.',
-                  });
-                }
-              }}
-              isSubmitting={isCreating}
-              disabled={isLoading || isDeleting}
-            />
-
             <VerificationUploadCard
               type="student"
               title="Student:in verifizieren"
