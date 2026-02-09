@@ -45,6 +45,11 @@ export function Footer() {
             <h4 className="font-display font-semibold">Für Designer</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
+                <Link to="/so-funktionierts" className="hover:text-foreground transition-colors">
+                  So funktioniert's
+                </Link>
+              </li>
+              <li>
                 <Link to="/registrieren" className="hover:text-foreground transition-colors">
                   Profil erstellen
                 </Link>
