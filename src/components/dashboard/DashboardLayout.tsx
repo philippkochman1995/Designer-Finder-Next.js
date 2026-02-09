@@ -23,9 +23,9 @@ export function DashboardLayout() {
             <SidebarTrigger />
             <div className="flex-1" />
             <div className="flex items-center gap-3">
-              {!subLoading && tier !== 'free' && (
-                <Badge variant="outline" className="gap-1 border-primary text-primary">
-                  <Crown className="h-3 w-3" />
+              {!subLoading && (
+                <Badge variant="outline" className={`gap-1 ${tier !== 'free' ? 'border-primary text-primary' : 'border-muted-foreground text-muted-foreground'}`}>
+                  {tier !== 'free' && <Crown className="h-3 w-3" />}
                   {tierConfig.displayName}
                 </Badge>
               )}
