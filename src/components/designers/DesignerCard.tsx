@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { cn } from '@/lib/utils';
 import { PROFESSIONS } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
@@ -18,11 +19,35 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   const { trackEvent } = useTrackEvent();
   const cardRef = useRef<HTMLElement>(null);
   const hasTrackedView = useRef(false);
+  const isDragging = useRef(false);
+
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, watchDrag: (_, evt) => {
+    // Only allow drag on touch devices to not interfere with link clicks on desktop
+    return 'touches' in evt;
+  }});
 
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
 
   const hasImages = designer.portfolioImages.length > 0;
   const totalImages = designer.portfolioImages.length;
+
+  // Sync embla selected index
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCurrentImageIndex(emblaApi.selectedScrollSnap());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    emblaApi.on('select', onSelect);
+    // Track if user swiped (to prevent link navigation)
+    emblaApi.on('pointerDown', () => { isDragging.current = false; });
+    emblaApi.on('pointerUp', () => {
+      // If scroll snapped to different index, it was a swipe
+    });
+    emblaApi.on('scroll', () => { isDragging.current = true; });
+    onSelect();
+  }, [emblaApi, onSelect]);
 
   // Viewport tracking with IntersectionObserver
   useEffect(() => {
@@ -35,7 +60,6 @@ export function DesignerCard({ designer }: DesignerCardProps) {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-            // Track view after 1 second of 50% visibility
             viewTimeout = window.setTimeout(() => {
               if (!hasTrackedView.current) {
                 trackEvent('view', designer.id);
@@ -64,84 +88,53 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   const handlePrevImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
+    emblaApi?.scrollPrev();
     trackEvent('slideshow', designer.id, { direction: 'prev' });
   };
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
+    emblaApi?.scrollNext();
     trackEvent('slideshow', designer.id, { direction: 'next' });
   };
 
   const handleDotClick = (e: React.MouseEvent, idx: number) => {
     e.stopPropagation();
     e.preventDefault();
-    setCurrentImageIndex(idx);
+    emblaApi?.scrollTo(idx);
     trackEvent('slideshow', designer.id, { direction: 'dot', target: idx });
   };
 
-  const handleCardClick = () => {
-    trackEvent('click', designer.id);
-  };
-
-  // Touch swipe support for image slideshow
-  const touchStartX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
-  const swiped = useRef(false);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    swiped.current = false;
-  }, []);
-
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (touchStartX.current === null || touchStartY.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    const dy = e.changedTouches[0].clientY - touchStartY.current;
-    // Only swipe if horizontal movement > 40px and greater than vertical
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) && totalImages > 1) {
-      e.preventDefault();
-      swiped.current = true;
-      if (dx < 0) {
-        setCurrentImageIndex((prev) => (prev === totalImages - 1 ? 0 : prev + 1));
-        trackEvent('slideshow', designer.id, { direction: 'swipe_next' });
-      } else {
-        setCurrentImageIndex((prev) => (prev === 0 ? totalImages - 1 : prev - 1));
-        trackEvent('slideshow', designer.id, { direction: 'swipe_prev' });
-      }
-    }
-    touchStartX.current = null;
-    touchStartY.current = null;
-  }, [totalImages, designer.id, trackEvent]);
-
   const handleLinkClick = useCallback((e: React.MouseEvent) => {
-    if (swiped.current) {
+    if (isDragging.current) {
       e.preventDefault();
-      swiped.current = false;
+      isDragging.current = false;
     } else {
-      handleCardClick();
+      trackEvent('click', designer.id);
     }
-  }, []);
+  }, [designer.id, trackEvent]);
 
   return (
     <Link to={`/profil/${designer.id}`} target="_blank" rel="noopener noreferrer" className="block" onClick={handleLinkClick}>
       <article ref={cardRef} className="group mb-4">
         {/* Image Slideshow */}
-        <div
-          className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
           {hasImages ? (
             <>
-              <img
-                src={designer.portfolioImages[currentImageIndex].url}
-                alt={`Portfolio von ${designer.name}`}
-                className="h-full w-full object-cover"
-              />
+              <div className="overflow-hidden h-full" ref={emblaRef}>
+                <div className="flex h-full">
+                  {designer.portfolioImages.map((image, index) => (
+                    <div key={index} className="min-w-0 flex-[0_0_100%] h-full">
+                      <img
+                        src={image.url}
+                        alt={`Portfolio von ${designer.name}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
               
               {/* Navigation Arrows */}
               {totalImages > 1 && (
