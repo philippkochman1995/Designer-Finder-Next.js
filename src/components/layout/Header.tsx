@@ -80,7 +80,7 @@ export function Header() {
               to="/warum-designerfinder"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Warum DesignerFinder
+              So funktioniert's
             </Link>
           </nav>
         </div>
