@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useUnreadContactRequests } from '@/hooks/useUnreadContactRequests';
 import { Badge } from '@/components/ui/badge';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const menuItems = [
   { title: 'Profil', url: '/dashboard/profil', icon: User },
@@ -30,9 +31,16 @@ export function DashboardSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { signOut, profile } = useAuth();
-  const { state } = useSidebar();
+  const { state, setOpenMobile } = useSidebar();
   const collapsed = state === 'collapsed';
   const { unreadCount } = useUnreadContactRequests();
+  const isMobile = useIsMobile();
+
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const handleLogout = async () => {
     await signOut();
@@ -70,7 +78,7 @@ export function DashboardSidebar() {
                     isActive={isActive(item.url)}
                     tooltip={item.title}
                   >
-                    <Link to={item.url} className="flex items-center justify-between">
+                    <Link to={item.url} className="flex items-center justify-between" onClick={handleLinkClick}>
                       <span className="flex items-center gap-2">
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
@@ -95,7 +103,7 @@ export function DashboardSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Zur Startseite">
-                  <Link to="/">
+                  <Link to="/" onClick={handleLinkClick}>
                     <Home className="h-4 w-4" />
                     <span>Zur Startseite</span>
                   </Link>
