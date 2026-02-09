@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -8,6 +9,23 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const ALLOWED_ORIGINS = [
+  'https://designer-finder.com',
+  'https://www.designer-finder.com',
+  'https://designerfinder.at',
+  'https://www.designerfinder.at',
+];
+
+// Also allow preview/dev URLs
+function isAllowedUrl(url: string): boolean {
+  if (ALLOWED_ORIGINS.some(origin => url.startsWith(origin))) return true;
+  // Allow Lovable preview URLs
+  if (url.match(/^https:\/\/[a-z0-9-]+\.lovable\.app\//)) return true;
+  // Allow localhost for development
+  if (url.startsWith('http://localhost:')) return true;
+  return false;
+}
+
 interface EmailRequest {
   email: string;
   name: string;
@@ -15,18 +33,61 @@ interface EmailRequest {
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    // Require auth - only authenticated users who just signed up should trigger this
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const token = authHeader.replace('Bearer ', '');
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: claims, error: claimsError } = await supabase.auth.getClaims(token);
+    if (claimsError || !claims?.claims?.sub) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { email, name, confirmationUrl }: EmailRequest = await req.json();
 
-    // Validate required fields
     if (!email || !name || !confirmationUrl) {
       throw new Error("Missing required fields: email, name, confirmationUrl");
     }
+
+    // Validate URL is from allowed origins
+    if (!isAllowedUrl(confirmationUrl)) {
+      throw new Error("Invalid confirmation URL");
+    }
+
+    // Ensure the authenticated user's email matches the requested email
+    const userEmail = claims.claims.email;
+    if (userEmail && userEmail.toLowerCase() !== email.toLowerCase()) {
+      return new Response(
+        JSON.stringify({ error: 'Email mismatch' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Sanitize name for HTML injection
+    const safeName = name.replace(/[<>"'&]/g, (c: string) => {
+      const map: Record<string, string> = { '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '&': '&amp;' };
+      return map[c] || c;
+    });
 
     const emailHtml = `
 <!DOCTYPE html>
@@ -41,24 +102,19 @@ const handler = async (req: Request): Promise<Response> => {
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 500px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
-          <!-- Header -->
           <tr>
             <td style="padding: 40px 40px 30px; text-align: center; border-bottom: 1px solid #e4e4e7;">
               <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #18181b;">Designer Finder</h1>
             </td>
           </tr>
-          
-          <!-- Content -->
           <tr>
             <td style="padding: 40px;">
               <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #18181b;">
-                Hallo ${name}!
+                Hallo ${safeName}!
               </h2>
               <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #52525b;">
                 Vielen Dank für deine Registrierung bei Designer Finder. Bitte bestätige deine E-Mail-Adresse, um dein Konto zu aktivieren.
               </p>
-              
-              <!-- CTA Button -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="center" style="padding: 8px 0 32px;">
@@ -69,7 +125,6 @@ const handler = async (req: Request): Promise<Response> => {
                   </td>
                 </tr>
               </table>
-              
               <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #71717a;">
                 Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:
               </p>
@@ -78,8 +133,6 @@ const handler = async (req: Request): Promise<Response> => {
               </p>
             </td>
           </tr>
-          
-          <!-- Footer -->
           <tr>
             <td style="padding: 24px 40px; background-color: #fafafa; border-top: 1px solid #e4e4e7; border-radius: 0 0 12px 12px;">
               <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #a1a1aa; text-align: center;">
