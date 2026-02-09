@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, Menu, ChevronDown, User, LogOut, LayoutDashboard, Search, Mail } from "lucide-react";
+import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MARKETS, PROFESSIONS, type Market } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -88,14 +87,14 @@ export function Header() {
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-3">
-          {/* Search */}
+          {/* Search - desktop only */}
           <Link to="/suche" className="hidden sm:block">
             <Button variant="ghost" size="icon">
               <Search className="h-5 w-5" />
             </Button>
           </Link>
 
-          {/* Market Selector */}
+          {/* Market Selector - desktop only */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="hidden sm:flex gap-1">
@@ -119,8 +118,8 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Favorites */}
-          <Link to="/merkliste">
+          {/* Favorites - desktop only */}
+          <Link to="/merkliste" className="hidden md:block">
             <Button variant="ghost" size="icon" className="relative">
               <Heart className="h-5 w-5" />
               {favoritesCount > 0 && (
@@ -131,7 +130,7 @@ export function Header() {
             </Button>
           </Link>
 
-          {/* Unread Contact Requests - hidden on mobile, shown in sheet menu instead */}
+          {/* Unread Contact Requests - desktop only */}
           {user && isDesigner && unreadCount > 0 && (
             <Link to="/dashboard/anfragen" className="hidden sm:block">
               <Button variant="ghost" size="icon" className="relative">
@@ -149,7 +148,7 @@ export function Header() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative">
+                    <Button variant="ghost" size="icon" className="relative hidden sm:flex">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={profile?.avatar_url || undefined} />
                         <AvatarFallback className="bg-primary text-primary-foreground text-xs">
@@ -204,102 +203,121 @@ export function Header() {
           )}
 
           {/* Mobile Menu Toggle */}
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(true)}>
-            <Menu className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
       </div>
 
-      {/* Mobile Menu as Sheet Overlay */}
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="right" className="w-[300px] sm:w-[350px] overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle className="text-left">Menü</SheetTitle>
-          </SheetHeader>
-          <nav className="flex flex-col gap-2 mt-6">
-            <Link
-              to="/suche"
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent flex items-center gap-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Search className="h-4 w-4" />
-              Suche
-            </Link>
-            <Link
-              to="/designer"
-              className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-accent"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Alle Designer
-            </Link>
-            {PROFESSIONS.map((p) => (
+      {/* Mobile Menu - drops down below header */}
+      {mobileMenuOpen && (
+        <>
+          {/* Backdrop */}
+          <div className="fixed inset-0 top-16 z-40 bg-black/50 md:hidden" onClick={() => setMobileMenuOpen(false)} />
+          {/* Menu panel */}
+          <div className="absolute left-0 right-0 top-full z-50 border-b bg-background shadow-lg md:hidden animate-in slide-in-from-top-2 duration-200">
+            <nav className="container flex flex-col gap-1 py-4">
               <Link
-                key={p.id}
-                to={`/designer?profession=${p.id}`}
-                className="rounded-md px-3 py-2 pl-6 text-sm font-medium hover:bg-accent"
+                to="/suche"
+                className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                {p.label}
+                <Search className="h-4 w-4" />
+                Suche
               </Link>
-            ))}
-            <Link
-              to="/warum-designerfinder"
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Warum DesignerFinder
-            </Link>
-            <hr className="my-2" />
-            {user ? (
-              <>
-                {isDesigner && (
-                  <Link
-                    to="/dashboard"
-                    className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Dashboard
-                  </Link>
+              <Link
+                to="/merkliste"
+                className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Heart className="h-4 w-4" />
+                Merkliste
+                {favoritesCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {favoritesCount > 99 ? "99+" : favoritesCount}
+                  </span>
                 )}
-                {isDesigner && unreadCount > 0 && (
-                  <Link
-                    to="/dashboard/anfragen"
-                    className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent flex items-center gap-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Kontaktanfragen
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  </Link>
-                )}
-                <button
-                  onClick={() => {
-                    handleLogout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 text-left"
+              </Link>
+              <hr className="my-2" />
+              <Link
+                to="/designer"
+                className="rounded-md px-3 py-2.5 text-sm font-semibold hover:bg-accent"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Alle Designer
+              </Link>
+              {PROFESSIONS.map((p) => (
+                <Link
+                  key={p.id}
+                  to={`/designer?profession=${p.id}`}
+                  className="rounded-md px-3 py-2.5 pl-6 text-sm font-medium hover:bg-accent"
+                  onClick={() => setMobileMenuOpen(false)}
                 >
-                  Abmelden
-                </button>
-              </>
-            ) : (
-              <div className="flex flex-col gap-2 px-3">
-                <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="outline" className="w-full" size="sm">
-                    Anmelden
-                  </Button>
+                  {p.label}
                 </Link>
-                <Link to="/registrieren" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full" size="sm">
-                    Beitreten
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </nav>
-        </SheetContent>
-      </Sheet>
+              ))}
+              <Link
+                to="/warum-designerfinder"
+                className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Warum DesignerFinder
+              </Link>
+              <hr className="my-2" />
+              {user ? (
+                <>
+                  {isDesigner && (
+                    <Link
+                      to="/dashboard"
+                      className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      Dashboard
+                    </Link>
+                  )}
+                  {isDesigner && unreadCount > 0 && (
+                    <Link
+                      to="/dashboard/anfragen"
+                      className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent flex items-center gap-2"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Mail className="h-4 w-4" />
+                      Kontaktanfragen
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    </Link>
+                  )}
+                  <button
+                    onClick={() => {
+                      handleLogout();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="rounded-md px-3 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 text-left flex items-center gap-2"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Abmelden
+                  </button>
+                </>
+              ) : (
+                <div className="flex gap-2 px-3 pt-1">
+                  <Link to="/login" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="outline" className="w-full" size="sm">
+                      Anmelden
+                    </Button>
+                  </Link>
+                  <Link to="/registrieren" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                    <Button className="w-full" size="sm">
+                      Beitreten
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </nav>
+          </div>
+        </>
+      )}
     </header>
   );
 }
