@@ -121,7 +121,7 @@ export function PortfolioGallery({ images, designerName }: PortfolioGalleryProps
                 key={image.id}
                 onClick={() => onThumbClick(index)}
                 className={cn(
-                  'min-w-0 flex-[0_0_80px] overflow-hidden rounded-lg border-2 transition-colors',
+                  'min-w-0 flex-[0_0_56px] sm:flex-[0_0_80px] overflow-hidden rounded-lg border-2 transition-colors',
                   index === selectedIndex
                     ? 'border-primary'
                     : 'border-transparent hover:border-muted-foreground/30'
