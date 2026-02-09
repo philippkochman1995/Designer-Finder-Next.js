@@ -10,6 +10,7 @@ interface SubscriptionData {
   tier: MembershipTier;
   subscription_end: string | null;
   price_id: string | null;
+  cancel_at_period_end: boolean;
 }
 
 export function useSubscription() {
@@ -22,7 +23,7 @@ export function useSubscription() {
     queryKey: ['subscription', user?.id],
     queryFn: async (): Promise<SubscriptionData> => {
       if (!session?.access_token) {
-        return { subscribed: false, tier: 'free', subscription_end: null, price_id: null };
+        return { subscribed: false, tier: 'free', subscription_end: null, price_id: null, cancel_at_period_end: false };
       }
 
       const { data, error } = await supabase.functions.invoke('check-subscription', {
@@ -33,7 +34,7 @@ export function useSubscription() {
 
       if (error) {
         console.error('Error checking subscription:', error);
-        return { subscribed: false, tier: 'free', subscription_end: null, price_id: null };
+        return { subscribed: false, tier: 'free', subscription_end: null, price_id: null, cancel_at_period_end: false };
       }
 
       return {
@@ -41,6 +42,7 @@ export function useSubscription() {
         tier: (data.tier as MembershipTier) || 'free',
         subscription_end: data.subscription_end,
         price_id: data.price_id,
+        cancel_at_period_end: data.cancel_at_period_end ?? false,
       };
     },
     enabled: !!user && !!session,
@@ -150,6 +152,7 @@ export function useSubscription() {
     tier: data?.tier ?? 'free',
     subscriptionEnd: data?.subscription_end,
     priceId: data?.price_id,
+    cancelAtPeriodEnd: data?.cancel_at_period_end ?? false,
     isLoading,
     refetch,
     createCheckout,
