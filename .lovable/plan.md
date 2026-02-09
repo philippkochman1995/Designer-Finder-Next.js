@@ -1,40 +1,43 @@
 
-# Ungelesene Kontaktanfragen: Badge im Header und Dashboard-Sidebar
+# Mobile UX: Hamburger-Menue als Overlay + Filter als Fullscreen-Sheet
 
-## Uebersicht
+## 1. Hamburger-Menue als Overlay
 
-Ein neuer Hook `useUnreadContactRequests` liefert die Anzahl ungelesener Kontaktanfragen. Diese Zahl wird an zwei Stellen angezeigt:
+**Aktuell:** Das mobile Menue schiebt den Content nach unten (inline `div` unter dem Header).
 
-1. **Header** (rechts oben): Ein Brief-Icon (Mail) mit rotem Badge -- analog zum Herz-Icon der Merkliste, nur mit rotem Hintergrund. Klick fuehrt direkt zu `/dashboard/anfragen`. Nur fuer eingeloggte Designer sichtbar.
+**Neu:** Das Menue oeffnet sich als Sheet/Overlay von rechts (oder links), das ueber dem Content liegt. Verwendet wird die bereits vorhandene `Sheet`-Komponente (`src/components/ui/sheet.tsx`).
 
-2. **Dashboard-Sidebar**: Beim Menuepunkt "Kontaktanfragen" wird die Zahl in einem roten Badge angezeigt (z.B. "Kontaktanfragen (3)").
+- Der Hamburger-Button oeffnet ein `Sheet` mit `side="right"`
+- Inhalt bleibt identisch (Navigation, Auth-Buttons, Kontaktanfragen-Badge)
+- Der Content dahinter wird nicht verschoben, nur abgedunkelt (Overlay)
+- Schliessen per X-Button oder Klick auf Overlay
 
-## Aenderungen
+## 2. Filter als Fullscreen-Sheet auf Mobile
 
-### 1. Neuer Hook: `src/hooks/useUnreadContactRequests.ts`
+**Aktuell:** Filter oeffnen sich als `Collapsible`, das den Content nach unten schiebt. Bundesland/Budget/Branchen nutzen kleine Dropdown-Menues, die auf Mobile schwer zu bedienen sind.
 
-- Fragt `contact_requests` ab: `SELECT count` mit `is_read = false` und `designer_id = designerProfile.id`
-- Gibt `unreadCount` zurueck (Zahl)
-- Nutzt `useAuth()` fuer die `designerProfile.id`
-- Aktualisiert sich beim Mount und kann manuell refreshed werden
-- Gibt 0 zurueck, wenn kein Designer-Profil vorhanden
+**Neu:** Klick auf "Filter" oeffnet ein `Sheet` mit `side="bottom"` (oder ein `Drawer` via vaul, ebenfalls bereits installiert), das fast den ganzen Bildschirm einnimmt.
 
-### 2. Header anpassen: `src/components/layout/Header.tsx`
+- Innerhalb des Sheets: Alle Filteroptionen werden als scrollbare Listen mit Checkboxen dargestellt (keine Dropdown-Menues mehr auf Mobile)
+- Bundeslaender, Budget-Stufen und Branchen werden jeweils als eigene Accordion-Sektionen angezeigt mit Checkbox-Listen
+- Toggles fuer "Preisgekroente Designer" und "Studierende" bleiben als Switch
+- Unten im Sheet: "Ergebnisse anzeigen"-Button und "Alle Filter loeschen"-Link
+- Active-Filter-Pills bleiben ausserhalb des Sheets sichtbar
 
-- Zwischen Merkliste-Icon und User-Avatar: neues Mail-Icon mit rotem Badge
-- Nur sichtbar wenn `user` eingeloggt UND `isDesigner` true UND `unreadCount > 0`
-- Badge-Styling: `bg-destructive text-destructive-foreground` (rot) statt `bg-primary`
-- Link zu `/dashboard/anfragen`
-- Auch im Mobile-Menue einen Eintrag mit Badge hinzufuegen
+## Betroffene Dateien
 
-### 3. Dashboard-Sidebar anpassen: `src/components/dashboard/DashboardSidebar.tsx`
+### `src/components/layout/Header.tsx`
+- Mobiles Menue von inline `div` auf `Sheet` (side="right") umbauen
+- `mobileMenuOpen` State wird durch Sheet `open`-Prop gesteuert
+- Bestehende Links und Auth-Bereich wandern in `SheetContent`
 
-- Den Hook `useUnreadContactRequests` einbinden
-- Beim Menuepunkt "Kontaktanfragen" ein rotes Badge mit der Zahl anzeigen (rechts neben dem Text)
-- Badge nur sichtbar wenn `unreadCount > 0`
+### `src/components/designers/FilterBar.tsx`
+- Mobile-Zweig: `Collapsible` ersetzen durch `Drawer` (vaul, bereits installiert) -- oeffnet sich von unten, fast fullscreen
+- Innerhalb des Drawers: Statt `DropdownMenu` werden die Optionen direkt als Checkbox-Listen in Accordion-Sektionen gerendert
+- "Ergebnisse anzeigen"-Button unten im Drawer zum Schliessen
+- Desktop-Ansicht bleibt voellig unveraendert
 
-### Technische Details
-
-- Der Hook nutzt eine einfache `supabase.from('contact_requests').select('id', { count: 'exact', head: true }).eq('is_read', false).eq('designer_id', ...)` Abfrage -- effizient da nur der Count geladen wird
-- Kein Realtime noetig, ein einfacher Fetch beim Mount reicht (aktualisiert sich bei Navigation)
-- Bestehende RLS-Policies decken den Zugriff bereits ab (Designer koennen eigene Anfragen lesen)
+### Keine neuen Dateien noetig
+- `Sheet` und `Drawer` Komponenten sind bereits vorhanden
+- `Accordion` Komponente ist bereits vorhanden
+- `Checkbox` Komponente ist bereits vorhanden
