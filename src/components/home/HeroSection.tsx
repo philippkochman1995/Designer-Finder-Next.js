@@ -13,7 +13,7 @@ export function HeroSection() {
   const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevel[]>([]);
 
   const toggleProfession = (id: Profession) => {
-    setSelectedProfessions((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+    setSelectedProfessions((prev) => (prev.includes(id) ? [] : [id]));
   };
 
   const toggleBudget = (budget: BudgetLevel) => {
