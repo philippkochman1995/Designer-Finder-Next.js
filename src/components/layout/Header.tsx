@@ -1,22 +1,22 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MARKETS, PROFESSIONS, type Market } from '@/lib/constants';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
-import { useFavorites } from '@/contexts/FavoritesContext';
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { MARKETS, PROFESSIONS, type Market } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFavorites } from "@/contexts/FavoritesContext";
 
 export function Header() {
-  const [market, setMarket] = useState<Market>('AT');
+  const [market, setMarket] = useState<Market>("AT");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, profile, isDesigner, signOut, isLoading } = useAuth();
   const { count: favoritesCount } = useFavorites();
@@ -24,15 +24,15 @@ export function Header() {
 
   const handleLogout = async () => {
     await signOut();
-    navigate('/');
+    navigate("/");
   };
 
   const getInitials = (name: string | null | undefined) => {
-    if (!name) return 'U';
+    if (!name) return "U";
     return name
-      .split(' ')
+      .split(" ")
       .map((n) => n[0])
-      .join('')
+      .join("")
       .toUpperCase()
       .slice(0, 2);
   };
@@ -46,9 +46,7 @@ export function Header() {
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
               <span className="text-lg font-bold text-primary-foreground">DF</span>
             </div>
-            <span className="font-display text-xl font-bold tracking-tight">
-              DesignerFinder
-            </span>
+            <span className="font-display text-xl font-bold tracking-tight">DesignerFinder</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -76,8 +74,8 @@ export function Header() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Link 
-              to="/warum-designerfinder" 
+            <Link
+              to="/warum-designerfinder"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Warum DesignerFinder
@@ -108,10 +106,7 @@ export function Header() {
                 <span className="mr-2">🇦🇹</span>
                 Österreich
               </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled
-                className="flex flex-col items-start gap-0.5 opacity-50 cursor-not-allowed"
-              >
+              <DropdownMenuItem disabled className="flex flex-col items-start gap-0.5 opacity-50 cursor-not-allowed">
                 <div className="flex items-center">
                   <span className="mr-2 grayscale">🇩🇪</span>
                   Deutschland
@@ -127,7 +122,7 @@ export function Header() {
               <Heart className="h-5 w-5" />
               {favoritesCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                  {favoritesCount > 99 ? '99+' : favoritesCount}
+                  {favoritesCount > 99 ? "99+" : favoritesCount}
                 </span>
               )}
             </Button>
@@ -150,7 +145,7 @@ export function Header() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
                     <div className="px-2 py-1.5">
-                      <p className="text-sm font-medium">{profile?.full_name || 'Benutzer'}</p>
+                      <p className="text-sm font-medium">{profile?.full_name || "Benutzer"}</p>
                       <p className="text-xs text-muted-foreground">{profile?.email}</p>
                     </div>
                     <DropdownMenuSeparator />
@@ -186,9 +181,7 @@ export function Header() {
                     </Button>
                   </Link>
                   <Link to="/registrieren">
-                    <Button size="sm">
-                      Beitreten
-                    </Button>
+                    <Button size="sm">Als Designer:in eintragen</Button>
                   </Link>
                 </div>
               )}
@@ -196,12 +189,7 @@ export function Header() {
           )}
 
           {/* Mobile Menu Toggle */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
@@ -211,8 +199,8 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="border-t md:hidden">
           <nav className="container flex flex-col gap-2 py-4">
-            <Link 
-              to="/designer" 
+            <Link
+              to="/designer"
               className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-accent"
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -228,8 +216,8 @@ export function Header() {
                 {p.label}
               </Link>
             ))}
-            <Link 
-              to="/warum-designerfinder" 
+            <Link
+              to="/warum-designerfinder"
               className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -239,8 +227,8 @@ export function Header() {
             {user ? (
               <>
                 {isDesigner && (
-                  <Link 
-                    to="/dashboard" 
+                  <Link
+                    to="/dashboard"
                     className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
                     onClick={() => setMobileMenuOpen(false)}
                   >
