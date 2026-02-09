@@ -1,61 +1,40 @@
 
+# Ungelesene Kontaktanfragen: Badge im Header und Dashboard-Sidebar
 
-# E-Mail-Benachrichtigung bei neuen Kontaktanfragen
+## Uebersicht
 
-## Problem
+Ein neuer Hook `useUnreadContactRequests` liefert die Anzahl ungelesener Kontaktanfragen. Diese Zahl wird an zwei Stellen angezeigt:
 
-Wenn jemand ueber das Kontaktformular eine Anfrage an einen Designer sendet, wird diese nur in der Datenbank gespeichert. Der Designer sieht sie erst, wenn er sich ins Dashboard einloggt. Es gibt keine E-Mail-Benachrichtigung.
+1. **Header** (rechts oben): Ein Brief-Icon (Mail) mit rotem Badge -- analog zum Herz-Icon der Merkliste, nur mit rotem Hintergrund. Klick fuehrt direkt zu `/dashboard/anfragen`. Nur fuer eingeloggte Designer sichtbar.
 
-## Loesung
-
-Eine neue Backend-Funktion erstellen, die nach erfolgreicher Speicherung der Kontaktanfrage eine E-Mail an den Designer sendet.
-
-## Ablauf
-
-```text
-Besucher fuellt Kontaktformular aus
-        |
-        v
-Anfrage wird in DB gespeichert (contact_requests)
-        |
-        v
-Edge Function "notify-contact-request" wird aufgerufen
-        |
-        v
-Designer-E-Mail aus profiles-Tabelle laden (via service role)
-        |
-        v
-E-Mail an Designer senden (via Resend API)
-```
+2. **Dashboard-Sidebar**: Beim Menuepunkt "Kontaktanfragen" wird die Zahl in einem roten Badge angezeigt (z.B. "Kontaktanfragen (3)").
 
 ## Aenderungen
 
-### 1. Neue Edge Function: `supabase/functions/notify-contact-request/index.ts`
+### 1. Neuer Hook: `src/hooks/useUnreadContactRequests.ts`
 
-- Empfaengt: `contactRequestId` (die ID der gerade erstellten Anfrage)
-- Laedt die Kontaktanfrage-Details aus der DB (mit Service Role Key, da keine Auth noetig)
-- Laedt die Designer-E-Mail ueber die `profiles`-Tabelle (Join ueber `designer_profiles.user_id`)
-- Sendet eine huebsche HTML-E-Mail an den Designer mit:
-  - Name des Absenders
-  - E-Mail des Absenders
-  - Nachricht/Projektbeschreibung
-  - Link zum Dashboard
-- Verwendet `RESEND_API_KEY` (bereits konfiguriert) und sendet von `noreply@designer-finder.com`
-- Kein JWT erforderlich (wird ueber config.toml auf `verify_jwt = false` gesetzt), aber ein einfacher API-Key-Check (Supabase Anon Key) wird durchgefuehrt
+- Fragt `contact_requests` ab: `SELECT count` mit `is_read = false` und `designer_id = designerProfile.id`
+- Gibt `unreadCount` zurueck (Zahl)
+- Nutzt `useAuth()` fuer die `designerProfile.id`
+- Aktualisiert sich beim Mount und kann manuell refreshed werden
+- Gibt 0 zurueck, wenn kein Designer-Profil vorhanden
 
-### 2. Config: `supabase/config.toml`
+### 2. Header anpassen: `src/components/layout/Header.tsx`
 
-- Eintrag fuer die neue Funktion hinzufuegen: `[functions.notify-contact-request]` mit `verify_jwt = false`
+- Zwischen Merkliste-Icon und User-Avatar: neues Mail-Icon mit rotem Badge
+- Nur sichtbar wenn `user` eingeloggt UND `isDesigner` true UND `unreadCount > 0`
+- Badge-Styling: `bg-destructive text-destructive-foreground` (rot) statt `bg-primary`
+- Link zu `/dashboard/anfragen`
+- Auch im Mobile-Menue einen Eintrag mit Badge hinzufuegen
 
-### 3. Kontaktformular anpassen: `src/components/profile/ContactForm.tsx`
+### 3. Dashboard-Sidebar anpassen: `src/components/dashboard/DashboardSidebar.tsx`
 
-- Nach erfolgreichem Insert in `contact_requests`: die neue Edge Function aufrufen
-- Der Aufruf erfolgt als "fire-and-forget" (kein Fehler wird dem Besucher angezeigt, falls die E-Mail fehlschlaegt -- die Anfrage ist ja bereits gespeichert)
-- Die zurueckgegebene `id` der Kontaktanfrage wird an die Edge Function uebergeben
+- Den Hook `useUnreadContactRequests` einbinden
+- Beim Menuepunkt "Kontaktanfragen" ein rotes Badge mit der Zahl anzeigen (rechts neben dem Text)
+- Badge nur sichtbar wenn `unreadCount > 0`
 
-## Technische Details
+### Technische Details
 
-- Die E-Mail wird auf Deutsch verfasst und im gleichen Design wie die bestehenden E-Mails (Bestaetigungs-E-Mail, Verifizierungs-Benachrichtigung) gestaltet
-- Die Edge Function nutzt den Service Role Key, um die Designer-E-Mail aus der `profiles`-Tabelle zu lesen (da diese per RLS geschuetzt ist)
-- Kein neues Secret noetig -- `RESEND_API_KEY` ist bereits vorhanden
-- Fehler beim E-Mail-Versand werden geloggt, blockieren aber nicht die Erfolgsantwort an den Besucher
+- Der Hook nutzt eine einfache `supabase.from('contact_requests').select('id', { count: 'exact', head: true }).eq('is_read', false).eq('designer_id', ...)` Abfrage -- effizient da nur der Count geladen wird
+- Kein Realtime noetig, ein einfacher Fetch beim Mount reicht (aktualisiert sich bei Navigation)
+- Bestehende RLS-Policies decken den Zugriff bereits ab (Designer koennen eigene Anfragen lesen)
