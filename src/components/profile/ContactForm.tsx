@@ -82,21 +82,21 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
     setIsSubmitting(true);
     
     try {
-      const { data: insertedRow, error } = await supabase.from('contact_requests').insert({
+      const contactRequestId = crypto.randomUUID();
+      const { error } = await supabase.from('contact_requests').insert({
+        id: contactRequestId,
         designer_id: designerId,
         sender_name: data.name,
         sender_email: data.email,
         message: data.message,
-      }).select('id').single();
+      });
 
       if (error) throw error;
 
       // Fire-and-forget: notify designer via email
-      if (insertedRow?.id) {
-        supabase.functions.invoke('notify-contact-request', {
-          body: { contactRequestId: insertedRow.id },
-        }).catch((err) => console.error('Email notification failed:', err));
-      }
+      supabase.functions.invoke('notify-contact-request', {
+        body: { contactRequestId },
+      }).catch((err) => console.error('Email notification failed:', err));
 
       // Track successful contact
       trackEvent('contact', designerId);
