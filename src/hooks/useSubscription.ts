@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MembershipTier, getTierFromProductId } from '@/lib/membership';
+import { MembershipTier, getTierFromProductId, getTierConfig } from '@/lib/membership';
 import { useToast } from '@/hooks/use-toast';
 
 interface SubscriptionData {
@@ -13,9 +13,10 @@ interface SubscriptionData {
 }
 
 export function useSubscription() {
-  const { user, session } = useAuth();
+  const { user, session, refreshProfile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const previousTierRef = useRef<MembershipTier | null>(null);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['subscription', user?.id],
@@ -48,9 +49,36 @@ export function useSubscription() {
     refetchOnWindowFocus: true,
   });
 
+  // Detect tier changes and show congratulation toast + hard refresh all queries
+  useEffect(() => {
+    if (!data?.tier || isLoading) return;
+
+    const prevTier = previousTierRef.current;
+    previousTierRef.current = data.tier;
+
+    // Skip initial load
+    if (prevTier === null) return;
+
+    // Tier actually changed
+    if (prevTier !== data.tier && data.tier !== 'free') {
+      const tierConfig = getTierConfig(data.tier);
+      toast({
+        title: `🎉 Herzlichen Glückwunsch!`,
+        description: `Du bist jetzt ${tierConfig.displayName}-Mitglied. Alle Vorteile stehen dir sofort zur Verfügung. Lade die Seite neu, falls etwas noch nicht aktualisiert wurde.`,
+        duration: 10000,
+      });
+
+      // Hard refresh all related queries so portfolio limits etc. update
+      queryClient.invalidateQueries();
+      // Also refresh the AuthContext profile (designer_profile has membership_tier)
+      refreshProfile();
+    }
+  }, [data?.tier, isLoading, toast, queryClient, refreshProfile]);
+
   // Aggressively refetch when window regains focus (user returns from Stripe checkout)
   useEffect(() => {
     const handleFocus = () => {
+      // Invalidate subscription + all other queries for fresh data
       queryClient.invalidateQueries({ queryKey: ['subscription', user?.id] });
     };
     window.addEventListener('focus', handleFocus);
