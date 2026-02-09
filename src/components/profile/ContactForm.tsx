@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -38,11 +38,15 @@ interface ContactFormProps {
   designerAvatarUrl?: string | null;
 }
 
+const MIN_SUBMIT_TIME_MS = 3000;
+
 export function ContactForm({ designerId, designerName, designerAvatarUrl }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { toast } = useToast();
   const { trackEvent } = useTrackEvent();
+  const honeypotRef = useRef<HTMLInputElement>(null);
+  const formLoadedAt = useRef(Date.now());
   const firstName = designerName.split(' ')[0];
   const initials = designerName
     .split(' ')
@@ -61,6 +65,21 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
   });
 
   const onSubmit = async (data: ContactFormData) => {
+    // Bot detection: honeypot filled or submitted too fast → fake success
+    const isBot =
+      (honeypotRef.current && honeypotRef.current.value.length > 0) ||
+      Date.now() - formLoadedAt.current < MIN_SUBMIT_TIME_MS;
+
+    if (isBot) {
+      setIsSubmitted(true);
+      reset();
+      toast({
+        title: 'Anfrage gesendet!',
+        description: `Deine Nachricht wurde an ${firstName} übermittelt.`,
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
@@ -134,6 +153,18 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* Honeypot field – invisible to real users, bots fill it */}
+        <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+          <label htmlFor="website">Website</label>
+          <input
+            type="text"
+            id="website"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            ref={honeypotRef}
+          />
+        </div>
         <div className="space-y-2">
           <Label htmlFor="name">Dein Name</Label>
           <Input
