@@ -81,10 +81,10 @@ export default function MembershipManager() {
           <p className="text-sm text-muted-foreground">
             Kontaktiere uns unter{' '}
             <a
-              href="mailto:support@designerfinder.at"
+              href="mailto:support@designer-finder.com"
               className="text-primary hover:underline"
             >
-              support@designerfinder.at
+              support@designer-finder.com
             </a>
           </p>
         </div>

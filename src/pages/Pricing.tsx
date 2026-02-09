@@ -140,8 +140,8 @@ export default function Pricing() {
           <h3 className="mb-2 font-medium">Hast du Fragen?</h3>
           <p className="text-sm text-muted-foreground">
             Kontaktiere uns unter{' '}
-            <a href="mailto:support@designerfinder.at" className="text-primary hover:underline">
-              support@designerfinder.at
+            <a href="mailto:support@designer-finder.com" className="text-primary hover:underline">
+              support@designer-finder.com
             </a>
           </p>
         </div>
