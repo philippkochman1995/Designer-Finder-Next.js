@@ -46,7 +46,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/so-funktionierts" className="hover:text-foreground transition-colors">
-                  So funktioniert's
+                  Warum DesignerFinder?
                 </Link>
               </li>
               <li>
