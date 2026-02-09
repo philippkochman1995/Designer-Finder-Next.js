@@ -11,15 +11,13 @@ import type { DesignerWithPortfolio } from '@/hooks/useDesigners';
 
 interface DesignerCardProps {
   designer: DesignerWithPortfolio;
-  index?: number; // Position in results for page_one tracking
 }
 
-export function DesignerCard({ designer, index }: DesignerCardProps) {
+export function DesignerCard({ designer }: DesignerCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const { trackEvent } = useTrackEvent();
   const cardRef = useRef<HTMLElement>(null);
   const hasTrackedView = useRef(false);
-  const hasTrackedPageOne = useRef(false);
 
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
 
@@ -62,14 +60,6 @@ export function DesignerCard({ designer, index }: DesignerCardProps) {
       if (viewTimeout) clearTimeout(viewTimeout);
     };
   }, [designer.id, trackEvent]);
-
-  // Track page_one for top 16 results
-  useEffect(() => {
-    if (index !== undefined && index < 16 && !hasTrackedPageOne.current) {
-      trackEvent('page_one', designer.id, { position: index + 1 });
-      hasTrackedPageOne.current = true;
-    }
-  }, [index, designer.id, trackEvent]);
 
   const handlePrevImage = (e: React.MouseEvent) => {
     e.stopPropagation();

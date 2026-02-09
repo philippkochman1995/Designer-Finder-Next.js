@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Json } from '@/integrations/supabase/types';
 
-type EventType = 'view' | 'page_one' | 'slideshow' | 'click' | 'contact' | 'favorite';
+type EventType = 'view' | 'slideshow' | 'click' | 'contact' | 'favorite';
 
 interface AnalyticsEvent {
   designer_id: string;
@@ -78,13 +78,13 @@ export function useTrackEvent() {
     // Create deduplication key for session
     const dedupeKey = `${eventType}:${designerId}`;
     
-    // Deduplicate view and page_one events per session
-    if ((eventType === 'view' || eventType === 'page_one') && trackedEvents.current.has(dedupeKey)) {
+    // Deduplicate view events per session
+    if (eventType === 'view' && trackedEvents.current.has(dedupeKey)) {
       return;
     }
     
     // Mark as tracked for deduplication
-    if (eventType === 'view' || eventType === 'page_one') {
+    if (eventType === 'view') {
       trackedEvents.current.add(dedupeKey);
     }
 
