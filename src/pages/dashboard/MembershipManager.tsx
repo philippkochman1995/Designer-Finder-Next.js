@@ -5,13 +5,19 @@ import { PricingTable } from '@/components/dashboard/PricingTable';
 
 import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/hooks/use-toast';
+import { getTierConfig } from '@/lib/membership';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
 
 export default function MembershipManager() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { tier, refetch } = useSubscription();
+  const { tier, refetch, cancelAtPeriodEnd, subscriptionEnd } = useSubscription();
   const { toast } = useToast();
+  const tierConfig = getTierConfig(tier);
 
   // Handle success/cancel from Stripe Checkout
   useEffect(() => {
@@ -23,9 +29,7 @@ export default function MembershipManager() {
         title: 'Zahlung erfolgreich!',
         description: 'Dein Abonnement wurde aktiviert. Vielen Dank!',
       });
-      // Refresh subscription status
       refetch();
-      // Clear URL params
       setSearchParams({});
     } else if (canceled === 'true') {
       toast({
@@ -50,6 +54,18 @@ export default function MembershipManager() {
             Wähle den passenden Plan für dein Designer-Profil
           </p>
         </div>
+
+        {cancelAtPeriodEnd && subscriptionEnd && (
+          <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertTitle>Kündigung vorgemerkt</AlertTitle>
+            <AlertDescription>
+              Dein <strong>{tierConfig.displayName}</strong>-Plan ist noch bis zum{' '}
+              <strong>{formatDate(subscriptionEnd)}</strong> aktiv.
+              Danach wirst du automatisch auf das kostenlose Free-Abo zurückgestuft.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {success && (
           <Alert className="border-primary bg-primary/10">

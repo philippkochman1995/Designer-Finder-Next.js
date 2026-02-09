@@ -91,6 +91,7 @@ serve(async (req) => {
     let tier = 'free';
     let subscriptionEnd: string | null = null;
     let priceId: string | null = null;
+    let cancelAtPeriodEnd = false;
 
     if (hasActiveSub) {
       const subscription = subscriptions.data[0];
@@ -98,11 +99,13 @@ serve(async (req) => {
       priceId = subscription.items.data[0].price.id;
       const productId = subscription.items.data[0].price.product as string;
       tier = PRODUCT_TIER_MAP[productId] || 'free';
+      cancelAtPeriodEnd = subscription.cancel_at_period_end === true;
       logStep("Active subscription found", { 
         subscriptionId: subscription.id, 
         tier,
         productId,
-        endDate: subscriptionEnd 
+        endDate: subscriptionEnd,
+        cancelAtPeriodEnd,
       });
 
       await supabaseAdmin
@@ -139,6 +142,7 @@ serve(async (req) => {
       tier,
       subscription_end: subscriptionEnd,
       price_id: priceId,
+      cancel_at_period_end: cancelAtPeriodEnd,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,

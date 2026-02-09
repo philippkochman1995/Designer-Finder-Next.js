@@ -8,11 +8,19 @@ import { getTierConfig } from '@/lib/membership';
 import { Badge } from '@/components/ui/badge';
 import { Crown, Eye, EyeOff } from 'lucide-react';
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 export function DashboardLayout() {
   const { profile } = useAuth();
   const { isComplete, isLoading } = useProfileCompleteness();
-  const { tier, isLoading: subLoading } = useSubscription();
+  const { tier, isLoading: subLoading, cancelAtPeriodEnd, subscriptionEnd } = useSubscription();
   const tierConfig = getTierConfig(tier);
+
+  const cancelLabel = cancelAtPeriodEnd && subscriptionEnd
+    ? `${tierConfig.displayName} bis ${formatDate(subscriptionEnd)}`
+    : tierConfig.displayName;
 
   return (
     <SidebarProvider>
@@ -24,9 +32,18 @@ export function DashboardLayout() {
             <div className="flex-1" />
             <div className="flex items-center gap-3">
               {!subLoading && (
-                <Badge variant="outline" className={`gap-1 ${tier !== 'free' ? 'border-primary text-primary' : 'border-muted-foreground text-muted-foreground'}`}>
-                  {tier !== 'free' && <Crown className="h-3 w-3" />}
-                  {tierConfig.displayName}
+                <Badge
+                  variant="outline"
+                  className={`gap-1 ${
+                    cancelAtPeriodEnd
+                      ? 'border-amber-500 text-amber-600'
+                      : tier !== 'free'
+                        ? 'border-primary text-primary'
+                        : 'border-muted-foreground text-muted-foreground'
+                  }`}
+                >
+                  {tier !== 'free' && !cancelAtPeriodEnd && <Crown className="h-3 w-3" />}
+                  {cancelLabel}
                 </Badge>
               )}
               {!isLoading && (
