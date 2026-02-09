@@ -142,15 +142,18 @@ export default function ContactRequests() {
               className={request.is_read ? 'opacity-75' : 'border-primary/50'}
             >
               <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
                     {request.is_read ? (
-                      <MailOpen className="h-5 w-5 text-muted-foreground" />
+                      <MailOpen className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5" />
                     ) : (
-                      <Mail className="h-5 w-5 text-primary" />
+                      <Mail className="h-5 w-5 shrink-0 text-primary mt-0.5" />
                     )}
-                    <div>
-                      <CardTitle className="text-lg">{request.sender_name}</CardTitle>
+                    <div className="min-w-0">
+                      <CardTitle className="text-lg flex items-center gap-2 flex-wrap">
+                        {request.sender_name}
+                        {!request.is_read && <Badge variant="default">Neu</Badge>}
+                      </CardTitle>
                       <CardDescription>
                         <a
                           href={`mailto:${request.sender_email}`}
@@ -159,18 +162,13 @@ export default function ContactRequests() {
                           {request.sender_email}
                         </a>
                       </CardDescription>
+                      <p className="text-sm text-muted-foreground">
+                        {formatDistanceToNow(new Date(request.created_at), {
+                          addSuffix: true,
+                          locale: de,
+                        })}
+                      </p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {!request.is_read && (
-                      <Badge variant="default">Neu</Badge>
-                    )}
-                    <span className="text-sm text-muted-foreground">
-                      {formatDistanceToNow(new Date(request.created_at), {
-                        addSuffix: true,
-                        locale: de,
-                      })}
-                    </span>
                   </div>
                 </div>
               </CardHeader>
