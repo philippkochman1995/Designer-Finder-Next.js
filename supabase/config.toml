@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.send-weekly-stats]
 verify_jwt = false
+
+[functions.notify-verification-request]
+verify_jwt = false
