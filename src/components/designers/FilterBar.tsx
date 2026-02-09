@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
+import { X, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -10,9 +10,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from "@/lib/constants";
+import { MobileFilterDrawer } from "./MobileFilterDrawer";
 
 interface FilterBarProps {
   selectedBundeslaender: string[];
@@ -46,7 +46,7 @@ export function FilterBar({
   const [bundeslandOpen, setBundeslandOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [industriesOpen, setIndustriesOpen] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
 
   const hasActiveFilters =
@@ -62,99 +62,6 @@ export function FilterBar({
     selectedIndustries.length +
     (showAwardWinners ? 1 : 0) +
     (showStudents ? 1 : 0);
-
-  const filterControls = (
-    <>
-      {/* Bundesland Dropdown */}
-      <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
-            Bundesland
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="z-50 w-56 bg-popover">
-          {BUNDESLAENDER_AT.map((bundesland) => (
-            <DropdownMenuCheckboxItem
-              key={bundesland}
-              checked={selectedBundeslaender.includes(bundesland)}
-              onCheckedChange={() => onBundeslandChange(bundesland)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {bundesland}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Budget Dropdown */}
-      <DropdownMenu open={budgetOpen} onOpenChange={setBudgetOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
-            Budget
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="z-50 bg-popover">
-          {BUDGET_LEVELS.map((budget) => (
-            <DropdownMenuCheckboxItem
-              key={budget.value}
-              checked={selectedBudgets.includes(budget.value)}
-              onCheckedChange={() => onBudgetChange(budget.value)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {budget.value} – {budget.description}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Branchen Dropdown */}
-      <DropdownMenu open={industriesOpen} onOpenChange={setIndustriesOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
-            Branchen
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="z-50 overflow-y-auto bg-popover">
-          {INDUSTRIES.map((industry) => (
-            <DropdownMenuCheckboxItem
-              key={industry.id}
-              checked={selectedIndustries.includes(industry.label)}
-              onCheckedChange={() => onIndustryChange(industry.label)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {industry.label}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Award Winners Toggle */}
-      <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-        <Switch id="award-winners" checked={showAwardWinners} onCheckedChange={onAwardWinnersChange} />
-        <Label htmlFor="award-winners" className="cursor-pointer text-base">
-          Preisgekrönte Designer
-        </Label>
-      </div>
-
-      {/* Students Toggle */}
-      <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-        <Switch id="students" checked={showStudents} onCheckedChange={onStudentsChange} />
-        <Label htmlFor="students" className="cursor-pointer text-base">
-          Studierende
-        </Label>
-      </div>
-
-      {/* Clear All */}
-      {hasActiveFilters && (
-        <Button variant="ghost" onClick={onClearAll} className="w-full text-primary hover:text-primary md:w-auto">
-          Alle Filter löschen
-        </Button>
-      )}
-    </>
-  );
 
   const activePills = hasActiveFilters && (
     <div className="flex flex-wrap gap-2">
@@ -188,36 +95,135 @@ export function FilterBar({
     </div>
   );
 
-  // Mobile: Collapsible layout
+  // Mobile: Drawer overlay
   if (isMobile) {
     return (
       <div className="space-y-4">
-        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-          <CollapsibleTrigger asChild>
-            <Button variant="outline" className="w-full justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" />
-                Filter
-                {activeFilterCount > 0 && (
-                  <Badge variant="default" className="ml-1 h-5 min-w-5 px-1.5">
-                    {activeFilterCount}
-                  </Badge>
-                )}
-              </span>
-              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4 flex flex-col gap-3">{filterControls}</CollapsibleContent>
-        </Collapsible>
+        <Button variant="outline" className="w-full justify-between gap-2" onClick={() => setDrawerOpen(true)}>
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4" />
+            Filter
+            {activeFilterCount > 0 && (
+              <Badge variant="default" className="ml-1 h-5 min-w-5 px-1.5">
+                {activeFilterCount}
+              </Badge>
+            )}
+          </span>
+        </Button>
         {activePills}
+        <MobileFilterDrawer
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          selectedBundeslaender={selectedBundeslaender}
+          selectedBudgets={selectedBudgets}
+          selectedIndustries={selectedIndustries}
+          showAwardWinners={showAwardWinners}
+          showStudents={showStudents}
+          onBundeslandChange={onBundeslandChange}
+          onBudgetChange={onBudgetChange}
+          onIndustryChange={onIndustryChange}
+          onAwardWinnersChange={onAwardWinnersChange}
+          onStudentsChange={onStudentsChange}
+          onClearAll={onClearAll}
+          activeFilterCount={activeFilterCount}
+        />
       </div>
     );
   }
 
-  // Desktop: Inline layout
+  // Desktop: Inline layout (unchanged)
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">{filterControls}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Bundesland Dropdown */}
+        <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
+              Bundesland
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 w-56 bg-popover">
+            {BUNDESLAENDER_AT.map((bundesland) => (
+              <DropdownMenuCheckboxItem
+                key={bundesland}
+                checked={selectedBundeslaender.includes(bundesland)}
+                onCheckedChange={() => onBundeslandChange(bundesland)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {bundesland}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Budget Dropdown */}
+        <DropdownMenu open={budgetOpen} onOpenChange={setBudgetOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
+              Budget
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 bg-popover">
+            {BUDGET_LEVELS.map((budget) => (
+              <DropdownMenuCheckboxItem
+                key={budget.value}
+                checked={selectedBudgets.includes(budget.value)}
+                onCheckedChange={() => onBudgetChange(budget.value)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {budget.value} – {budget.description}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Branchen Dropdown */}
+        <DropdownMenu open={industriesOpen} onOpenChange={setIndustriesOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
+              Branchen
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="z-50 overflow-y-auto bg-popover">
+            {INDUSTRIES.map((industry) => (
+              <DropdownMenuCheckboxItem
+                key={industry.id}
+                checked={selectedIndustries.includes(industry.label)}
+                onCheckedChange={() => onIndustryChange(industry.label)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {industry.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Award Winners Toggle */}
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+          <Switch id="award-winners" checked={showAwardWinners} onCheckedChange={onAwardWinnersChange} />
+          <Label htmlFor="award-winners" className="cursor-pointer text-base">
+            Preisgekrönte Designer
+          </Label>
+        </div>
+
+        {/* Students Toggle */}
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+          <Switch id="students" checked={showStudents} onCheckedChange={onStudentsChange} />
+          <Label htmlFor="students" className="cursor-pointer text-base">
+            Studierende
+          </Label>
+        </div>
+
+        {/* Clear All */}
+        {hasActiveFilters && (
+          <Button variant="ghost" onClick={onClearAll} className="w-full text-primary hover:text-primary md:w-auto">
+            Alle Filter löschen
+          </Button>
+        )}
+      </div>
       {activePills}
     </div>
   );

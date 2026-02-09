@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Search, Mail } from "lucide-react";
+import { Heart, Menu, ChevronDown, User, LogOut, LayoutDashboard, Search, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MARKETS, PROFESSIONS, type Market } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -203,16 +204,27 @@ export function Header() {
           )}
 
           {/* Mobile Menu Toggle */}
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(true)}>
+            <Menu className="h-5 w-5" />
           </Button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="border-t md:hidden">
-          <nav className="container flex flex-col gap-2 py-4">
+      {/* Mobile Menu as Sheet Overlay */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="right" className="w-[300px] sm:w-[350px] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle className="text-left">Menü</SheetTitle>
+          </SheetHeader>
+          <nav className="flex flex-col gap-2 mt-6">
+            <Link
+              to="/suche"
+              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent flex items-center gap-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <Search className="h-4 w-4" />
+              Suche
+            </Link>
             <Link
               to="/designer"
               className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-accent"
@@ -272,13 +284,13 @@ export function Header() {
                 </button>
               </>
             ) : (
-              <div className="flex gap-2 px-3">
-                <Link to="/login" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+              <div className="flex flex-col gap-2 px-3">
+                <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="outline" className="w-full" size="sm">
                     Anmelden
                   </Button>
                 </Link>
-                <Link to="/registrieren" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/registrieren" onClick={() => setMobileMenuOpen(false)}>
                   <Button className="w-full" size="sm">
                     Beitreten
                   </Button>
@@ -286,8 +298,8 @@ export function Header() {
               </div>
             )}
           </nav>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }
