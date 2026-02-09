@@ -1,59 +1,61 @@
 
 
-# Spamschutz fuer das Kontaktformular
+# E-Mail-Benachrichtigung bei neuen Kontaktanfragen
 
-## Ausgangslage
+## Problem
 
-Das Kontaktformular hat bereits serverseitiges Rate-Limiting in der Datenbank:
-- Max 5 Anfragen pro Sender-E-Mail an denselben Designer pro Stunde
-- Max 10 Anfragen pro Sender-E-Mail insgesamt pro Stunde
+Wenn jemand ueber das Kontaktformular eine Anfrage an einen Designer sendet, wird diese nur in der Datenbank gespeichert. Der Designer sieht sie erst, wenn er sich ins Dashboard einloggt. Es gibt keine E-Mail-Benachrichtigung.
 
-Was fehlt: Ein clientseitiger Schutz gegen automatisierte Bot-Anfragen, damit Spam gar nicht erst die Datenbank erreicht.
+## Loesung
 
-## Loesung: Honeypot-Feld + Zeitpruefung
+Eine neue Backend-Funktion erstellen, die nach erfolgreicher Speicherung der Kontaktanfrage eine E-Mail an den Designer sendet.
 
-Zwei bewaehrte, benutzerfreundliche Anti-Bot-Massnahmen (kein nerviges CAPTCHA noetig):
+## Ablauf
 
-### 1. Honeypot-Feld
-Ein unsichtbares Formularfeld, das fuer echte Benutzer nicht sichtbar ist. Bots fuellen es automatisch aus -- wenn es einen Wert hat, wird die Anfrage abgelehnt.
-
-### 2. Zeitpruefung (Submission Timing)
-Ein Mensch braucht mindestens ein paar Sekunden, um ein Formular auszufuellen. Wenn das Formular in unter 3 Sekunden abgeschickt wird, ist es hoechstwahrscheinlich ein Bot.
+```text
+Besucher fuellt Kontaktformular aus
+        |
+        v
+Anfrage wird in DB gespeichert (contact_requests)
+        |
+        v
+Edge Function "notify-contact-request" wird aufgerufen
+        |
+        v
+Designer-E-Mail aus profiles-Tabelle laden (via service role)
+        |
+        v
+E-Mail an Designer senden (via Resend API)
+```
 
 ## Aenderungen
 
-### Datei: `src/components/profile/ContactForm.tsx`
+### 1. Neue Edge Function: `supabase/functions/notify-contact-request/index.ts`
 
-- Ein verstecktes Honeypot-Input-Feld hinzufuegen (z.B. `website`), das per CSS unsichtbar gemacht wird (`position: absolute; left: -9999px`)
-- Einen Zeitstempel beim Laden des Formulars speichern
-- Vor dem Absenden pruefen:
-  - Honeypot-Feld muss leer sein
-  - Mindestens 3 Sekunden seit Laden des Formulars vergangen
-- Bei Verdacht auf Bot: Fake-Erfolgsmeldung anzeigen (damit der Bot denkt, es hat funktioniert), aber nichts an die Datenbank senden
+- Empfaengt: `contactRequestId` (die ID der gerade erstellten Anfrage)
+- Laedt die Kontaktanfrage-Details aus der DB (mit Service Role Key, da keine Auth noetig)
+- Laedt die Designer-E-Mail ueber die `profiles`-Tabelle (Join ueber `designer_profiles.user_id`)
+- Sendet eine huebsche HTML-E-Mail an den Designer mit:
+  - Name des Absenders
+  - E-Mail des Absenders
+  - Nachricht/Projektbeschreibung
+  - Link zum Dashboard
+- Verwendet `RESEND_API_KEY` (bereits konfiguriert) und sendet von `noreply@designer-finder.com`
+- Kein JWT erforderlich (wird ueber config.toml auf `verify_jwt = false` gesetzt), aber ein einfacher API-Key-Check (Supabase Anon Key) wird durchgefuehrt
+
+### 2. Config: `supabase/config.toml`
+
+- Eintrag fuer die neue Funktion hinzufuegen: `[functions.notify-contact-request]` mit `verify_jwt = false`
+
+### 3. Kontaktformular anpassen: `src/components/profile/ContactForm.tsx`
+
+- Nach erfolgreichem Insert in `contact_requests`: die neue Edge Function aufrufen
+- Der Aufruf erfolgt als "fire-and-forget" (kein Fehler wird dem Besucher angezeigt, falls die E-Mail fehlschlaegt -- die Anfrage ist ja bereits gespeichert)
+- Die zurueckgegebene `id` der Kontaktanfrage wird an die Edge Function uebergeben
 
 ## Technische Details
 
-```text
-Formular geladen
-      |
-      v
-Zeitstempel gespeichert (useRef)
-      |
-      v
-Benutzer fuellt Formular aus
-      |
-      v
-Submit geklickt
-      |
-      +-- Honeypot-Feld ausgefuellt? --> Fake-Erfolg (kein DB-Insert)
-      |
-      +-- Weniger als 3 Sekunden? --> Fake-Erfolg (kein DB-Insert)
-      |
-      +-- Alles OK --> Normaler Submit an Datenbank
-```
-
-- Das Honeypot-Feld wird NICHT ins Zod-Schema aufgenommen (es wird separat via `useRef` geprueft)
-- Die Zeitpruefung nutzt ebenfalls `useRef` mit `Date.now()`
-- Keine zusaetzlichen Abhaengigkeiten noetig
-- Kein CAPTCHA, keine externe Services -- komplett kostenfrei und datenschutzfreundlich
-
+- Die E-Mail wird auf Deutsch verfasst und im gleichen Design wie die bestehenden E-Mails (Bestaetigungs-E-Mail, Verifizierungs-Benachrichtigung) gestaltet
+- Die Edge Function nutzt den Service Role Key, um die Designer-E-Mail aus der `profiles`-Tabelle zu lesen (da diese per RLS geschuetzt ist)
+- Kein neues Secret noetig -- `RESEND_API_KEY` ist bereits vorhanden
+- Fehler beim E-Mail-Versand werden geloggt, blockieren aber nicht die Erfolgsantwort an den Besucher
