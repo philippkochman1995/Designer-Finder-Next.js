@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -42,9 +43,19 @@ export function useSubscription() {
       };
     },
     enabled: !!user && !!session,
-    staleTime: 60 * 1000, // 1 minute
-    refetchInterval: 60 * 1000, // Refresh every minute
+    staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
+    refetchOnWindowFocus: true,
   });
+
+  // Aggressively refetch when window regains focus (user returns from Stripe checkout)
+  useEffect(() => {
+    const handleFocus = () => {
+      queryClient.invalidateQueries({ queryKey: ['subscription', user?.id] });
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [queryClient, user?.id]);
 
   const createCheckout = useMutation({
     mutationFn: async (priceId: string) => {
