@@ -3,12 +3,16 @@ import { DashboardSidebar } from './DashboardSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
+import { useSubscription } from '@/hooks/useSubscription';
+import { getTierConfig } from '@/lib/membership';
 import { Badge } from '@/components/ui/badge';
-import { Eye, EyeOff } from 'lucide-react';
+import { Crown, Eye, EyeOff } from 'lucide-react';
 
 export function DashboardLayout() {
   const { profile } = useAuth();
   const { isComplete, isLoading } = useProfileCompleteness();
+  const { tier, isLoading: subLoading } = useSubscription();
+  const tierConfig = getTierConfig(tier);
 
   return (
     <SidebarProvider>
@@ -19,6 +23,12 @@ export function DashboardLayout() {
             <SidebarTrigger />
             <div className="flex-1" />
             <div className="flex items-center gap-3">
+              {!subLoading && tier !== 'free' && (
+                <Badge variant="outline" className="gap-1 border-primary text-primary">
+                  <Crown className="h-3 w-3" />
+                  {tierConfig.displayName}
+                </Badge>
+              )}
               {!isLoading && (
                 isComplete ? (
                   <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
