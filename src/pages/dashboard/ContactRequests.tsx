@@ -176,7 +176,7 @@ export default function ContactRequests() {
               </CardHeader>
               <CardContent>
                 <p className="whitespace-pre-wrap text-sm mb-4">{request.message}</p>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-col sm:flex-row justify-end gap-2">
                   <Button
                     variant="outline"
                     size="sm"
