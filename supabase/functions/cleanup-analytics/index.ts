@@ -13,6 +13,53 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+
+    // Authenticate: only allow admin users or cron (service role key in Authorization)
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+
+    // Allow if called with the anon key (cron job) — verify by matching the known anon key
+    const isCronCall = token === supabaseAnonKey;
+
+    if (!isCronCall) {
+      // For non-cron calls, verify the user is an admin
+      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: claims, error: claimsError } = await authClient.auth.getClaims(token);
+      if (claimsError || !claims?.claims?.sub) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Check admin role
+      const adminCheck = createClient(supabaseUrl, supabaseServiceKey);
+      const { data: roleData } = await adminCheck
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', claims.claims.sub)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (!roleData) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: admin access required' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
