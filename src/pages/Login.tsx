@@ -151,7 +151,7 @@ export default function Login() {
                   <p className="text-sm text-destructive">{errors.password.message}</p>
                 )}
               </div>
-              <div className="text-right">
+              <div className="text-left">
                 <Link
                   to="/passwort-vergessen"
                   className="text-sm text-primary hover:underline"
