@@ -19,7 +19,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   const { trackEvent } = useTrackEvent();
   const cardRef = useRef<HTMLElement>(null);
   const hasTrackedView = useRef(false);
-  const isDragging = useRef(false);
+  const dragStartIndex = useRef<number | null>(null);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
@@ -43,17 +43,13 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   useEffect(() => {
     if (!emblaApi) return;
     emblaApi.on("select", onSelect);
-    // Track if user swiped (to prevent link navigation)
     emblaApi.on("pointerDown", () => {
-      isDragging.current = false;
-    });
-    emblaApi.on("pointerUp", () => {
-      // If scroll snapped to different index, it was a swipe
-    });
-    emblaApi.on("scroll", () => {
-      isDragging.current = true;
+      dragStartIndex.current = emblaApi.selectedScrollSnap();
     });
     onSelect();
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
   }, [emblaApi, onSelect]);
 
   // Viewport tracking with IntersectionObserver
@@ -115,14 +111,15 @@ export function DesignerCard({ designer }: DesignerCardProps) {
 
   const handleLinkClick = useCallback(
     (e: React.MouseEvent) => {
-      if (isDragging.current) {
+      // Only prevent navigation if the carousel actually changed slides (real swipe)
+      if (dragStartIndex.current !== null && emblaApi && emblaApi.selectedScrollSnap() !== dragStartIndex.current) {
         e.preventDefault();
-        isDragging.current = false;
       } else {
         trackEvent("click", designer.id);
       }
+      dragStartIndex.current = null;
     },
-    [designer.id, trackEvent],
+    [designer.id, trackEvent, emblaApi],
   );
 
   return (
