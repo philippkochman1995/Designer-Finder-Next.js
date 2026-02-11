@@ -19,6 +19,7 @@ export interface PortfolioImageDetail {
 
 export interface DesignerProfile {
   id: string;
+  slug: string;
   name: string;
   avatarUrl: string | null;
   profession: ProfessionType;
@@ -39,12 +40,18 @@ export interface DesignerProfile {
   portfolioImages: PortfolioImageDetail[];
 }
 
-async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null> {
-  // Fetch designer profile with joined profile data
-  const { data: designer, error: designerError } = await supabase
+// UUID regex for backward compatibility
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function fetchDesignerProfile(slugOrId: string): Promise<DesignerProfile | null> {
+  const isUuid = UUID_RE.test(slugOrId);
+
+  // Fetch designer profile by slug or id
+  let query = supabase
     .from('designer_profiles')
     .select(`
       id,
+      slug,
       profession,
       budget_level,
       years_experience,
@@ -62,9 +69,15 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
       membership_tier,
       user_id
     `)
-    .eq('id', id)
-    .eq('is_visible', true)
-    .maybeSingle();
+    .eq('is_visible', true);
+
+  if (isUuid) {
+    query = query.eq('id', slugOrId);
+  } else {
+    query = query.eq('slug', slugOrId);
+  }
+
+  const { data: designer, error: designerError } = await query.maybeSingle();
 
   if (designerError) throw designerError;
   if (!designer) return null;
@@ -77,13 +90,14 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
   const { data: images, error: imagesError } = await supabase
     .from('portfolio_images')
     .select('id, image_url, industry, title, description, display_order')
-    .eq('designer_id', id)
+    .eq('designer_id', designer.id)
     .order('display_order', { ascending: true });
 
   if (imagesError) throw imagesError;
 
   return {
     id: designer.id,
+    slug: designer.slug || designer.id,
     name: profileInfo?.full_name || 'Unbekannt',
     avatarUrl: profileInfo?.avatar_url || null,
     profession: designer.profession,
@@ -112,11 +126,11 @@ async function fetchDesignerProfile(id: string): Promise<DesignerProfile | null>
   };
 }
 
-export function useDesignerProfile(id: string | undefined) {
+export function useDesignerProfile(slugOrId: string | undefined) {
   return useQuery({
-    queryKey: ['designer-profile', id],
-    queryFn: () => (id ? fetchDesignerProfile(id) : Promise.resolve(null)),
-    enabled: !!id,
+    queryKey: ['designer-profile', slugOrId],
+    queryFn: () => (slugOrId ? fetchDesignerProfile(slugOrId) : Promise.resolve(null)),
+    enabled: !!slugOrId,
     staleTime: 5 * 60 * 1000,
   });
 }

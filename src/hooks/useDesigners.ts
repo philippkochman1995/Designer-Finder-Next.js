@@ -16,6 +16,7 @@ type MembershipTierType = Database['public']['Enums']['membership_tier_type'];
 
 export interface DesignerWithPortfolio {
   id: string;
+  slug: string;
   name: string;
   profession: ProfessionType;
   budget: BudgetLevelType;
@@ -105,6 +106,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     .from('designer_profiles')
     .select(`
       id,
+      slug,
       profession,
       budget_level,
       years_experience,
@@ -198,6 +200,7 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
   // Step 6: Transform data to match frontend interface
   const transformedDesigners = designers.map(d => ({
     id: d.id,
+    slug: d.slug || d.id,
     name: profileMap[d.user_id]?.full_name || 'Unbekannt',
     profession: d.profession,
     budget: d.budget_level,

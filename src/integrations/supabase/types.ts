@@ -69,6 +69,7 @@ export type Database = {
           membership_tier: Database["public"]["Enums"]["membership_tier_type"]
           postal_code: string | null
           profession: Database["public"]["Enums"]["profession_type"] | null
+          slug: string | null
           street: string | null
           tagline: string | null
           updated_at: string
@@ -92,6 +93,7 @@ export type Database = {
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession?: Database["public"]["Enums"]["profession_type"] | null
+          slug?: string | null
           street?: string | null
           tagline?: string | null
           updated_at?: string
@@ -115,6 +117,7 @@ export type Database = {
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession?: Database["public"]["Enums"]["profession_type"] | null
+          slug?: string | null
           street?: string | null
           tagline?: string | null
           updated_at?: string
@@ -478,6 +481,7 @@ export type Database = {
         Returns: boolean
       }
       extract_root_domain: { Args: { p_url: string }; Returns: string }
+      generate_designer_slug: { Args: { p_user_id: string }; Returns: string }
       get_designer_stats: {
         Args: { p_days?: number; p_designer_id: string }
         Returns: {

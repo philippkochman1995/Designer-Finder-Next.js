@@ -46,7 +46,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/designer" element={<Designers />} />
-              <Route path="/profil/:id" element={<DesignerProfile />} />
+              <Route path="/profil/:slug" element={<DesignerProfile />} />
               <Route path="/merkliste" element={<Favorites />} />
               <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />
               <Route path="/login" element={<Login />} />

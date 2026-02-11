@@ -17,8 +17,8 @@ import { useDesignerProfile } from "@/hooks/useDesignerProfile";
 import { PROFESSIONS } from "@/lib/constants";
 
 export default function DesignerProfile() {
-  const { id } = useParams<{ id: string }>();
-  const { data: designer, isLoading, isError } = useDesignerProfile(id);
+  const { slug } = useParams<{ slug: string }>();
+  const { data: designer, isLoading, isError } = useDesignerProfile(slug);
 
   // Generate profession label for SEO
   const professionLabel = useMemo(() => {
@@ -38,7 +38,7 @@ export default function DesignerProfile() {
       "jobTitle": professionLabel,
       "description": designer.tagline || designer.bio,
       "image": designer.avatarUrl,
-      "url": `https://designerfinder.at/profil/${designer.id}`,
+      "url": `https://designerfinder.at/profil/${designer.slug || designer.id}`,
       ...(designer.city || designer.bundesland ? {
         "address": {
           "@type": "PostalAddress",
@@ -53,7 +53,7 @@ export default function DesignerProfile() {
 
   const handleToggleFavorite = () => {
     // TODO: Implement favorites with authentication
-    console.log("Toggle favorite:", id);
+    console.log("Toggle favorite:", slug);
   };
 
   // Loading State

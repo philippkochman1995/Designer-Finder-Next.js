@@ -124,7 +124,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
 
   return (
     <Link
-      to={`/profil/${designer.id}`}
+      to={`/profil/${designer.slug}`}
       target="_blank"
       rel="noopener noreferrer"
       className="block"
