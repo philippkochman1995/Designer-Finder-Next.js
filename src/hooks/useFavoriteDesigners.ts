@@ -12,6 +12,7 @@ async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio
     .from('designer_profiles')
     .select(`
       id,
+      slug,
       profession,
       budget_level,
       years_experience,
@@ -62,6 +63,7 @@ async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio
   // Transform data
   return designers.map(d => ({
     id: d.id,
+    slug: d.slug || d.id,
     name: profileMap[d.user_id]?.full_name || 'Unbekannt',
     profession: d.profession,
     budget: d.budget_level,
