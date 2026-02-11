@@ -10,6 +10,7 @@ export interface FilterState {
   industries: string[];
   showAwardWinners: boolean;
   showStudents: boolean;
+  page: number;
 }
 
 export function useFilterParams() {
@@ -23,6 +24,7 @@ export function useFilterParams() {
     industries: searchParams.get('industry')?.split(',').filter(Boolean) || [],
     showAwardWinners: searchParams.get('awards') === 'true',
     showStudents: searchParams.get('students') === 'true',
+    page: Math.max(1, parseInt(searchParams.get('page') || '1', 10)),
   }), [searchParams]);
 
   // State -> URL: Parameter setzen (mit History-Eintrag)
@@ -43,7 +45,20 @@ export function useFilterParams() {
       }
     }
     
-    setSearchParams(newParams, { replace: false }); // replace: false = History-Eintrag
+    // Reset to page 1 when any filter changes
+    newParams.delete('page');
+    
+    setSearchParams(newParams, { replace: false });
+  }, [searchParams, setSearchParams]);
+
+  const setPage = useCallback((page: number) => {
+    const newParams = new URLSearchParams(searchParams);
+    if (page > 1) {
+      newParams.set('page', String(page));
+    } else {
+      newParams.delete('page');
+    }
+    setSearchParams(newParams, { replace: false });
   }, [searchParams, setSearchParams]);
 
   // Alle Filter loeschen
@@ -51,5 +66,5 @@ export function useFilterParams() {
     setSearchParams({}, { replace: false });
   }, [setSearchParams]);
 
-  return { filters, setFilter, clearAll };
+  return { filters, setFilter, setPage, clearAll };
 }
