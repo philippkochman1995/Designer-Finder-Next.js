@@ -1,43 +1,71 @@
 
-# Mobile UX: Hamburger-Menue als Overlay + Filter als Fullscreen-Sheet
 
-## 1. Hamburger-Menue als Overlay
+# Sprechende Profil-URLs (Slugs) statt UUIDs
 
-**Aktuell:** Das mobile Menue schiebt den Content nach unten (inline `div` unter dem Header).
+## Ziel
+URLs von `/profil/57413776-932d-4655-bed9-3fee518f7758` zu `/profil/anna-weber` umwandeln. Bei Namens-Duplikaten wird eine Zahl angehaengt (z.B. `/profil/anna-weber-2`).
 
-**Neu:** Das Menue oeffnet sich als Sheet/Overlay von rechts (oder links), das ueber dem Content liegt. Verwendet wird die bereits vorhandene `Sheet`-Komponente (`src/components/ui/sheet.tsx`).
+## Vorteile
+- Bessere SEO (sprechende URLs werden von Suchmaschinen bevorzugt)
+- Bessere UX (lesbare, merkbare URLs)
+- Professionellerer Eindruck beim Teilen von Links
 
-- Der Hamburger-Button oeffnet ein `Sheet` mit `side="right"`
-- Inhalt bleibt identisch (Navigation, Auth-Buttons, Kontaktanfragen-Badge)
-- Der Content dahinter wird nicht verschoben, nur abgedunkelt (Overlay)
-- Schliessen per X-Button oder Klick auf Overlay
+## Umsetzung
 
-## 2. Filter als Fullscreen-Sheet auf Mobile
+### 1. Datenbank: Neues Feld `slug` in `designer_profiles`
 
-**Aktuell:** Filter oeffnen sich als `Collapsible`, das den Content nach unten schiebt. Bundesland/Budget/Branchen nutzen kleine Dropdown-Menues, die auf Mobile schwer zu bedienen sind.
+- Neues Feld `slug TEXT UNIQUE` in der Tabelle `designer_profiles`
+- Datenbank-Funktion `generate_designer_slug(user_id)` die:
+  - Den `full_name` aus `profiles` holt
+  - Umlaute ersetzt (ae, oe, ue, ss)
+  - Sonderzeichen entfernt, Leerzeichen durch Bindestriche ersetzt
+  - Lowercase
+  - Bei Duplikaten automatisch `-2`, `-3` etc. anhaengt
+- Trigger auf `profiles` (bei Name-Aenderung) und `designer_profiles` (bei Insert), der den Slug automatisch generiert/aktualisiert
+- Migration befuellt bestehende Profile mit Slugs
 
-**Neu:** Klick auf "Filter" oeffnet ein `Sheet` mit `side="bottom"` (oder ein `Drawer` via vaul, ebenfalls bereits installiert), das fast den ganzen Bildschirm einnimmt.
+### 2. Datenbank: RPC-Funktion fuer Slug-Lookup
 
-- Innerhalb des Sheets: Alle Filteroptionen werden als scrollbare Listen mit Checkboxen dargestellt (keine Dropdown-Menues mehr auf Mobile)
-- Bundeslaender, Budget-Stufen und Branchen werden jeweils als eigene Accordion-Sektionen angezeigt mit Checkbox-Listen
-- Toggles fuer "Preisgekroente Designer" und "Studierende" bleiben als Switch
-- Unten im Sheet: "Ergebnisse anzeigen"-Button und "Alle Filter loeschen"-Link
-- Active-Filter-Pills bleiben ausserhalb des Sheets sichtbar
+- Neue Funktion `get_designer_by_slug(slug TEXT)` die die `designer_id` zurueckgibt
+- Alternativ: Slug direkt im bestehenden Query per `.eq('slug', slug)` abfragen (da `designer_profiles` oeffentlich lesbar ist)
 
-## Betroffene Dateien
+### 3. Frontend: Route und Hook anpassen
 
-### `src/components/layout/Header.tsx`
-- Mobiles Menue von inline `div` auf `Sheet` (side="right") umbauen
-- `mobileMenuOpen` State wird durch Sheet `open`-Prop gesteuert
-- Bestehende Links und Auth-Bereich wandern in `SheetContent`
+- **`App.tsx`**: Route von `/profil/:id` auf `/profil/:slug` aendern
+- **`useDesignerProfile.ts`**: Lookup zuerst per Slug statt per UUID. Fallback auf UUID fuer Abwaertskompatibilitaet (alte Links)
+- **`DesignerCard.tsx`**: Link zu `/profil/${designer.slug}` statt `/profil/${designer.id}`
+- **`useDesigners.ts`**: Slug-Feld mitselecten und ins Interface aufnehmen
+- **`DesignerProfile.tsx`**: JSON-LD URL auf Slug-basierte URL aktualisieren
+- **`SimilarProfiles.tsx`**: Keine Aenderung noetig (nutzt DesignerCard)
 
-### `src/components/designers/FilterBar.tsx`
-- Mobile-Zweig: `Collapsible` ersetzen durch `Drawer` (vaul, bereits installiert) -- oeffnet sich von unten, fast fullscreen
-- Innerhalb des Drawers: Statt `DropdownMenu` werden die Optionen direkt als Checkbox-Listen in Accordion-Sektionen gerendert
-- "Ergebnisse anzeigen"-Button unten im Drawer zum Schliessen
-- Desktop-Ansicht bleibt voellig unveraendert
+### 4. Abwaertskompatibilitaet
 
-### Keine neuen Dateien noetig
-- `Sheet` und `Drawer` Komponenten sind bereits vorhanden
-- `Accordion` Komponente ist bereits vorhanden
-- `Checkbox` Komponente ist bereits vorhanden
+- Wenn der URL-Parameter wie eine UUID aussieht (Regex-Check), wird per `id` gesucht
+- Wenn nicht, wird per `slug` gesucht
+- So funktionieren alte gebookmarkte/geteilte Links weiterhin
+
+---
+
+## Technische Details
+
+### Slug-Generierung (DB-Funktion)
+
+```text
+"Anna Weber"       -> "anna-weber"
+"Thomas Mueller"    -> "thomas-mueller"  
+"Anna Weber" (2x)  -> "anna-weber-2"
+"Studio Wiese"      -> "studio-wiese"
+```
+
+### Betroffene Dateien
+
+| Datei | Aenderung |
+|-------|-----------|
+| Migration (neu) | `slug` Spalte, Generierungs-Funktion, Trigger, Seed |
+| `src/hooks/useDesigners.ts` | `slug` mitselecten, ins Interface aufnehmen |
+| `src/hooks/useDesignerProfile.ts` | Lookup per Slug mit UUID-Fallback |
+| `src/components/designers/DesignerCard.tsx` | Link auf Slug umstellen |
+| `src/pages/DesignerProfile.tsx` | JSON-LD URL auf Slug aendern |
+| `src/App.tsx` | Route-Parameter benennen (`:slug`) |
+| `src/lib/fetchDesignerNames.ts` | Keine Aenderung |
+
