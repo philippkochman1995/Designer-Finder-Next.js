@@ -19,7 +19,7 @@ export function FeaturedDesigners() {
         <h2 className="mb-4 text-lg font-semibold text-foreground">Designer entdecken</h2>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i}>
                 <Skeleton className="aspect-[4/3] w-full rounded-xl" />
@@ -29,7 +29,7 @@ export function FeaturedDesigners() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {featured.map((designer) => (
               <DesignerCard key={designer.id} designer={designer} />
             ))}
