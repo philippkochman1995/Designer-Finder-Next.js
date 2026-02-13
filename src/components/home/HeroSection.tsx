@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
@@ -34,18 +33,18 @@ export function HeroSection() {
   const hasSelection = selectedProfessions.length > 0 || selectedBudgets.length > 0;
 
   return (
-    <section className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
-      {/* Background Image */}
+    <section className="relative overflow-hidden md:min-h-[calc(100vh-4rem)]">
+      {/* Background Image – only on desktop */}
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
         style={{
           backgroundImage: `url('https://cdn.dribbble.com/userupload/46600991/file/e59b0bea96e0df8aa691e74e3f09eae1.jpg?resize=752x&vertical=center')`,
         }}
       ></div>
 
-      <div className="container relative flex min-h-[calc(100vh-4rem)] items-center py-12 lg:py-16">
-        {/* Selection Card */}
-        <Card className="w-full max-w-lg border-0 bg-background/100 p-6 shadow-xl backdrop-blur-sm md:p-8 lg:p-10">
+      <div className="container relative flex items-start py-8 md:min-h-[calc(100vh-4rem)] md:items-center md:py-12 lg:py-16">
+        {/* Selection Card – plain div on mobile, Card on desktop */}
+        <div className="w-full md:max-w-lg md:rounded-xl md:border-0 md:bg-background/100 md:p-8 md:shadow-xl md:backdrop-blur-sm lg:p-10">
           {/* Hero Text */}
           <div className="mb-8">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
@@ -91,7 +90,7 @@ export function HeroSection() {
               </>
             )}
           </Button>
-        </Card>
+        </div>
       </div>
     </section>
   );
