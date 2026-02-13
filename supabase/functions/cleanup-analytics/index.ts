@@ -61,8 +61,6 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
     // Call the aggregation and cleanup function
     const { data, error } = await supabase.rpc('aggregate_and_cleanup_analytics');
 
