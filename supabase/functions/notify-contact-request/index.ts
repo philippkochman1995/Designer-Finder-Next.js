@@ -63,7 +63,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const designerName = profile.full_name || "Designer";
-    const dashboardUrl = "https://designerfinder.at/dashboard/kontaktanfragen";
+    const dashboardUrl = "https://designer-finder.com/dashboard/kontaktanfragen";
 
     const emailHtml = `
 <!DOCTYPE html>
