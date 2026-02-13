@@ -1,6 +1,7 @@
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { HeroSection } from '@/components/home/HeroSection';
+import { FeaturedDesigners } from '@/components/home/FeaturedDesigners';
 import { SEO } from '@/components/SEO';
 
 const Index = () => {
@@ -13,6 +14,7 @@ const Index = () => {
       <Header />
       <main className="flex-1">
         <HeroSection />
+        <FeaturedDesigners />
       </main>
       <Footer />
     </div>
