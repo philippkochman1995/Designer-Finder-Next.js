@@ -15,9 +15,9 @@ const steps = [
   },
   {
     icon: Filter,
-    title: "Nach Budget & Branche filtern",
+    title: "Nach Budget, Branche & Ort filtern",
     description:
-      "Finde Designer, die zu deinem Budget passen und bereits Erfahrung in deiner Branche haben – von Technologie über Mode bis Gastronomie.",
+      "Finde Designer, die zu deinem Budget passen, in deiner Nähe arbeiten und bereits Erfahrung in deiner Branche haben.",
   },
   {
     icon: Eye,
@@ -83,7 +83,7 @@ export default function WhyDesignerFinder() {
         <section className="bg-gradient-to-b from-primary/5 to-background py-16 md:py-24">
           <div className="container max-w-3xl text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Finde den richtigen <span className="text-primary">Designer</span> für dein Projekt
+              Finde den richtigen <span className="text-primary">Designer</span> für dein Projekt in deiner Nähe
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
               Schnell, kostenlos und verifiziert – DesignerFinder zeigt dir Kreative aus ganz Österreich, die genau zu
