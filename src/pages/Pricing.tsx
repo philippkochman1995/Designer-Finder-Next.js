@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { TIER_CONFIG, TIER_ORDER, MembershipTier } from '@/lib/membership';
+import { TIER_CONFIG, VISIBLE_TIERS, TIER_DESCRIPTIONS, MembershipTier } from '@/lib/membership';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SEO } from '@/components/SEO';
@@ -29,7 +29,7 @@ function getCTALabel(tier: MembershipTier): string {
   return `Mit ${config.displayName} starten`;
 }
 
-const HIGHLIGHTED_TIER: MembershipTier = 'studio';
+const HIGHLIGHTED_TIER: MembershipTier = 'plus';
 
 export default function Pricing() {
   return (
@@ -50,8 +50,8 @@ export default function Pricing() {
         </div>
 
         <TooltipProvider delayDuration={200}>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
-            {TIER_ORDER.map((tierKey) => {
+          <div className="grid gap-6 md:grid-cols-2 max-w-3xl mx-auto">
+            {VISIBLE_TIERS.map((tierKey) => {
               const config = TIER_CONFIG[tierKey];
               const isHighlighted = tierKey === HIGHLIGHTED_TIER;
               const locationCount = config.features.multipleLocations;
@@ -72,14 +72,17 @@ export default function Pricing() {
 
                   <CardHeader>
                     <CardTitle className="text-xl">{config.displayName}</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="space-y-1">
                       {config.price === 0 ? (
-                        <span className="text-2xl font-bold">Kostenlos</span>
+                        <span className="text-2xl font-bold block">Kostenlos</span>
                       ) : (
-                        <>
+                        <span className="block">
                           <span className="text-2xl font-bold">{config.price} €</span>
                           <span className="text-muted-foreground">/Monat</span>
-                        </>
+                        </span>
+                      )}
+                      {TIER_DESCRIPTIONS[tierKey] && (
+                        <span className="text-sm text-muted-foreground block">{TIER_DESCRIPTIONS[tierKey]}</span>
                       )}
                     </CardDescription>
                   </CardHeader>
