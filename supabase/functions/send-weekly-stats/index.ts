@@ -93,6 +93,8 @@ function generateEmailHtml(designer: DesignerWithStats): string {
   `;
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -117,8 +119,7 @@ Deno.serve(async (req) => {
     const isServiceCall = token === supabaseServiceKey || token === supabaseAnonKey || token === supabasePublishableKey;
 
     if (!isServiceCall) {
-      // Verify the caller is an admin user
-      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      const authClient = createClient(supabaseUrl, supabaseAnonKey || supabasePublishableKey, {
         global: { headers: { Authorization: authHeader } },
       });
       const { data: claims, error: claimsError } = await authClient.auth.getClaims(token);
@@ -144,8 +145,8 @@ Deno.serve(async (req) => {
         );
       }
     }
-    const resendApiKey = Deno.env.get('RESEND_API_KEY');
 
+    const resendApiKey = Deno.env.get('RESEND_API_KEY');
     if (!resendApiKey) {
       throw new Error('RESEND_API_KEY not configured');
     }
@@ -171,15 +172,14 @@ Deno.serve(async (req) => {
     const results = [];
 
     for (const designer of designers || []) {
-      // Get stats for this designer
       const { data: statsData } = await supabase.rpc('get_designer_stats', {
         p_designer_id: designer.id,
         p_days: 7,
       });
 
       const stats = statsData?.[0];
-      const profiles = designer.profiles as unknown as { email: string; full_name: string }[];
-      const profile = profiles?.[0];
+      // profiles is a single object (1:1 relationship via user_id), not an array
+      const profile = designer.profiles as unknown as { email: string; full_name: string } | null;
 
       if (!profile) {
         results.push({ designer_id: designer.id, skipped: 'no_profile' });
@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
         prev_favorites: Number(stats.prev_favorites) || 0,
       };
 
-      // Send email via Resend
+      // Send email via Resend (with rate limit pause)
       const emailResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -228,6 +228,9 @@ Deno.serve(async (req) => {
         console.error(`Failed to send email to ${designerWithStats.email}:`, errorText);
         results.push({ designer_id: designer.id, sent: false, error: errorText });
       }
+
+      // Resend rate limit: max 2 requests/second → wait 600ms between emails
+      await sleep(600);
     }
 
     console.log('Weekly stats emails sent:', results);
