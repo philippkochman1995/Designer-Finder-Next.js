@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { TIER_CONFIG, MembershipTier, TIER_ORDER } from '@/lib/membership';
+import { TIER_CONFIG, MembershipTier, VISIBLE_TIERS, TIER_DESCRIPTIONS } from '@/lib/membership';
 import { useSubscription } from '@/hooks/useSubscription';
 import { cn } from '@/lib/utils';
 
@@ -45,12 +45,12 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-      {TIER_ORDER.map((tierKey) => {
+    <div className="grid gap-6 md:grid-cols-2 max-w-3xl">
+      {VISIBLE_TIERS.map((tierKey) => {
         const config = TIER_CONFIG[tierKey];
         const isCurrentTier = tierKey === currentTier;
-        const isUpgrade = TIER_ORDER.indexOf(tierKey) > TIER_ORDER.indexOf(currentTier);
-        const isDowngrade = TIER_ORDER.indexOf(tierKey) < TIER_ORDER.indexOf(currentTier);
+        const isUpgrade = VISIBLE_TIERS.indexOf(tierKey) > VISIBLE_TIERS.indexOf(currentTier);
+        const isDowngrade = VISIBLE_TIERS.indexOf(tierKey) < VISIBLE_TIERS.indexOf(currentTier);
         const isFree = tierKey === 'free';
         const locationCount = config.features.multipleLocations;
         const hasMultipleLocations = locationCount > 1;
@@ -71,14 +71,17 @@ export function PricingTable({ currentTier = 'free' }: PricingTableProps) {
 
             <CardHeader>
               <CardTitle className="text-xl">{config.displayName}</CardTitle>
-              <CardDescription>
+              <CardDescription className="space-y-1">
                 {config.price === 0 ? (
-                  <span className="text-2xl font-bold">Kostenlos</span>
+                  <span className="text-2xl font-bold block">Kostenlos</span>
                 ) : (
-                  <>
+                  <span className="block">
                     <span className="text-2xl font-bold">{config.price} €</span>
                     <span className="text-muted-foreground">/Monat</span>
-                  </>
+                  </span>
+                )}
+                {TIER_DESCRIPTIONS[tierKey] && (
+                  <span className="text-sm text-muted-foreground block">{TIER_DESCRIPTIONS[tierKey]}</span>
                 )}
               </CardDescription>
             </CardHeader>

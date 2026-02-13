@@ -103,6 +103,16 @@ export function getTierFromProductId(productId: string): MembershipTier {
 
 export const TIER_ORDER: MembershipTier[] = ['free', 'plus', 'studio', 'agency'];
 
+/** Tiers currently visible in pricing UI */
+export const VISIBLE_TIERS: MembershipTier[] = ['free', 'plus'];
+
+export const TIER_DESCRIPTIONS: Record<MembershipTier, string> = {
+  free: 'Werde kostenlos von Kunden gefunden – für immer.',
+  plus: 'Erreiche mehr Kunden durch bevorzugtes Ranking, Awards-Anzeige und mehr Portfolio-Fotos.',
+  studio: '',
+  agency: '',
+};
+
 export function compareTiers(a: MembershipTier, b: MembershipTier): number {
   return TIER_ORDER.indexOf(a) - TIER_ORDER.indexOf(b);
 }
