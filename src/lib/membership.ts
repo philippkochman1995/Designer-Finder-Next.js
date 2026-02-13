@@ -26,7 +26,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
     productId: null,
     features: {
       professions: 1,
-      portfolioImages: 5,
+      portfolioImages: 4,
       preferredRanking: false,
       showAwards: false,
       multipleLocations: 1,
