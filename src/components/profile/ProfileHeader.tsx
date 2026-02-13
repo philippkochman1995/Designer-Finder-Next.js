@@ -43,9 +43,9 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase leading-none text-primary -translate-y-1">
+                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
                   Plus
-                </span>
+                </Badge>
               </TooltipTrigger>
               <TooltipContent side="top" className="text-xs max-w-[220px]">
                 Dieses Profil unterstützt DesignerFinder mit einer bezahlten Mitgliedschaft.
