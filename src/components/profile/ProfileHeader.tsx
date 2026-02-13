@@ -43,7 +43,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
+                <Badge variant="outline" className="border-0 bg-white text-muted-foreground font-light px-1.5 py-0.5">
                   Plus
                 </Badge>
               </TooltipTrigger>
