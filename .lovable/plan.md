@@ -1,50 +1,32 @@
 
-
-# Mobile Filter: Direkte Filter-Buttons statt einzelnem Filter-Button
+# Mobile Hero-Redesign und Designer-Preview auf der Startseite
 
 ## Was sich aendert
 
-Aktuell gibt es auf Mobile einen einzelnen "Filter"-Button, der einen Drawer mit allen Filtern als Accordion oeffnet. Das wird ersetzt durch **einzelne Filter-Buttons direkt sichtbar** in einem 2-Spalten-Grid (aehnlich dem Splice-Screenshot), wobei jeder Button seinen eigenen Bottom-Sheet/Drawer oeffnet.
+### 1. Hero Section auf Mobil (ohne Hintergrundbild)
+- Auf Mobilgeraeten (unter 768px) wird das Hintergrundbild ausgeblendet
+- Die Card verliert ihren Rahmen/Schatten und wird zur normalen, vollbreiten Section
+- Auf Desktop bleibt alles wie bisher (Hintergrundbild + Card)
 
-## Layout (Mobile)
+### 2. Neue Section: "Designer entdecken" (nur Mobil sichtbar)
+- Unterhalb der Hero Section erscheint eine neue Section mit 4 zufaelligen Designer-Karten
+- Die Karten nutzen die bestehende `DesignerCard`-Komponente im 2-Spalten-Grid
+- Darunter ein Button "Noch mehr Designer entdecken", der zu `/designer` navigiert
+- Auf Desktop wird diese Section ausgeblendet (da die Hero Section dort bereits dominant ist)
 
-```text
-+---------------------+---------------------+
-| Bundesland  v       | Budget  v           |
-+---------------------+---------------------+
-| Branchen  v         | Preisgekroent       |
-+---------------------+---------------------+
-| Studierende         |                     |
-+---------------------+---------------------+
-```
+## Technische Details
 
-- Bundesland, Budget und Branchen sind Buttons mit Chevron, die jeweils einen eigenen **Bottom-Drawer** mit Checkbox-Liste oeffnen (Slide von unten, wie aktuell)
-- Preisgekroent und Studierende sind **Toggle-Buttons** (aktiv/inaktiv, kein Drawer noetig)
-- Aktive Filter zeigen einen Badge/Zaehler am Button
-- Darunter weiterhin die aktiven Filter-Pills
+### HeroSection.tsx Aenderungen
+- Hintergrundbild: `hidden md:block` hinzufuegen, damit es nur ab md sichtbar ist
+- Card-Wrapper: Auf Mobil kein `Card`, sondern ein einfaches `div` ohne Border/Schatten. Ab `md:` wird die Card mit bisherigem Styling angezeigt
+- Container: Auf Mobil kein `min-h-[calc(100vh-4rem)]` und kein `items-center`, stattdessen normales Padding
 
-## Technische Umsetzung
+### Neue Komponente: FeaturedDesigners.tsx (src/components/home/FeaturedDesigners.tsx)
+- Nutzt den bestehenden `useDesigners`-Hook ohne Filter, um alle Designer zu laden
+- Nimmt die ersten 4 Designer aus dem bereits zufaellig sortierten Ergebnis
+- Zeigt sie in einem 2-Spalten-Grid mit `DesignerCard`
+- Darunter ein `Button` mit Variant `outline` und Text "Noch mehr Designer entdecken" der zu `/designer` navigiert
+- Die gesamte Section hat `md:hidden`, ist also nur auf Mobil sichtbar
 
-### Datei: `src/components/designers/FilterBar.tsx`
-
-- Der Mobile-Branch (`if (isMobile)`) wird umgebaut:
-  - Statt eines einzigen "Filter"-Buttons: ein `grid grid-cols-2 gap-2` mit 5 Elementen
-  - 3 davon (Bundesland, Budget, Branchen) oeffnen jeweils einen eigenen kleinen Drawer
-  - 2 davon (Preisgekroent, Studierende) sind Toggle-Buttons (variant wechselt zwischen `outline` und `default`)
-  - State fuer 3 separate Drawer-open-Zustande (`bundeslandDrawerOpen`, `budgetDrawerOpen`, `branchenDrawerOpen`)
-
-### Datei: `src/components/designers/MobileFilterDrawer.tsx`
-
-- Wird durch eine neue, einfachere Komponente **`MobileFilterSheet.tsx`** ersetzt (oder stark umgebaut)
-- Diese zeigt nur **einen** Filter-Typ pro Oeffnung (z.B. nur Bundesland-Checkboxen)
-- Oeffnet sich von unten als Drawer/Sheet
-- Hat einen "Fertig"-Button unten
-
-### Betroffene Dateien
-
-| Datei | Aenderung |
-|-------|-----------|
-| `src/components/designers/FilterBar.tsx` | Mobile-Bereich komplett umbauen: Grid mit einzelnen Buttons statt einem Filter-Button |
-| `src/components/designers/MobileFilterSheet.tsx` (neu) | Generischer Bottom-Sheet fuer einen einzelnen Filter-Typ (Titel, Checkbox-Liste, Fertig-Button) |
-| `src/components/designers/MobileFilterDrawer.tsx` | Kann entfernt werden (wird nicht mehr benoetigt) |
-
+### Index.tsx Aenderung
+- Import und Einbinden der neuen `FeaturedDesigners`-Komponente unterhalb von `HeroSection`
