@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { useTrackEvent } from "@/hooks/useTrackEvent";
 import { canShowAwards } from "@/lib/membership";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { DesignerWithPortfolio } from "@/hooks/useDesigners";
 
 interface DesignerCardProps {
@@ -201,6 +202,21 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           {/* Name & Badges */}
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
+
+            {designer.membershipTier !== 'free' && (
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-primary -translate-y-0.5">
+                      Plus
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs max-w-[200px]">
+                    Dieses Profil unterstützt DesignerFinder mit einer bezahlten Mitgliedschaft.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
 
             {designer.isVerified && (
               <div className="flex h-4 w-4 items-center justify-center rounded-full bg-primary">
