@@ -66,7 +66,7 @@ export default function Pricing() {
                 >
                   {isHighlighted && (
                     <Badge className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      Beliebt
+                      Bevorzugtes Ranking
                     </Badge>
                   )}
 
