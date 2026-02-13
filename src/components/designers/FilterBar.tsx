@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { X, ChevronDown, Award, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BUNDESLAENDER_AT, BUDGET_LEVELS, INDUSTRIES, type BudgetLevel } from "@/lib/constants";
-import { MobileFilterDrawer } from "./MobileFilterDrawer";
+import { MobileFilterSheet } from "./MobileFilterSheet";
 
 interface FilterBarProps {
   selectedBundeslaender: string[];
@@ -46,7 +46,7 @@ export function FilterBar({
   const [bundeslandOpen, setBundeslandOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [industriesOpen, setIndustriesOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  
   const isMobile = useIsMobile();
 
   const hasActiveFilters =
@@ -95,37 +95,116 @@ export function FilterBar({
     </div>
   );
 
-  // Mobile: Drawer overlay
+  const [bundeslandDrawerOpen, setBundeslandDrawerOpen] = useState(false);
+  const [budgetDrawerOpen, setBudgetDrawerOpen] = useState(false);
+  const [branchenDrawerOpen, setBranchenDrawerOpen] = useState(false);
+
+  const bundeslandOptions = BUNDESLAENDER_AT.map((b) => ({ value: b, label: b }));
+  const budgetOptions = BUDGET_LEVELS.map((b) => ({ value: b.value, label: `${b.value} – ${b.description}` }));
+  const branchenOptions = INDUSTRIES.map((i) => ({ value: i.label, label: i.label }));
+
+  // Mobile: Grid mit einzelnen Filter-Buttons
   if (isMobile) {
     return (
-      <div className="space-y-4">
-        <Button variant="outline" className="w-full justify-between gap-2" onClick={() => setDrawerOpen(true)}>
-          <span className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4" />
-            Filter
-            {activeFilterCount > 0 && (
-              <Badge variant="default" className="ml-1 h-5 min-w-5 px-1.5">
-                {activeFilterCount}
-              </Badge>
-            )}
-          </span>
-        </Button>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          {/* Bundesland */}
+          <Button
+            variant="outline"
+            className="justify-between gap-1 text-sm"
+            onClick={() => setBundeslandDrawerOpen(true)}
+          >
+            <span className="truncate">Bundesland</span>
+            <span className="flex items-center gap-1">
+              {selectedBundeslaender.length > 0 && (
+                <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
+                  {selectedBundeslaender.length}
+                </Badge>
+              )}
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </span>
+          </Button>
+
+          {/* Budget */}
+          <Button
+            variant="outline"
+            className="justify-between gap-1 text-sm"
+            onClick={() => setBudgetDrawerOpen(true)}
+          >
+            <span className="truncate">Budget</span>
+            <span className="flex items-center gap-1">
+              {selectedBudgets.length > 0 && (
+                <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
+                  {selectedBudgets.length}
+                </Badge>
+              )}
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </span>
+          </Button>
+
+          {/* Branchen */}
+          <Button
+            variant="outline"
+            className="justify-between gap-1 text-sm"
+            onClick={() => setBranchenDrawerOpen(true)}
+          >
+            <span className="truncate">Branchen</span>
+            <span className="flex items-center gap-1">
+              {selectedIndustries.length > 0 && (
+                <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
+                  {selectedIndustries.length}
+                </Badge>
+              )}
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </span>
+          </Button>
+
+          {/* Preisgekrönt Toggle */}
+          <Button
+            variant={showAwardWinners ? "default" : "outline"}
+            className="justify-center gap-1.5 text-sm"
+            onClick={() => onAwardWinnersChange(!showAwardWinners)}
+          >
+            <Award className="h-4 w-4 shrink-0" />
+            <span className="truncate">Preisgekrönt</span>
+          </Button>
+
+          {/* Studierende Toggle */}
+          <Button
+            variant={showStudents ? "default" : "outline"}
+            className="justify-center gap-1.5 text-sm"
+            onClick={() => onStudentsChange(!showStudents)}
+          >
+            <GraduationCap className="h-4 w-4 shrink-0" />
+            <span className="truncate">Studierende</span>
+          </Button>
+        </div>
+
         {activePills}
-        <MobileFilterDrawer
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-          selectedBundeslaender={selectedBundeslaender}
-          selectedBudgets={selectedBudgets}
-          selectedIndustries={selectedIndustries}
-          showAwardWinners={showAwardWinners}
-          showStudents={showStudents}
-          onBundeslandChange={onBundeslandChange}
-          onBudgetChange={onBudgetChange}
-          onIndustryChange={onIndustryChange}
-          onAwardWinnersChange={onAwardWinnersChange}
-          onStudentsChange={onStudentsChange}
-          onClearAll={onClearAll}
-          activeFilterCount={activeFilterCount}
+
+        <MobileFilterSheet
+          open={bundeslandDrawerOpen}
+          onOpenChange={setBundeslandDrawerOpen}
+          title="Bundesland"
+          options={bundeslandOptions}
+          selectedValues={selectedBundeslaender}
+          onToggle={onBundeslandChange}
+        />
+        <MobileFilterSheet
+          open={budgetDrawerOpen}
+          onOpenChange={setBudgetDrawerOpen}
+          title="Budget"
+          options={budgetOptions}
+          selectedValues={selectedBudgets}
+          onToggle={(v) => onBudgetChange(v as BudgetLevel)}
+        />
+        <MobileFilterSheet
+          open={branchenDrawerOpen}
+          onOpenChange={setBranchenDrawerOpen}
+          title="Branchen"
+          options={branchenOptions}
+          selectedValues={selectedIndustries}
+          onToggle={onIndustryChange}
         />
       </div>
     );
