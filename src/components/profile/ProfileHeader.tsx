@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Check, Award, GraduationCap, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { PROFESSIONS } from '@/lib/constants';
 import { canShowAwards } from '@/lib/membership';
 import type { DesignerProfile } from '@/hooks/useDesignerProfile';
@@ -37,6 +38,21 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         <h1 className="text-3xl font-bold text-foreground md:text-4xl">
           {designer.name}
         </h1>
+
+        {designer.membershipTier !== 'free' && (
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase leading-none text-primary -translate-y-1">
+                  Plus
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs max-w-[220px]">
+                Dieses Profil unterstützt DesignerFinder mit einer bezahlten Mitgliedschaft.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
         
         {designer.isVerified && (
           <div 
