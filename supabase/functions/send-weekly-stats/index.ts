@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
+    const supabasePublishableKey = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
 
     // --- Authentication: allow service-role / anon-key cron calls or admin users ---
     const authHeader = req.headers.get('Authorization');
@@ -113,7 +114,7 @@ Deno.serve(async (req) => {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const isServiceCall = token === supabaseServiceKey || token === supabaseAnonKey;
+    const isServiceCall = token === supabaseServiceKey || token === supabaseAnonKey || token === supabasePublishableKey;
 
     if (!isServiceCall) {
       // Verify the caller is an admin user
