@@ -207,9 +207,9 @@ export function DesignerCard({ designer }: DesignerCardProps) {
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-primary -translate-y-0.5">
+                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
                       Plus
-                    </span>
+                    </Badge>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="text-xs max-w-[200px]">
                     Dieses Profil unterstützt DesignerFinder mit einer bezahlten Mitgliedschaft.
