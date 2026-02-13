@@ -66,7 +66,7 @@ serve(async (req) => {
       }
     }
 
-    const origin = req.headers.get("origin") || "https://designerfinder.at";
+    const origin = req.headers.get("origin") || "https://designer-finder.com";
     
     const session = await stripe.checkout.sessions.create({
       customer: customerId,

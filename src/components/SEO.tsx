@@ -13,7 +13,7 @@ interface SEOProps {
 const DEFAULT_DESCRIPTION = 'Finde verifizierte Designer:innen für Grafikdesign, Webdesign, Fotografie und mehr. Die Plattform für Kreativprojekte in Österreich.';
 const DEFAULT_OG_IMAGE = '/og-image.png'; // Placeholder - can be updated later
 const SITE_NAME = 'DesignerFinder';
-const BASE_URL = 'https://designerfinder.at'; // Update with actual domain
+const BASE_URL = 'https://designer-finder.com';
 
 export function SEO({
   title,

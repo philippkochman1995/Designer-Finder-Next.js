@@ -38,7 +38,7 @@ export default function DesignerProfile() {
       "jobTitle": professionLabel,
       "description": designer.tagline || designer.bio,
       "image": designer.avatarUrl,
-      "url": `https://designerfinder.at/profil/${designer.slug || designer.id}`,
+      "url": `https://designer-finder.com/profil/${designer.slug || designer.id}`,
       ...(designer.city || designer.bundesland ? {
         "address": {
           "@type": "PostalAddress",

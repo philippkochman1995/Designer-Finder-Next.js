@@ -81,7 +81,7 @@ function generateEmailHtml(designer: DesignerWithStats): string {
     </table>
   </div>
   
-  <a href="https://designerfinder.at/dashboard" style="display: inline-block; background: #0f172a; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500;">
+  <a href="https://designer-finder.com/dashboard" style="display: inline-block; background: #0f172a; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500;">
     Statistik im Dashboard ansehen
   </a>
   
@@ -214,7 +214,7 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${resendApiKey}`,
         },
         body: JSON.stringify({
-          from: 'DesignerFinder <noreply@designerfinder.at>',
+          from: 'DesignerFinder <noreply@designer-finder.com>',
           to: [designerWithStats.email],
           subject: 'Deine Wochenstatistik auf DesignerFinder',
           html: generateEmailHtml(designerWithStats),
