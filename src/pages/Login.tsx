@@ -87,7 +87,7 @@ export default function Login() {
     setIsGoogleLoading(true);
     try {
       const { error } = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/dashboard`,
       });
       
       if (error) {
