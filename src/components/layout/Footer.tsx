@@ -46,7 +46,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/registrieren" className="hover:text-foreground transition-colors">
-                  Als Designer:in eintragen
+                  Profil erstellen
                 </Link>
               </li>
               <li>
