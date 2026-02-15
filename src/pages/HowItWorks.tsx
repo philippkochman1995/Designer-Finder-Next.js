@@ -29,7 +29,7 @@ const steps = [
     icon: Crown,
     title: "Mehr Sichtbarkeit durch Upgrade",
     description:
-      "Mit einem bezahlten Plan (Plus, Studio oder Agency) wirst du bevorzugt angezeigt – dein Profil erscheint vor den Free-Accounts. Innerhalb der bezahlten Gruppe wird aber weiterhin zufällig gemischt.",
+      "Mit einem bezahlten Plan (Plus) wirst du bevorzugt angezeigt – dein Profil erscheint vor den Free-Accounts. Innerhalb der bezahlten Gruppe wird aber weiterhin zufällig gemischt.",
   },
 ];
 
@@ -117,8 +117,8 @@ export default function HowItWorks() {
             <BarChart3 className="mx-auto mb-4 h-8 w-8 text-primary" />
             <h2 className="font-display text-2xl font-bold">Mehr erreichen mit einem Upgrade</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-              Free reicht für den Einstieg. Mit Plus bekommst du bevorzugte Platzierung, mehr Portfolio-Bilder und
-              zusätzliche Features.
+              Free reicht für den Einstieg. Mit Plus, Studio oder Agency bekommst du bevorzugte Platzierung, mehr
+              Portfolio-Bilder und zusätzliche Features.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/preise">
