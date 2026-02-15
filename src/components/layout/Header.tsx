@@ -252,9 +252,12 @@ export function Header() {
                 </Link>
               )}
               <hr className="my-2" />
+              <span className="rounded-md px-3 py-2.5 text-sm font-semibold text-foreground">
+                Designer finden
+              </span>
               <Link
                 to="/designer"
-                className="rounded-md px-3 py-2.5 text-sm font-semibold hover:bg-accent"
+                className="rounded-md px-3 py-2.5 pl-6 text-sm font-medium hover:bg-accent"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Alle Designer
