@@ -37,7 +37,7 @@ export function FeaturedDesigners() {
         )}
 
         <Button
-          variant="outline"
+          variant="default"
           size="lg"
           className="mt-4 w-full gap-2"
           onClick={() => navigate("/designer")}
