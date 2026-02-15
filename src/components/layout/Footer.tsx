@@ -55,7 +55,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/warum-designerfinder" className="hover:text-foreground transition-colors">
+                <Link to="/so-funktionierts" className="hover:text-foreground transition-colors">
                   Warum DesignerFinder?
                 </Link>
               </li>
