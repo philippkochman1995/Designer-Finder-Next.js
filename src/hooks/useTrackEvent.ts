@@ -13,25 +13,40 @@ interface AnalyticsEvent {
   metadata: Json;
 }
 
-// Get or create session ID
+// ── Module-level singletons (shared across all hook instances) ──
+
+const STORAGE_KEY_SESSION = 'analytics_session_id';
+const STORAGE_KEY_TRACKED = 'analytics_tracked_events';
+
 function getSessionId(): string {
-  const key = 'analytics_session_id';
-  let sessionId = sessionStorage.getItem(key);
+  let sessionId = sessionStorage.getItem(STORAGE_KEY_SESSION);
   if (!sessionId) {
     sessionId = crypto.randomUUID();
-    sessionStorage.setItem(key, sessionId);
+    sessionStorage.setItem(STORAGE_KEY_SESSION, sessionId);
   }
   return sessionId;
 }
+
+// Singleton tracked-events set – one shared instance across all components
+const trackedEventsGlobal: Set<string> = new Set(
+  JSON.parse(sessionStorage.getItem(STORAGE_KEY_TRACKED) || '[]')
+);
+
+function markTracked(key: string) {
+  trackedEventsGlobal.add(key);
+  sessionStorage.setItem(STORAGE_KEY_TRACKED, JSON.stringify([...trackedEventsGlobal]));
+}
+
+function isTracked(key: string): boolean {
+  return trackedEventsGlobal.has(key);
+}
+
+const globalSessionId = getSessionId();
 
 export function useTrackEvent() {
   const { user } = useAuth();
   const eventBuffer = useRef<AnalyticsEvent[]>([]);
   const flushTimeout = useRef<number | null>(null);
-  const trackedEvents = useRef<Set<string>>(
-    new Set(JSON.parse(sessionStorage.getItem('analytics_tracked_events') || '[]'))
-  );
-  const sessionId = useRef<string>(getSessionId());
 
   // Flush events to database
   const flushEvents = useCallback(async () => {
@@ -81,21 +96,20 @@ export function useTrackEvent() {
     const dedupeKey = `${eventType}:${designerId}`;
     
     // Deduplicate view events per session
-    if (eventType === 'view' && trackedEvents.current.has(dedupeKey)) {
+    if (eventType === 'view' && isTracked(dedupeKey)) {
       return;
     }
     
     // Mark as tracked for deduplication
     if (eventType === 'view') {
-      trackedEvents.current.add(dedupeKey);
-      sessionStorage.setItem('analytics_tracked_events', JSON.stringify([...trackedEvents.current]));
+      markTracked(dedupeKey);
     }
 
     const event: AnalyticsEvent = {
       designer_id: designerId,
       event_type: eventType,
       viewer_id: user?.id || null,
-      session_id: sessionId.current,
+      session_id: globalSessionId,
       metadata: metadata as Json,
     };
 
