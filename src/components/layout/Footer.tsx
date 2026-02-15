@@ -45,23 +45,23 @@ export function Footer() {
             <h4 className="font-display font-semibold">Für Designer</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
-                <Link to="/so-funktionierts" className="hover:text-foreground transition-colors">
-                  Warum DesignerFinder?
-                </Link>
-              </li>
-              <li>
                 <Link to="/registrieren" className="hover:text-foreground transition-colors">
-                  Profil erstellen
-                </Link>
-              </li>
-              <li>
-                <Link to="/preise" className="hover:text-foreground transition-colors">
-                  Preise & Pakete
+                  Als Designer:in eintragen
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-foreground transition-colors">
                   Anmelden
+                </Link>
+              </li>
+              <li>
+                <Link to="/warum-designerfinder" className="hover:text-foreground transition-colors">
+                  Warum DesignerFinder?
+                </Link>
+              </li>
+              <li>
+                <Link to="/preise" className="hover:text-foreground transition-colors">
+                  Preise
                 </Link>
               </li>
             </ul>
