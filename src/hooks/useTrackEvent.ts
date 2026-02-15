@@ -28,7 +28,9 @@ export function useTrackEvent() {
   const { user } = useAuth();
   const eventBuffer = useRef<AnalyticsEvent[]>([]);
   const flushTimeout = useRef<number | null>(null);
-  const trackedEvents = useRef<Set<string>>(new Set());
+  const trackedEvents = useRef<Set<string>>(
+    new Set(JSON.parse(sessionStorage.getItem('analytics_tracked_events') || '[]'))
+  );
   const sessionId = useRef<string>(getSessionId());
 
   // Flush events to database
@@ -86,6 +88,7 @@ export function useTrackEvent() {
     // Mark as tracked for deduplication
     if (eventType === 'view') {
       trackedEvents.current.add(dedupeKey);
+      sessionStorage.setItem('analytics_tracked_events', JSON.stringify([...trackedEvents.current]));
     }
 
     const event: AnalyticsEvent = {
