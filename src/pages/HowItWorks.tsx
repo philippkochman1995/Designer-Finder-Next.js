@@ -1,50 +1,47 @@
-import { Link } from 'react-router-dom';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { SEO } from '@/components/SEO';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { 
-  UserPlus, Eye, Shuffle, Crown, Star, BarChart3, 
-  ArrowRight, CheckCircle2, Sparkles
-} from 'lucide-react';
+import { Link } from "react-router-dom";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { UserPlus, Eye, Shuffle, Crown, Star, BarChart3, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 
 const steps = [
   {
     icon: UserPlus,
-    title: 'Profil erstellen – kostenlos',
+    title: "Profil erstellen – kostenlos",
     description:
-      'Registriere dich und erstelle dein Designer-Profil mit Portfolio, Bio und Kontaktdaten. Sobald alle Pflichtfelder ausgefüllt sind, wird dein Profil automatisch sichtbar.',
+      "Registriere dich und erstelle dein Designer-Profil mit Portfolio, Bio und Kontaktdaten. Sobald alle Pflichtfelder ausgefüllt sind, wird dein Profil automatisch sichtbar.",
   },
   {
     icon: Eye,
-    title: 'Von Kunden gefunden werden',
+    title: "Von Kunden gefunden werden",
     description:
-      'Kunden durchsuchen DesignerFinder nach Profession, Bundesland und Budget. Dein Profil erscheint in den Suchergebnissen – ganz ohne Bewerbung oder Pitching.',
+      "Kunden durchsuchen DesignerFinder nach Profession, Bundesland und Budget. Dein Profil erscheint in den Suchergebnissen – ganz ohne Bewerbung oder Pitching.",
   },
   {
     icon: Shuffle,
-    title: 'Faire Reihenfolge durch Zufallsmischung',
+    title: "Faire Reihenfolge durch Zufallsmischung",
     description:
-      'Innerhalb jeder Gruppe wird die Reihenfolge bei jedem Besuch zufällig gemischt. Es gibt kein festes Ranking – alle Designer haben die gleiche Chance, gesehen zu werden.',
+      "Innerhalb jeder Gruppe wird die Reihenfolge bei jedem Besuch zufällig gemischt. Es gibt kein festes Ranking – alle Designer haben die gleiche Chance, gesehen zu werden.",
   },
   {
     icon: Crown,
-    title: 'Mehr Sichtbarkeit durch Upgrade',
+    title: "Mehr Sichtbarkeit durch Upgrade",
     description:
-      'Mit einem bezahlten Plan (Plus, Studio oder Agency) wirst du bevorzugt angezeigt – dein Profil erscheint vor den Free-Accounts. Innerhalb der bezahlten Gruppe wird aber weiterhin zufällig gemischt.',
+      "Mit einem bezahlten Plan (Plus, Studio oder Agency) wirst du bevorzugt angezeigt – dein Profil erscheint vor den Free-Accounts. Innerhalb der bezahlten Gruppe wird aber weiterhin zufällig gemischt.",
   },
 ];
 
 const features = [
-  'Kostenloses Basisprofil mit Portfolio',
-  'Automatische Sichtbarkeit bei vollständigem Profil',
-  'Faire Zufallsreihenfolge – kein Pay-to-Win',
-  'Bezahlte Pläne für bevorzugte Platzierung',
-  'Bis zu 15 Portfolio-Bilder (je nach Plan)',
-  'Direkter Kontakt durch Kunden per Formular',
-  'Statistiken zu Profilaufrufen und Klicks',
-  'Verifizierung für Awards und Erfahrung',
+  "Kostenloses Basisprofil mit Portfolio",
+  "Automatische Sichtbarkeit bei vollständigem Profil",
+  "Faire Zufallsreihenfolge – kein Pay-to-Win",
+  "Bezahlte Pläne für bevorzugte Platzierung",
+  "Bis zu 15 Portfolio-Bilder (je nach Plan)",
+  "Direkter Kontakt durch Kunden per Formular",
+  "Statistiken zu Profilaufrufen und Klicks",
+  "Verifizierung für Awards und Erfahrung",
 ];
 
 export default function HowItWorks() {
@@ -81,18 +78,14 @@ export default function HowItWorks() {
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                       <step.icon className="h-6 w-6" />
                     </div>
-                    {i < steps.length - 1 && (
-                      <div className="mt-3 h-full w-px bg-border" />
-                    )}
+                    {i < steps.length - 1 && <div className="mt-3 h-full w-px bg-border" />}
                   </div>
                   <div className="pb-8">
                     <h2 className="font-display text-xl font-semibold">
                       <span className="mr-2 text-primary">Schritt {i + 1}.</span>
                       {step.title}
                     </h2>
-                    <p className="mt-2 text-muted-foreground leading-relaxed">
-                      {step.description}
-                    </p>
+                    <p className="mt-2 text-muted-foreground leading-relaxed">{step.description}</p>
                   </div>
                 </div>
               ))}
@@ -105,9 +98,7 @@ export default function HowItWorks() {
           <div className="container max-w-4xl">
             <div className="mb-10 flex items-center gap-3">
               <Star className="h-6 w-6 text-primary" />
-              <h2 className="font-display text-2xl font-bold">
-                Das bekommst du als Designer
-              </h2>
+              <h2 className="font-display text-2xl font-bold">Das bekommst du als Designer</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {features.map((f, i) => (
@@ -124,12 +115,10 @@ export default function HowItWorks() {
         <section className="py-16 md:py-24">
           <div className="container max-w-3xl text-center">
             <BarChart3 className="mx-auto mb-4 h-8 w-8 text-primary" />
-            <h2 className="font-display text-2xl font-bold">
-              Mehr erreichen mit einem Upgrade
-            </h2>
+            <h2 className="font-display text-2xl font-bold">Mehr erreichen mit einem Upgrade</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-              Free reicht für den Einstieg. Mit Plus, Studio oder Agency bekommst du
-              bevorzugte Platzierung, mehr Portfolio-Bilder und zusätzliche Features.
+              Free reicht für den Einstieg. Mit Plus bekommst du bevorzugte Platzierung, mehr Portfolio-Bilder und
+              zusätzliche Features.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/preise">
