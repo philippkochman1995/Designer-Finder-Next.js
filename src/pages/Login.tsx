@@ -1,25 +1,25 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Loader2 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
-import { lovable } from '@/integrations/lovable';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
-import { SEO } from '@/components/SEO';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { Separator } from '@/components/ui/separator';
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { SEO } from "@/components/SEO";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Separator } from "@/components/ui/separator";
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Bitte gib eine gültige E-Mail-Adresse ein'),
-  password: z.string().min(6, 'Das Passwort muss mindestens 6 Zeichen haben'),
+  email: z.string().trim().email("Bitte gib eine gültige E-Mail-Adresse ein"),
+  password: z.string().min(6, "Das Passwort muss mindestens 6 Zeichen haben"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -27,19 +27,24 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // NEW: navigate only after AuthContext has user
+  const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
+
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/dashboard";
 
-  // Redirect already-authenticated users to dashboard
+  // Redirect already-authenticated users to dashboard (or intended destination)
   useEffect(() => {
     if (!authLoading && user) {
-      navigate(from, { replace: true });
+      navigate(pendingRedirect ?? from, { replace: true });
+      setPendingRedirect(null);
     }
-  }, [authLoading, user, navigate, from]);
+  }, [authLoading, user, navigate, from, pendingRedirect]);
 
   const {
     register,
@@ -59,33 +64,43 @@ export default function Login() {
       });
 
       if (error) {
-        if (error.message === 'Invalid login credentials') {
+        if (error.message === "Invalid login credentials") {
           toast({
-            title: 'Anmeldung fehlgeschlagen',
-            description: 'E-Mail oder Passwort ist falsch.',
-            variant: 'destructive',
+            title: "Anmeldung fehlgeschlagen",
+            description: "E-Mail oder Passwort ist falsch.",
+            variant: "destructive",
           });
         } else {
           toast({
-            title: 'Fehler',
+            title: "Fehler",
             description: error.message,
-            variant: 'destructive',
+            variant: "destructive",
           });
         }
         return;
       }
 
       toast({
-        title: 'Willkommen zurück!',
-        description: 'Du wirst weitergeleitet...',
+        title: "Willkommen zurück!",
+        description: "Du wirst weitergeleitet...",
       });
 
-      navigate(from, { replace: true });
+      // IMPORTANT: Do not navigate immediately. Wait for user in AuthContext.
+      setPendingRedirect(from);
+
+      // Optional fallback: in case AuthContext update lags or fails for some reason
+      window.setTimeout(() => {
+        // If still on the login route and still no user, try redirect anyway
+        // (keeps UX from feeling "stuck")
+        if (!user) {
+          navigate(from, { replace: true });
+        }
+      }, 1200);
     } catch (error) {
       toast({
-        title: 'Fehler',
-        description: 'Ein unerwarteter Fehler ist aufgetreten.',
-        variant: 'destructive',
+        title: "Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -95,22 +110,24 @@ export default function Login() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth('google', {
+      const { error } = await lovable.auth.signInWithOAuth("google", {
+        // NOTE: Often better to use a dedicated callback route.
+        // But keeping your original behavior:
         redirect_uri: `${window.location.origin}/dashboard`,
       });
-      
+
       if (error) {
         toast({
-          title: 'Google-Anmeldung fehlgeschlagen',
+          title: "Google-Anmeldung fehlgeschlagen",
           description: error.message,
-          variant: 'destructive',
+          variant: "destructive",
         });
       }
     } catch (error) {
       toast({
-        title: 'Fehler',
-        description: 'Ein unerwarteter Fehler ist aufgetreten.',
-        variant: 'destructive',
+        title: "Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten.",
+        variant: "destructive",
       });
     } finally {
       setIsGoogleLoading(false);
@@ -119,18 +136,13 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SEO 
-        title="Anmelden"
-        description="Melde dich bei DesignerFinder an, um dein Designer-Dashboard zu öffnen."
-      />
+      <SEO title="Anmelden" description="Melde dich bei DesignerFinder an, um dein Designer-Dashboard zu öffnen." />
       <Header />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold">Anmelden</CardTitle>
-            <CardDescription>
-              Melde dich an, um dein Designer-Dashboard zu öffnen
-            </CardDescription>
+            <CardDescription>Melde dich an, um dein Designer-Dashboard zu öffnen</CardDescription>
           </CardHeader>
           <form onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
@@ -140,12 +152,10 @@ export default function Login() {
                   id="email"
                   type="email"
                   placeholder="deine@email.de"
-                  {...register('email')}
-                  disabled={isLoading}
+                  {...register("email")}
+                  disabled={isLoading || isGoogleLoading}
                 />
-                {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
-                )}
+                {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Passwort</Label>
@@ -153,18 +163,13 @@ export default function Login() {
                   id="password"
                   type="password"
                   placeholder="••••••••"
-                  {...register('password')}
-                  disabled={isLoading}
+                  {...register("password")}
+                  disabled={isLoading || isGoogleLoading}
                 />
-                {errors.password && (
-                  <p className="text-sm text-destructive">{errors.password.message}</p>
-                )}
+                {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
               </div>
               <div className="text-left">
-                <Link
-                  to="/passwort-vergessen"
-                  className="text-sm text-primary hover:underline"
-                >
+                <Link to="/passwort-vergessen" className="text-sm text-primary hover:underline">
                   Passwort vergessen?
                 </Link>
               </div>
@@ -174,18 +179,18 @@ export default function Login() {
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Anmelden
               </Button>
-              
+
               <div className="relative w-full">
                 <Separator />
                 <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 text-xs text-muted-foreground">
                   oder
                 </span>
               </div>
-              
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="w-full" 
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
                 onClick={handleGoogleSignIn}
                 disabled={isLoading || isGoogleLoading}
               >
@@ -213,9 +218,9 @@ export default function Login() {
                 )}
                 Mit Google anmelden
               </Button>
-              
+
               <p className="text-center text-sm text-muted-foreground">
-                Noch kein Konto?{' '}
+                Noch kein Konto?{" "}
                 <Link to="/registrieren" className="font-medium text-primary hover:underline">
                   Als Designer registrieren
                 </Link>
