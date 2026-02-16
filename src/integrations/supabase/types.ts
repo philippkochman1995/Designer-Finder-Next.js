@@ -60,6 +60,7 @@ export type Database = {
           city: string | null
           created_at: string
           experience_verified: boolean
+          full_name: string | null
           id: string
           is_award_winner: boolean
           is_student: boolean
@@ -86,6 +87,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           experience_verified?: boolean
+          full_name?: string | null
           id?: string
           is_award_winner?: boolean
           is_student?: boolean
@@ -112,6 +114,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           experience_verified?: boolean
+          full_name?: string | null
           id?: string
           is_award_winner?: boolean
           is_student?: boolean
