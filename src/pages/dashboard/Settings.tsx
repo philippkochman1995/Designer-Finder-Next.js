@@ -1,6 +1,6 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/contexts/AuthContext';
-import { MembershipCard } from '@/components/dashboard/MembershipCard';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/contexts/AuthContext";
+import { MembershipCard } from "@/components/dashboard/MembershipCard";
 
 export default function Settings() {
   const { profile } = useAuth();
@@ -9,9 +9,7 @@ export default function Settings() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Einstellungen</h1>
-        <p className="text-muted-foreground">
-          Verwalte deine Kontoeinstellungen
-        </p>
+        <p className="text-muted-foreground">Verwalte deine Kontoeinstellungen</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -27,7 +25,7 @@ export default function Settings() {
             </div>
             <div className="grid gap-1">
               <p className="text-sm font-medium text-muted-foreground">Name</p>
-              <p>{profile?.full_name || 'Nicht angegeben'}</p>
+              <p>{profile?.full_name || "Nicht angegeben"}</p>
             </div>
           </CardContent>
         </Card>
@@ -37,12 +35,12 @@ export default function Settings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Gefahrenzone</CardTitle>
-          <CardDescription>Irreversible Aktionen</CardDescription>
+          <CardTitle>Konto löschen</CardTitle>
+          <CardDescription>Schade Marmelade.</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Um dein Konto zu löschen, kontaktiere bitte unser Support-Team.
+            Um dein Konto zu löschen, kontaktiere bitte unser Support-Team unter support@designer-finder.com
           </p>
         </CardContent>
       </Card>
