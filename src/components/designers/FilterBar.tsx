@@ -284,7 +284,7 @@ export function FilterBar({
         <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
           <Switch id="award-winners" checked={showAwardWinners} onCheckedChange={onAwardWinnersChange} />
           <Label htmlFor="award-winners" className="cursor-pointer text-base">
-            Preisgekrönte Designer
+            Preisgekrönte Designer:innen
           </Label>
         </div>
 

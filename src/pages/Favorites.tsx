@@ -43,8 +43,8 @@ const Favorites = () => {
             <h1 className="font-display text-3xl font-bold">Merkliste</h1>
             <p className="mt-2 text-muted-foreground">
               {visibleCount === 0 
-                ? 'Du hast noch keine Designer gemerkt.' 
-                : `${visibleCount} Designer in deiner Merkliste.`}
+                ? 'Du hast noch keine Designer:innen gemerkt.' 
+                : `${visibleCount} Designer:innen in deiner Merkliste.`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -78,16 +78,16 @@ const Favorites = () => {
         {!isLoading && visibleCount === 0 && (
           <div className="mt-8 rounded-xl border bg-card p-12 text-center">
             <p className="text-lg text-muted-foreground">
-              Keine Designer in deiner Merkliste.
+              Keine Designer:innen in deiner Merkliste.
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Klicke auf das Herz-Symbol bei einem Designer, um ihn hier zu speichern.
+              Klicke auf das Herz-Symbol bei einer Designer:in, um sie hier zu speichern.
             </p>
             <Link 
               to="/designer" 
               className="mt-4 inline-block text-primary hover:underline"
             >
-              Designer entdecken →
+              Designer:innen entdecken →
             </Link>
           </div>
         )}

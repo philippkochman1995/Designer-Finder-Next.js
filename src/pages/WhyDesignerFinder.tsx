@@ -17,7 +17,7 @@ const steps = [
     icon: Filter,
     title: "Nach Budget, Branche & Ort filtern",
     description:
-      "Finde Designer, die zu deinem Budget passen, in deiner Nähe arbeiten und bereits Erfahrung in deiner Branche haben.",
+      "Finde Designer:innen, die zu deinem Budget passen, in deiner Nähe arbeiten und bereits Erfahrung in deiner Branche haben.",
   },
   {
     icon: Eye,
@@ -28,7 +28,7 @@ const steps = [
   {
     icon: Users,
     title: "Direkt Kontakt aufnehmen",
-    description: "Schreibe Designer direkt über ihr Profil an – ohne Umwege, ohne Vermittlungsgebühren.",
+    description: "Schreibe Designer:innen direkt über ihr Profil an – ohne Umwege, ohne Vermittlungsgebühren.",
   },
 ];
 
@@ -37,7 +37,7 @@ const features = [
     icon: Globe,
     title: "100 % Österreich-Fokus",
     description:
-      "Alle Designer auf DesignerFinder arbeiten in Österreich. Du findest lokale Kreative in jedem Bundesland – von Wien bis Vorarlberg.",
+      "Alle Designer:innen auf DesignerFinder arbeiten in Österreich. Du findest lokale Kreative in jedem Bundesland – von Wien bis Vorarlberg.",
   },
   {
     icon: Filter,
@@ -49,7 +49,7 @@ const features = [
     icon: Award,
     title: "Preisgekrönte Designer finden",
     description:
-      "Mit einem Klick filterst du nach ausgezeichneten Designern und siehst, wer bereits Awards gewonnen hat.",
+      "Mit einem Klick filterst du nach ausgezeichneten Designer:innen und siehst, wer bereits Awards gewonnen hat.",
   },
   {
     icon: Users,
@@ -74,8 +74,8 @@ export default function WhyDesignerFinder() {
   return (
     <>
       <SEO
-        title="Warum DesignerFinder – Finde den richtigen Designer in Österreich"
-        description="Finde schnell und kostenlos den passenden Designer für dein Projekt. Filtere nach Profession, Budget und Branchenerfahrung – 100 % Österreich-Fokus."
+        title="Warum DesignerFinder – Finde die richtige Designer:in in Österreich"
+        description="Finde schnell und kostenlos die passende Designer:in für dein Projekt. Filtere nach Profession, Budget und Branchenerfahrung – 100 % Österreich-Fokus."
       />
       <Header />
       <main className="min-h-screen">
@@ -83,7 +83,7 @@ export default function WhyDesignerFinder() {
         <section className="bg-gradient-to-b from-primary/5 to-background py-16 md:py-24">
           <div className="container max-w-3xl text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Finde den richtigen <span className="text-primary">Designer</span> für dein Projekt in deiner Nähe
+              Finde die richtige <span className="text-primary">Designer:in</span> für dein Projekt in deiner Nähe
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
               Schnell, kostenlos und verifiziert – DesignerFinder zeigt dir Kreative aus ganz Österreich, die genau zu
@@ -91,7 +91,7 @@ export default function WhyDesignerFinder() {
             </p>
             <Button asChild size="lg" className="mt-8 gap-2">
               <Link to="/designer">
-                Designer entdecken
+                Designer:innen entdecken
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -102,7 +102,7 @@ export default function WhyDesignerFinder() {
         <section className="py-16 md:py-24">
           <div className="container max-w-5xl">
             <h2 className="text-center font-display text-2xl font-bold md:text-3xl">
-              In 4 Schritten zum richtigen Designer
+              In 4 Schritten zur richtigen Designer:in
             </h2>
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {steps.map((step, i) => (
@@ -124,7 +124,7 @@ export default function WhyDesignerFinder() {
           <div className="container max-w-5xl">
             <h2 className="text-center font-display text-2xl font-bold md:text-3xl">Warum DesignerFinder?</h2>
             <p className="mx-auto mt-4 max-w-2xl text-center text-muted-foreground">
-              Wir machen die Suche nach dem passenden Designer so einfach wie möglich – mit smarten Filtern und einem
+              Wir machen die Suche nach der passenden Designer:in so einfach wie möglich – mit smarten Filtern und einem
               klaren Fokus auf Österreich.
             </p>
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -145,12 +145,12 @@ export default function WhyDesignerFinder() {
             <Sparkles className="mx-auto mb-4 h-10 w-10 text-primary" />
             <h2 className="font-display text-2xl font-bold md:text-3xl">Wir bauen DesignerFinder für dich weiter</h2>
             <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-              Aktuell brauchst du keinen Account, um Designer zu finden und zu kontaktieren. In Zukunft kommen weitere
+              Aktuell brauchst du keinen Account, um Designer:innen zu finden und zu kontaktieren. In Zukunft kommen weitere
               Features wie Projekt-Matching und mehr – bleib gespannt!
             </p>
             <Button asChild size="lg" variant="outline" className="mt-8 gap-2">
               <Link to="/designer">
-                Jetzt Designer finden
+                Jetzt Designer:innen finden
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

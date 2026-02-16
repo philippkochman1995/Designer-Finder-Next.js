@@ -7,7 +7,7 @@ export function CategoryNav() {
   const activeProfession = searchParams.get('profession');
 
   const categories = [
-    { id: null, label: 'Alle Designer', href: '/designer' },
+    { id: null, label: 'Alle Designer:innen', href: '/designer' },
     ...PROFESSIONS.map(p => ({
       id: p.id,
       label: p.label,

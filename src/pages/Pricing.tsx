@@ -36,7 +36,7 @@ export default function Pricing() {
     <>
       <SEO
         title="Preise & Pakete | DesignerFinder"
-        description="Finde den passenden Plan für dein Designer-Profil. Von kostenlos bis Agency – wähle das Paket, das zu dir passt."
+        description="Finde den passenden Plan für dein Designer:innen-Profil. Von kostenlos bis Agency – wähle das Paket, das zu dir passt."
       />
       <Header />
       <main className="container mx-auto px-4 py-16">
@@ -45,7 +45,7 @@ export default function Pricing() {
             Preise & Pakete
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Wähle den passenden Plan für dein Designer-Profil
+            Wähle den passenden Plan für dein Designer:innen-Profil
           </p>
         </div>
 

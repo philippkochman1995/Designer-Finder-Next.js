@@ -34,8 +34,8 @@ export function ProfileBio({ designer }: ProfileBioProps) {
               <Award className="h-5 w-5 text-amber-600" />
             </div>
             <div>
-              <h3 className="font-medium text-amber-800">Preisgekrönter Designer</h3>
-              <p className="text-sm text-amber-700">Dieser Designer wurde für herausragende Arbeiten ausgezeichnet.</p>
+              <h3 className="font-medium text-amber-800">Preisgekrönte:r Designer:in</h3>
+              <p className="text-sm text-amber-700">Diese:r Designer:in wurde für herausragende Arbeiten ausgezeichnet.</p>
             </div>
           </div>
         </div>

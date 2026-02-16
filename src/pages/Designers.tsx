@@ -57,9 +57,9 @@ export default function Designers() {
   const pageTitle = useMemo(() => {
     if (selectedProfessions.length === 1) {
       const profession = PROFESSIONS.find((p) => p.id === selectedProfessions[0]);
-      return profession?.label || "Alle Designer";
+      return profession?.label || "Alle Designer:innen";
     }
-    return "Alle Designer";
+    return "Alle Designer:innen";
   }, [selectedProfessions]);
 
   // Filter handlers - update URL instead of local state
@@ -162,7 +162,7 @@ export default function Designers() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground md:text-4xl">{pageTitle}</h1>
             <p className="mt-2 text-lg text-muted-foreground">
-              Finde verifizierte {pageTitle === "Alle Designer" ? "Design" : pageTitle}-Expert:innen für dein Projekt.
+              Finde verifizierte {pageTitle === "Alle Designer:innen" ? "Design" : pageTitle}-Expert:innen für dein Projekt.
             </p>
           </div>
         </div>
@@ -197,7 +197,7 @@ export default function Designers() {
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>Fehler beim Laden der Designer. Bitte versuche es erneut.</AlertDescription>
+              <AlertDescription>Fehler beim Laden der Designer:innen. Bitte versuche es erneut.</AlertDescription>
             </Alert>
           )}
 

@@ -22,9 +22,9 @@ export default function DesignerProfile() {
 
   // Generate profession label for SEO
   const professionLabel = useMemo(() => {
-    if (!designer?.profession) return 'Designer';
+    if (!designer?.profession) return 'Designer:in';
     const profession = PROFESSIONS.find((p) => p.id === designer.profession);
-    return profession?.label || 'Designer';
+    return profession?.label || 'Designer:in';
   }, [designer?.profession]);
 
   // Generate JSON-LD structured data
@@ -132,7 +132,7 @@ export default function DesignerProfile() {
     <div className="flex min-h-screen flex-col">
       <SEO 
         title={`${designer.name} - ${professionLabel}`}
-        description={designer.tagline || `${designer.name} ist ${professionLabel} in ${designer.city || designer.bundesland || 'Österreich'}.`}
+        description={designer.tagline || `${designer.name} ist Designer:in für ${professionLabel} in ${designer.city || designer.bundesland || 'Österreich'}.`}
         ogImage={designer.portfolioImages?.[0]?.url || designer.avatarUrl || undefined}
         jsonLd={jsonLd}
       />

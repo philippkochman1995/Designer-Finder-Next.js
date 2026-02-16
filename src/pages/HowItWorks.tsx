@@ -11,7 +11,7 @@ const steps = [
     icon: UserPlus,
     title: "Profil erstellen – kostenlos",
     description:
-      "Registriere dich und erstelle dein Designer-Profil mit Portfolio, Bio und Kontaktdaten. Sobald alle Pflichtfelder ausgefüllt sind, wird dein Profil automatisch sichtbar.",
+      "Registriere dich und erstelle dein Designer:innen-Profil mit Portfolio, Bio und Kontaktdaten. Sobald alle Pflichtfelder ausgefüllt sind, wird dein Profil automatisch sichtbar.",
   },
   {
     icon: Eye,
@@ -23,7 +23,7 @@ const steps = [
     icon: Shuffle,
     title: "Faire Reihenfolge durch Zufallsmischung",
     description:
-      "Innerhalb jeder Gruppe wird die Reihenfolge bei jedem Besuch zufällig gemischt. Es gibt kein festes Ranking – alle Designer haben die gleiche Chance, gesehen zu werden.",
+      "Innerhalb jeder Gruppe wird die Reihenfolge bei jedem Besuch zufällig gemischt. Es gibt kein festes Ranking – alle Designer:innen haben die gleiche Chance, gesehen zu werden.",
   },
   {
     icon: Crown,
@@ -48,8 +48,8 @@ export default function HowItWorks() {
   return (
     <>
       <SEO
-        title="So funktioniert DesignerFinder – Für Designer"
-        description="Erfahre, wie du als Designer auf DesignerFinder gefunden wirst. Kostenloses Profil, faire Reihenfolge und optionale Upgrades für mehr Sichtbarkeit."
+        title="So funktioniert DesignerFinder – Für Designer:innen"
+        description="Erfahre, wie du als Designer:in auf DesignerFinder gefunden wirst. Kostenloses Profil, faire Reihenfolge und optionale Upgrades für mehr Sichtbarkeit."
       />
       <Header />
       <main>
@@ -63,7 +63,7 @@ export default function HowItWorks() {
               So funktioniert DesignerFinder
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Werde als Designer gefunden – fair, transparent und ohne versteckte Kosten.
+              Werde als Designer:in gefunden – fair, transparent und ohne versteckte Kosten.
             </p>
           </div>
         </section>
@@ -98,7 +98,7 @@ export default function HowItWorks() {
           <div className="container max-w-4xl">
             <div className="mb-10 flex items-center gap-3">
               <Star className="h-6 w-6 text-primary" />
-              <h2 className="font-display text-2xl font-bold">Das bekommst du als Designer</h2>
+              <h2 className="font-display text-2xl font-bold">Das bekommst du als Designer:in</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {features.map((f, i) => (

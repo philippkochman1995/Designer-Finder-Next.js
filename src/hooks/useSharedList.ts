@@ -16,7 +16,7 @@ export function useCreateShareLink() {
 
   const createShareLink = async (designerIds: string[]) => {
     if (designerIds.length === 0) {
-      setError('Keine Designer in der Merkliste');
+      setError('Keine Designer:innen in der Merkliste');
       return null;
     }
 
