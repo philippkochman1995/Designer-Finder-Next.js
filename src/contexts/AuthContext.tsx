@@ -104,42 +104,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let isMounted = true;
+    let initialLoadDone = false;
+
     // Set up auth state listener BEFORE getting session
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
+      (event, currentSession) => {
+        if (!isMounted) return;
+        
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
 
         if (currentSession?.user) {
           // Use setTimeout to avoid potential deadlocks with Supabase client
           setTimeout(() => {
-            fetchUserData(currentSession.user.id);
+            if (!isMounted) return;
+            fetchUserData(currentSession.user.id).then(() => {
+              // Only set isLoading false here if initial load already happened
+              // (this handles subsequent auth changes like token refresh)
+              if (initialLoadDone && isMounted) {
+                setIsLoading(false);
+              }
+            });
           }, 0);
         } else {
           setProfile(null);
           setRoles([]);
           setDesignerProfile(null);
+          if (initialLoadDone && isMounted) {
+            setIsLoading(false);
+          }
         }
-
-        setIsLoading(false);
       }
     );
 
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      setSession(initialSession);
-      setUser(initialSession?.user ?? null);
-      
-      if (initialSession?.user) {
-        fetchUserData(initialSession.user.id).finally(() => {
+    // INITIAL load – controls isLoading
+    const initializeAuth = async () => {
+      try {
+        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        if (!isMounted) return;
+
+        setSession(initialSession);
+        setUser(initialSession?.user ?? null);
+
+        if (initialSession?.user) {
+          await fetchUserData(initialSession.user.id);
+        }
+      } finally {
+        if (isMounted) {
+          initialLoadDone = true;
           setIsLoading(false);
-        });
-      } else {
-        setIsLoading(false);
+        }
       }
-    });
+    };
+
+    initializeAuth();
 
     return () => {
+      isMounted = false;
       subscription.unsubscribe();
     };
   }, []);
