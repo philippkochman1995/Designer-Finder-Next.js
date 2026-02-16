@@ -25,7 +25,7 @@ const SharedFavorites = () => {
 
         <h1 className="font-display text-3xl font-bold">Geteilte Merkliste</h1>
         <p className="mt-2 text-muted-foreground">
-          Dies ist eine geteilte Auswahl von Designern.
+          Dies ist eine geteilte Auswahl von Designer:innen.
         </p>
 
         {/* Loading State */}
@@ -52,7 +52,7 @@ const SharedFavorites = () => {
               to="/designer" 
               className="mt-4 inline-block text-primary hover:underline"
             >
-              Designer entdecken →
+              Designer:innen entdecken →
             </Link>
           </div>
         )}
@@ -61,13 +61,13 @@ const SharedFavorites = () => {
         {!isLoading && !error && designers && designers.length === 0 && (
           <div className="mt-8 rounded-xl border bg-card p-12 text-center">
             <p className="text-lg text-muted-foreground">
-              Diese Merkliste enthält keine Designer mehr.
+              Diese Merkliste enthält keine Designer:innen mehr.
             </p>
             <Link 
               to="/designer" 
               className="mt-4 inline-block text-primary hover:underline"
             >
-              Designer entdecken →
+              Designer:innen entdecken →
             </Link>
           </div>
         )}

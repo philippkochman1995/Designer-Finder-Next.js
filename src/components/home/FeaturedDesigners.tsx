@@ -16,7 +16,7 @@ export function FeaturedDesigners() {
   return (
     <section className="py-8 md:hidden">
       <div className="container">
-        <h2 className="mb-4 text-lg font-semibold text-foreground">Designer entdecken</h2>
+        <h2 className="mb-4 text-lg font-semibold text-foreground">Designer:innen entdecken</h2>
 
         {isLoading ? (
           <div className="grid grid-cols-1 gap-3">
@@ -42,7 +42,7 @@ export function FeaturedDesigners() {
           className="mt-4 w-full gap-2"
           onClick={() => navigate("/designer")}
         >
-          Noch mehr Designer entdecken
+          Noch mehr Designer:innen entdecken
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

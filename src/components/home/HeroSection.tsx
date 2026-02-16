@@ -48,10 +48,10 @@ export function HeroSection() {
           {/* Hero Text */}
           <div className="mb-8">
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Finde den richtigen <span className="text-primary">Designer</span> in Österreich
+              Finde die richtige <span className="text-primary">Designer:in</span> in Österreich
             </h1>
             <p className="mt-4 text-base text-muted-foreground md:text-lg">
-              Wähle eine Profession und dein Budget – wir zeigen dir die besten Designer für dein Projekt.
+              Wähle eine Profession und dein Budget – wir zeigen dir die besten Designer:innen für dein Projekt.
             </p>
           </div>
 
@@ -80,12 +80,12 @@ export function HeroSection() {
           <Button size="lg" onClick={handleSearch} className="group w-full gap-2 text-base">
             {hasSelection ? (
               <>
-                Designer anzeigen
+                Designer:innen anzeigen
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </>
             ) : (
               <>
-                Alle Designer entdecken
+                Alle Designer:innen entdecken
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </>
             )}

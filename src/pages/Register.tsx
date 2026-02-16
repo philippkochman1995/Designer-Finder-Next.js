@@ -169,13 +169,13 @@ export default function Register() {
     <div className="flex min-h-screen flex-col">
       <SEO 
         title="Registrieren"
-        description="Registriere dich als Designer bei DesignerFinder und werde von Kunden gefunden."
+        description="Registriere dich als Designer:in bei DesignerFinder und werde von Kunden gefunden."
       />
       <Header />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold">Als Designer registrieren</CardTitle>
+            <CardTitle className="text-2xl font-bold">Als Designer:in registrieren</CardTitle>
             <CardDescription>
               Erstelle dein Profil und werde von Kunden gefunden
             </CardDescription>

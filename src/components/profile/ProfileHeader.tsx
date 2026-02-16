@@ -57,7 +57,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         {designer.isVerified && (
           <div 
             className="flex h-7 w-7 items-center justify-center rounded-full bg-primary"
-            title="Verifizierter Designer"
+            title="Verifizierte:r Designer:in"
           >
             <Check className="h-4 w-4 text-primary-foreground" />
           </div>
@@ -67,7 +67,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         {designer.isAwardWinner && canShowAwards(designer.membershipTier) && (
           <Badge variant="outline" className="gap-1 border-amber-400 bg-amber-50 text-amber-700">
             <Award className="h-3 w-3" />
-            Preisgekrönter Designer
+            Preisgekrönte:r Designer:in
           </Badge>
         )}
         

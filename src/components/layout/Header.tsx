@@ -56,14 +56,14 @@ export function Header() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                  Designer finden
+                  Designer:innen finden
                   <ChevronDown className="h-3 w-3 opacity-50" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48 bg-popover">
                 <DropdownMenuItem asChild>
                   <Link to="/designer" className="cursor-pointer">
-                    Alle Designer
+                    Alle Designer:innen
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -253,14 +253,14 @@ export function Header() {
               )}
               <hr className="my-2" />
               <span className="rounded-md px-3 py-2.5 text-sm font-semibold text-foreground">
-                Designer finden
+                Designer:innen finden
               </span>
               <Link
                 to="/designer"
                 className="rounded-md px-3 py-2.5 pl-6 text-sm font-medium hover:bg-accent"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Alle Designer
+                Alle Designer:innen
               </Link>
               {PROFESSIONS.map((p) => (
                 <Link

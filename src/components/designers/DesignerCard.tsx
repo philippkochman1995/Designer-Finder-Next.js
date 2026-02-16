@@ -227,7 +227,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
             {/* Only show award badge for Plus+ tiers */}
             {designer.isAwardWinner && canShowAwards(designer.membershipTier) && (
               <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-700">
-                Preisgekrönter Designer
+                Preisgekrönte:r Designer:in
               </Badge>
             )}
 

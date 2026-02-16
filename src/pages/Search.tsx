@@ -43,8 +43,8 @@ export default function Search() {
   return (
     <div className="flex min-h-screen flex-col">
       <SEO 
-        title="Designer suchen"
-        description="Suche nach Designer:innen in Österreich. Finde Grafikdesigner, Webdesigner, Fotografen und mehr."
+        title="Designer:innen suchen"
+        description="Suche nach Designer:innen in Österreich. Finde Grafikdesigner:innen, Webdesigner:innen, Fotograf:innen und mehr."
       />
       <Header />
 
@@ -52,14 +52,14 @@ export default function Search() {
         {/* Search Header */}
         <div className="border-b bg-muted/30">
           <div className="container py-8 md:py-12">
-            <h1 className="mb-6 text-2xl font-bold md:text-3xl">Designer suchen</h1>
+            <h1 className="mb-6 text-2xl font-bold md:text-3xl">Designer:innen suchen</h1>
 
             <form onSubmit={handleSubmit} className="flex gap-2">
               <div className="relative flex-1">
                 <SearchIcon className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Suche nach Designer:innern"
+                  placeholder="Suche nach Designer:innen"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   className="pl-10"
@@ -99,7 +99,7 @@ export default function Search() {
           {!isLoading && !error && debouncedQuery.length >= 2 && designers?.length === 0 && (
             <div className="py-16 text-center text-muted-foreground">
               <SearchIcon className="mx-auto mb-4 h-12 w-12 opacity-50" />
-              <p className="text-lg">Keine Designer gefunden für "{debouncedQuery}"</p>
+              <p className="text-lg">Keine Designer:innen gefunden für „{debouncedQuery}"</p>
               <p className="mt-2 text-sm">Versuche es mit anderen Suchbegriffen</p>
             </div>
           )}
@@ -108,7 +108,7 @@ export default function Search() {
           {!isLoading && !error && designers && designers.length > 0 && (
             <>
               <p className="mb-6 text-sm text-muted-foreground">
-                {designers.length} {designers.length === 1 ? "Designer" : "Designer"} gefunden
+                {designers.length} {designers.length === 1 ? "Designer:in" : "Designer:innen"} gefunden
               </p>
 
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

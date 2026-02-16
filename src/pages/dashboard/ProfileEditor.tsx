@@ -236,7 +236,7 @@ export default function ProfileEditor() {
     return (
       <Card>
         <CardContent className="py-12 text-center">
-          <p className="text-muted-foreground">Kein Designer-Profil gefunden.</p>
+          <p className="text-muted-foreground">Kein Designer:innen-Profil gefunden.</p>
         </CardContent>
       </Card>
     );

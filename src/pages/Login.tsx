@@ -136,13 +136,13 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SEO title="Anmelden" description="Melde dich bei DesignerFinder an, um dein Designer-Dashboard zu öffnen." />
+      <SEO title="Anmelden" description="Melde dich bei DesignerFinder an, um dein Designer:innen-Dashboard zu öffnen." />
       <Header />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold">Anmelden</CardTitle>
-            <CardDescription>Melde dich an, um dein Designer-Dashboard zu öffnen</CardDescription>
+            <CardDescription>Melde dich an, um dein Designer:innen-Dashboard zu öffnen</CardDescription>
           </CardHeader>
           <form onSubmit={handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
@@ -222,7 +222,7 @@ export default function Login() {
               <p className="text-center text-sm text-muted-foreground">
                 Noch kein Konto?{" "}
                 <Link to="/registrieren" className="font-medium text-primary hover:underline">
-                  Als Designer registrieren
+                  Als Designer:in registrieren
                 </Link>
               </p>
             </CardFooter>

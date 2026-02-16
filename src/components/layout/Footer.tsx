@@ -14,7 +14,7 @@ export function Footer() {
               <span className="font-display text-lg font-bold">DesignerFinder</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              Finde den richtigen Designer für dein Projekt – schnell, einfach und verifiziert.
+              Finde die richtige Designer:in für dein Projekt – schnell, einfach und verifiziert.
             </p>
           </div>
 
@@ -24,7 +24,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/designer" className="hover:text-foreground transition-colors">
-                  Designer finden
+                  Designer:innen finden
                 </Link>
               </li>
               <li>
@@ -42,7 +42,7 @@ export function Footer() {
 
           {/* For Designers */}
           <div className="space-y-4">
-            <h4 className="font-display font-semibold">Für Designer</h4>
+            <h4 className="font-display font-semibold">Für Designer:innen</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/registrieren" className="hover:text-foreground transition-colors">
