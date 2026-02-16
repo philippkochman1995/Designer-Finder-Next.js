@@ -15,6 +15,7 @@ export interface VerificationRequest {
   submittedAt: string;
   reviewedAt: string | null;
   adminNotes: string | null;
+  approvedAt: string | null;
 }
 
 async function fetchVerificationRequests(designerId: string): Promise<VerificationRequest[]> {
@@ -35,6 +36,7 @@ async function fetchVerificationRequests(designerId: string): Promise<Verificati
     submittedAt: req.submitted_at,
     reviewedAt: req.reviewed_at,
     adminNotes: req.admin_notes,
+    approvedAt: (req as any).approved_at ?? null,
   }));
 }
 
@@ -83,6 +85,7 @@ async function createVerificationRequest(params: CreateVerificationParams): Prom
     submittedAt: data.submitted_at,
     reviewedAt: data.reviewed_at,
     adminNotes: data.admin_notes,
+    approvedAt: (data as any).approved_at ?? null,
   };
 }
 
