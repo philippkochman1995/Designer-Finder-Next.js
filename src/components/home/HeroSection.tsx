@@ -5,11 +5,20 @@ import { Button } from "@/components/ui/button";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
-import { useHeroImage } from "@/hooks/useHeroImage";
+import heroImage from "@/assets/hero-designer-workspace.jpg";
+
+/**
+ * ✏️ Hero-Bild & Credit konfigurieren:
+ * - HERO_IMAGE_SRC: Pfad zum Bild (import oben ändern oder URL eintragen)
+ * - HERO_CREDIT_NAME: Name der/des Designer:in
+ * - HERO_CREDIT_SLUG: Slug für den Profil-Link (/profil/...)
+ */
+const HERO_IMAGE_SRC = heroImage;
+const HERO_CREDIT_NAME = "Designer:in Name";
+const HERO_CREDIT_SLUG = "designer-slug";
 
 export function HeroSection() {
   const navigate = useNavigate();
-  const { data: heroImage } = useHeroImage();
   const [selectedProfessions, setSelectedProfessions] = useState<Profession[]>([]);
   const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevel[]>([]);
 
@@ -37,20 +46,16 @@ export function HeroSection() {
   return (
     <section className="relative overflow-hidden md:min-h-[calc(100vh-4rem)]">
       {/* Background Image – only on desktop */}
-      {heroImage && (
-        <>
-          <div
-            className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
-            style={{ backgroundImage: `url('${heroImage.imageUrl}')` }}
-          />
-          <Link
-            to={`/profil/${heroImage.designerSlug}`}
-            className="absolute bottom-4 right-4 z-10 hidden text-xs text-white/80 hover:text-white md:block"
-          >
-            Foto: {heroImage.designerName}
-          </Link>
-        </>
-      )}
+      <div
+        className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
+        style={{ backgroundImage: `url('${HERO_IMAGE_SRC}')` }}
+      />
+      <Link
+        to={`/profil/${HERO_CREDIT_SLUG}`}
+        className="absolute bottom-4 right-4 z-10 hidden text-xs text-white/80 hover:text-white md:block"
+      >
+        Foto: {HERO_CREDIT_NAME}
+      </Link>
 
       <div className="container relative flex items-start py-8 md:min-h-[calc(100vh-4rem)] md:items-center md:py-12 lg:py-16">
         {/* Selection Card – plain div on mobile, Card on desktop */}
