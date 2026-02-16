@@ -558,11 +558,13 @@ export default function ProfileEditor() {
               title="Student:in verifizieren"
               description="Zeige Kund:innen, dass du Student:in bist, und werde häufiger gefunden."
               uploadHint="Lade ein Dokument hoch, aus dem hervorgeht, dass du ein aktuell laufendes Studium in deiner Branche hast."
+              expiryHint="Die Student:innen-Verifizierung ist nach Genehmigung 1 Jahr gültig. Danach ist ein erneuter Upload notwendig."
               icon={<GraduationCap className="h-4 w-4" />}
               designerId={fullDesignerProfile.id}
               isVerified={fullDesignerProfile.is_student}
               currentStatus={getRequestByType('student')?.status}
               adminNotes={getRequestByType('student')?.adminNotes}
+              approvedAt={getRequestByType('student')?.approvedAt}
               onSubmit={async (documentPath) => {
                 await createRequest({
                   designerId: fullDesignerProfile.id,

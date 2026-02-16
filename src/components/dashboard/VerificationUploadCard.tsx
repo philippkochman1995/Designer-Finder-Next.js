@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { Upload, FileCheck, Clock, XCircle, Loader2, Trash2, Lock } from 'lucide-react';
+import { useState, useRef, useMemo } from 'react';
+import { Upload, FileCheck, Clock, XCircle, Loader2, Trash2, Lock, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,10 @@ interface VerificationUploadCardProps {
   locked?: boolean;
   /** Message shown when locked, e.g. "Upgrade deinen Plan, um deine Awards anzuzeigen." */
   lockedMessage?: string;
+  /** ISO date when verification was approved (for expiry display) */
+  approvedAt?: string | null;
+  /** Duration hint shown on the card */
+  expiryHint?: string;
 }
 
 export function VerificationUploadCard({
@@ -53,6 +57,8 @@ export function VerificationUploadCard({
   disabled = false,
   locked = false,
   lockedMessage,
+  approvedAt,
+  expiryHint,
 }: VerificationUploadCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -103,6 +109,20 @@ export function VerificationUploadCard({
   const isPending = !isVerified && currentStatus === 'pending';
   const isRejected = !isVerified && currentStatus === 'rejected';
   const canUpload = !isVerified && (!currentStatus || currentStatus === 'rejected');
+
+  // Calculate expiry info for approved student verifications
+  const expiryInfo = useMemo(() => {
+    if (!isApproved || !approvedAt) return null;
+    const approved = new Date(approvedAt);
+    const expiresAt = new Date(approved.getTime() + 365 * 24 * 60 * 60 * 1000);
+    const now = new Date();
+    const daysLeft = Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    return {
+      expiresAt,
+      daysLeft,
+      expiresFormatted: expiresAt.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    };
+  }, [isApproved, approvedAt]);
 
   // Locked state – feature not available on current tier
   if (locked) {
@@ -290,12 +310,34 @@ export function VerificationUploadCard({
 
         {/* Approved state - show success with years if available */}
         {isApproved && (
-          <div className="rounded-md bg-primary/10 p-3 text-sm text-primary">
-            <p>
-              {type === 'experience' && verifiedYearsExperience
-                ? `Deine Verifizierung wurde bestätigt: ${verifiedYearsExperience} Berufserfahrung`
-                : 'Deine Verifizierung wurde bestätigt und wird auf deinem Profil angezeigt.'}
-            </p>
+          <div className="space-y-2">
+            <div className="rounded-md bg-primary/10 p-3 text-sm text-primary">
+              <p>
+                {type === 'experience' && verifiedYearsExperience
+                  ? `Deine Verifizierung wurde bestätigt: ${verifiedYearsExperience} Berufserfahrung`
+                  : 'Deine Verifizierung wurde bestätigt und wird auf deinem Profil angezeigt.'}
+              </p>
+            </div>
+            {expiryInfo && (
+              <div className={cn(
+                'flex items-start gap-2 rounded-md p-3 text-sm',
+                expiryInfo.daysLeft <= 30 ? 'bg-amber-50 text-amber-700' : 'bg-muted/50 text-muted-foreground'
+              )}>
+                {expiryInfo.daysLeft <= 30 && <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />}
+                <p>
+                  {expiryInfo.daysLeft <= 30
+                    ? `Deine Verifizierung läuft in ${expiryInfo.daysLeft} Tagen ab (${expiryInfo.expiresFormatted}). Bitte lade rechtzeitig ein neues Dokument hoch.`
+                    : `Gültig bis ${expiryInfo.expiresFormatted}. Danach ist ein neuer Upload erforderlich.`}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Expiry hint for upload zone */}
+        {expiryHint && canUpload && (
+          <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
+            <p>{expiryHint}</p>
           </div>
         )}
       </CardContent>

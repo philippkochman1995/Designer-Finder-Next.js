@@ -425,6 +425,7 @@ export type Database = {
       verification_requests: {
         Row: {
           admin_notes: string | null
+          approved_at: string | null
           designer_id: string
           document_url: string
           id: string
@@ -436,6 +437,7 @@ export type Database = {
         }
         Insert: {
           admin_notes?: string | null
+          approved_at?: string | null
           designer_id: string
           document_url: string
           id?: string
@@ -447,6 +449,7 @@ export type Database = {
         }
         Update: {
           admin_notes?: string | null
+          approved_at?: string | null
           designer_id?: string
           document_url?: string
           id?: string
@@ -480,6 +483,7 @@ export type Database = {
         Args: { p_current_designer_id: string; p_website: string }
         Returns: boolean
       }
+      expire_student_verifications: { Args: never; Returns: Json }
       extract_root_domain: { Args: { p_url: string }; Returns: string }
       generate_designer_slug: { Args: { p_user_id: string }; Returns: string }
       get_designer_stats: {
