@@ -53,7 +53,7 @@ export function HeroSection() {
       />
       <Link
         to={`/profil/${HERO_CREDIT_SLUG}`}
-        className="absolute bottom-4 right-4 z-10 hidden text-sm text-white/80 hover:text-white md:block"
+        className="absolute bottom-4 right-4 z-10 hidden text-md text-white/80 hover:text-white md:block"
       >
         Design: {HERO_CREDIT_NAME}
       </Link>
