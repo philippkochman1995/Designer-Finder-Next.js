@@ -180,6 +180,38 @@ export type Database = {
           },
         ]
       }
+      hero_images: {
+        Row: {
+          created_at: string
+          designer_id: string
+          id: string
+          image_url: string
+          is_active: boolean
+        }
+        Insert: {
+          created_at?: string
+          designer_id: string
+          id?: string
+          image_url: string
+          is_active?: boolean
+        }
+        Update: {
+          created_at?: string
+          designer_id?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hero_images_designer_id_fkey"
+            columns: ["designer_id"]
+            isOneToOne: false
+            referencedRelation: "designer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portfolio_images: {
         Row: {
           created_at: string

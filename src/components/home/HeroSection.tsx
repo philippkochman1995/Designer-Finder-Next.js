@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
+import { useHeroImage } from "@/hooks/useHeroImage";
 
 export function HeroSection() {
   const navigate = useNavigate();
+  const { data: heroImage } = useHeroImage();
   const [selectedProfessions, setSelectedProfessions] = useState<Profession[]>([]);
   const [selectedBudgets, setSelectedBudgets] = useState<BudgetLevel[]>([]);
 
@@ -35,12 +37,20 @@ export function HeroSection() {
   return (
     <section className="relative overflow-hidden md:min-h-[calc(100vh-4rem)]">
       {/* Background Image – only on desktop */}
-      <div
-        className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
-        style={{
-          backgroundImage: `url('https://cdn.dribbble.com/userupload/46600991/file/e59b0bea96e0df8aa691e74e3f09eae1.jpg?resize=752x&vertical=center')`,
-        }}
-      ></div>
+      {heroImage && (
+        <>
+          <div
+            className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
+            style={{ backgroundImage: `url('${heroImage.imageUrl}')` }}
+          />
+          <Link
+            to={`/profil/${heroImage.designerSlug}`}
+            className="absolute bottom-4 right-4 z-10 hidden text-xs text-white/80 hover:text-white md:block"
+          >
+            Foto: {heroImage.designerName}
+          </Link>
+        </>
+      )}
 
       <div className="container relative flex items-start py-8 md:min-h-[calc(100vh-4rem)] md:items-center md:py-12 lg:py-16">
         {/* Selection Card – plain div on mobile, Card on desktop */}
