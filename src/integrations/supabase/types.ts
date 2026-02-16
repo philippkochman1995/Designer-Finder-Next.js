@@ -69,6 +69,8 @@ export type Database = {
           membership_tier: Database["public"]["Enums"]["membership_tier_type"]
           postal_code: string | null
           profession: Database["public"]["Enums"]["profession_type"] | null
+          show_award_winner: boolean
+          show_student: boolean
           slug: string | null
           street: string | null
           tagline: string | null
@@ -93,6 +95,8 @@ export type Database = {
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession?: Database["public"]["Enums"]["profession_type"] | null
+          show_award_winner?: boolean
+          show_student?: boolean
           slug?: string | null
           street?: string | null
           tagline?: string | null
@@ -117,6 +121,8 @@ export type Database = {
           membership_tier?: Database["public"]["Enums"]["membership_tier_type"]
           postal_code?: string | null
           profession?: Database["public"]["Enums"]["profession_type"] | null
+          show_award_winner?: boolean
+          show_student?: boolean
           slug?: string | null
           street?: string | null
           tagline?: string | null

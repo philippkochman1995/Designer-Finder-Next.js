@@ -66,6 +66,8 @@ async function fetchDesignerProfile(slugOrId: string): Promise<DesignerProfile |
       is_verified,
       is_award_winner,
       is_student,
+      show_student,
+      show_award_winner,
       membership_tier,
       user_id
     `)
@@ -112,8 +114,8 @@ async function fetchDesignerProfile(slugOrId: string): Promise<DesignerProfile |
     bundesland: designer.bundesland,
     website: designer.website,
     isVerified: designer.is_verified,
-    isAwardWinner: designer.is_award_winner,
-    isStudent: designer.is_student,
+    isAwardWinner: designer.is_award_winner && (designer as any).show_award_winner !== false,
+    isStudent: designer.is_student && (designer as any).show_student !== false,
     membershipTier: designer.membership_tier,
     portfolioImages: (images || []).map(img => ({
       id: img.id,

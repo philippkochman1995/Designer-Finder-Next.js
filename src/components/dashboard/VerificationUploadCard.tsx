@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useDocumentUpload } from '@/hooks/useDocumentUpload';
 import type { Database } from '@/integrations/supabase/types';
@@ -28,6 +30,7 @@ interface VerificationUploadCardProps {
   verifiedYearsExperience?: string | null;
   onSubmit: (documentPath: string) => Promise<void>;
   onDelete?: () => Promise<void>;
+  onToggleVisibility?: (visible: boolean) => void;
   isSubmitting?: boolean;
   disabled?: boolean;
   /** If true, the card is locked behind a paid tier */
@@ -38,6 +41,8 @@ interface VerificationUploadCardProps {
   approvedAt?: string | null;
   /** Duration hint shown on the card */
   expiryHint?: string;
+  /** Whether the badge is shown on the public profile */
+  showOnProfile?: boolean;
 }
 
 export function VerificationUploadCard({
@@ -53,12 +58,14 @@ export function VerificationUploadCard({
   verifiedYearsExperience,
   onSubmit,
   onDelete,
+  onToggleVisibility,
   isSubmitting = false,
   disabled = false,
   locked = false,
   lockedMessage,
   approvedAt,
   expiryHint,
+  showOnProfile = true,
 }: VerificationUploadCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -329,6 +336,18 @@ export function VerificationUploadCard({
                     ? `Deine Verifizierung läuft in ${expiryInfo.daysLeft} Tagen ab (${expiryInfo.expiresFormatted}). Bitte lade rechtzeitig ein neues Dokument hoch.`
                     : `Gültig bis ${expiryInfo.expiresFormatted}. Danach ist ein neuer Upload erforderlich.`}
                 </p>
+              </div>
+            )}
+            {onToggleVisibility && (
+              <div className="flex items-center justify-between rounded-md bg-muted/50 p-3">
+                <Label htmlFor={`show-${type}`} className="text-sm text-muted-foreground cursor-pointer">
+                  Auf Profil anzeigen
+                </Label>
+                <Switch
+                  id={`show-${type}`}
+                  checked={showOnProfile}
+                  onCheckedChange={onToggleVisibility}
+                />
               </div>
             )}
           </div>
