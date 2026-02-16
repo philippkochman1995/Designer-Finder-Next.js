@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { TurnstileWidget } from '@/components/TurnstileWidget';
 import { useToast } from '@/hooks/use-toast';
 import { useTrackEvent } from '@/hooks/useTrackEvent';
 import { supabase } from '@/integrations/supabase/client';
@@ -43,6 +44,7 @@ const MIN_SUBMIT_TIME_MS = 3000;
 export function ContactForm({ designerId, designerName, designerAvatarUrl }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const { toast } = useToast();
   const { trackEvent } = useTrackEvent();
   const honeypotRef = useRef<HTMLInputElement>(null);
@@ -63,6 +65,14 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
     resolver: zodResolver(contactSchema),
   });
 
+  const handleTurnstileVerify = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileToken(null);
+  }, []);
+
   const onSubmit = async (data: ContactFormData) => {
     // Bot detection: honeypot filled or submitted too fast → fake success
     const isBot =
@@ -79,9 +89,33 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
       return;
     }
 
+    if (!turnstileToken) {
+      toast({
+        title: 'Sicherheitsprüfung fehlt',
+        description: 'Bitte warte, bis die Sicherheitsprüfung abgeschlossen ist.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
+      // 1. Verify Turnstile token server-side
+      const { data: verifyResult, error: verifyError } = await supabase.functions.invoke('verify-turnstile', {
+        body: { token: turnstileToken },
+      });
+
+      if (verifyError || !verifyResult?.success) {
+        toast({
+          title: 'Sicherheitsprüfung fehlgeschlagen',
+          description: 'Bitte lade die Seite neu und versuche es erneut.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // 2. Insert contact request
       const contactRequestId = crypto.randomUUID();
       const { error } = await supabase.from('contact_requests').insert({
         id: contactRequestId,
@@ -93,7 +127,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
 
       if (error) throw error;
 
-      // Fire-and-forget: notify designer via email
+      // 3. Fire-and-forget: notify designer via email
       supabase.functions.invoke('notify-contact-request', {
         body: { contactRequestId },
       }).catch((err) => console.error('Email notification failed:', err));
@@ -103,6 +137,7 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
 
       setIsSubmitted(true);
       reset();
+      setTurnstileToken(null);
       toast({
         title: 'Anfrage gesendet!',
         description: `Deine Nachricht wurde an ${designerName} übermittelt.`,
@@ -212,7 +247,13 @@ export function ContactForm({ designerId, designerName, designerAvatarUrl }: Con
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <TurnstileWidget
+          onVerify={handleTurnstileVerify}
+          onExpire={handleTurnstileExpire}
+          onError={handleTurnstileExpire}
+        />
+
+        <Button type="submit" className="w-full" disabled={isSubmitting || !turnstileToken}>
           {isSubmitting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
