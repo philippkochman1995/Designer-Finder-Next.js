@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Plus, Trash2, ExternalLink, Crown } from 'lucide-react';
+import { Loader2, Plus, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -18,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { INDUSTRIES } from '@/lib/constants';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { ImageUploadZone } from '@/components/dashboard/ImageUploadZone';
+import { SortablePortfolioCard } from '@/components/dashboard/SortablePortfolioCard';
 import { getPortfolioLimit, TIER_CONFIG, type MembershipTier } from '@/lib/membership';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -39,6 +42,11 @@ export default function PortfolioManager() {
   const [deleteImageId, setDeleteImageId] = useState<string | null>(null);
   const [deleteImagePath, setDeleteImagePath] = useState<string | null>(null);
   const { toast } = useToast();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const {
     register,
@@ -196,6 +204,41 @@ export default function PortfolioManager() {
     }
   };
 
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = images.findIndex((img) => img.id === active.id);
+    const newIndex = images.findIndex((img) => img.id === over.id);
+    const reordered = arrayMove(images, oldIndex, newIndex);
+
+    // Optimistic update
+    setImages(reordered);
+
+    // Persist new order to DB
+    try {
+      const updates = reordered.map((img, idx) =>
+        supabase
+          .from('portfolio_images')
+          .update({ display_order: idx })
+          .eq('id', img.id)
+      );
+      const results = await Promise.all(updates);
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+
+      toast({ title: 'Reihenfolge gespeichert' });
+    } catch (error) {
+      console.error('Error saving order:', error);
+      toast({
+        title: 'Fehler',
+        description: 'Die Reihenfolge konnte nicht gespeichert werden.',
+        variant: 'destructive',
+      });
+      fetchImages(); // Revert
+    }
+  };
+
   const handleDialogClose = (open: boolean) => {
     if (!open) {
       reset();
@@ -339,48 +382,20 @@ export default function PortfolioManager() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {images.map((image, index) => (
-            <Card key={image.id} className="overflow-hidden">
-              <div className="relative aspect-video">
-                <img
-                  src={image.image_url}
-                  alt={image.title || `Portfolio Bild ${index + 1}`}
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/placeholder.svg';
-                  }}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={images.map((img) => img.id)} strategy={rectSortingStrategy}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {images.map((image, index) => (
+                <SortablePortfolioCard
+                  key={image.id}
+                  image={image}
+                  index={index}
+                  onDelete={handleDeleteClick}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 hover:opacity-100 transition-opacity">
-                  <div className="absolute bottom-2 right-2 flex gap-2">
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      onClick={() => window.open(image.image_url, '_blank')}
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      onClick={() => handleDeleteClick(image)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-              <CardContent className="p-3">
-                <p className="font-medium truncate">
-                  {image.title || `Bild ${index + 1}`}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {INDUSTRIES.find((i) => i.id === image.industry)?.label || image.industry}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       {/* Delete Confirmation Dialog */}
