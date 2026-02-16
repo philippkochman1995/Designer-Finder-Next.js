@@ -15,7 +15,7 @@ import heroImage from "@/assets/hero-designer-workspace.jpg";
  */
 const HERO_IMAGE_SRC =
   "https://images.unsplash.com/photo-1767072528383-022e3c2a9eab?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHwzfHx8ZW58MHx8fHx8";
-const HERO_CREDIT_NAME = "Philipp Gründlin";
+const HERO_CREDIT_NAME = "Philipp Gründling";
 const HERO_CREDIT_SLUG = "philipp-gruendling";
 
 export function HeroSection() {
@@ -53,9 +53,9 @@ export function HeroSection() {
       />
       <Link
         to={`/profil/${HERO_CREDIT_SLUG}`}
-        className="absolute bottom-4 right-4 z-10 hidden text-xs text-white/80 hover:text-white md:block"
+        className="absolute bottom-4 right-4 z-10 hidden text-sm text-white/80 hover:text-white md:block"
       >
-        Foto: {HERO_CREDIT_NAME}
+        Design: {HERO_CREDIT_NAME}
       </Link>
 
       <div className="container relative flex items-start py-8 md:min-h-[calc(100vh-4rem)] md:items-center md:py-12 lg:py-16">
