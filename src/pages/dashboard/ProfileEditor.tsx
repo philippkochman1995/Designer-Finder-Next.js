@@ -565,6 +565,14 @@ export default function ProfileEditor() {
               currentStatus={getRequestByType('student')?.status}
               adminNotes={getRequestByType('student')?.adminNotes}
               approvedAt={getRequestByType('student')?.approvedAt}
+              showOnProfile={(fullDesignerProfile as any).show_student !== false}
+              onToggleVisibility={async (visible) => {
+                await supabase
+                  .from('designer_profiles')
+                  .update({ show_student: visible } as any)
+                  .eq('id', fullDesignerProfile.id);
+                queryClient.invalidateQueries({ queryKey: ['designer-profile'] });
+              }}
               onSubmit={async (documentPath) => {
                 await createRequest({
                   designerId: fullDesignerProfile.id,
@@ -602,6 +610,14 @@ export default function ProfileEditor() {
               adminNotes={getRequestByType('award_winner')?.adminNotes}
               locked={!canShowAwards(fullDesignerProfile.membership_tier)}
               lockedMessage="Upgrade deinen Plan, um deine Awards auf deinem Profil anzuzeigen."
+              showOnProfile={(fullDesignerProfile as any).show_award_winner !== false}
+              onToggleVisibility={async (visible) => {
+                await supabase
+                  .from('designer_profiles')
+                  .update({ show_award_winner: visible } as any)
+                  .eq('id', fullDesignerProfile.id);
+                queryClient.invalidateQueries({ queryKey: ['designer-profile'] });
+              }}
               onSubmit={async (documentPath) => {
                 await createRequest({
                   designerId: fullDesignerProfile.id,
