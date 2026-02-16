@@ -1,32 +1,42 @@
 
-# Mobile Hero-Redesign und Designer-Preview auf der Startseite
 
-## Was sich aendert
+## Problem
 
-### 1. Hero Section auf Mobil (ohne Hintergrundbild)
-- Auf Mobilgeraeten (unter 768px) wird das Hintergrundbild ausgeblendet
-- Die Card verliert ihren Rahmen/Schatten und wird zur normalen, vollbreiten Section
-- Auf Desktop bleibt alles wie bisher (Hintergrundbild + Card)
+The `ProfileEditor` component stores the designer profile in local state (`useState` + `useEffect`). When the visibility toggle is clicked:
 
-### 2. Neue Section: "Designer entdecken" (nur Mobil sichtbar)
-- Unterhalb der Hero Section erscheint eine neue Section mit 4 zufaelligen Designer-Karten
-- Die Karten nutzen die bestehende `DesignerCard`-Komponente im 2-Spalten-Grid
-- Darunter ein Button "Noch mehr Designer entdecken", der zu `/designer` navigiert
-- Auf Desktop wird diese Section ausgeblendet (da die Hero Section dort bereits dominant ist)
+1. The database is updated correctly
+2. `queryClient.invalidateQueries` is called for `['designer-profile']` -- but this query key is used by the **public** profile hook (`useDesignerProfile`), not by the ProfileEditor itself
+3. The local `fullDesignerProfile` state is never updated, so the Switch stays visually unchanged until the page is refreshed
 
-## Technische Details
+This same pattern may cause issues with other dashboard interactions that modify `fullDesignerProfile` fields.
 
-### HeroSection.tsx Aenderungen
-- Hintergrundbild: `hidden md:block` hinzufuegen, damit es nur ab md sichtbar ist
-- Card-Wrapper: Auf Mobil kein `Card`, sondern ein einfaches `div` ohne Border/Schatten. Ab `md:` wird die Card mit bisherigem Styling angezeigt
-- Container: Auf Mobil kein `min-h-[calc(100vh-4rem)]` und kein `items-center`, stattdessen normales Padding
+## Solution
 
-### Neue Komponente: FeaturedDesigners.tsx (src/components/home/FeaturedDesigners.tsx)
-- Nutzt den bestehenden `useDesigners`-Hook ohne Filter, um alle Designer zu laden
-- Nimmt die ersten 4 Designer aus dem bereits zufaellig sortierten Ergebnis
-- Zeigt sie in einem 2-Spalten-Grid mit `DesignerCard`
-- Darunter ein `Button` mit Variant `outline` und Text "Noch mehr Designer entdecken" der zu `/designer` navigiert
-- Die gesamte Section hat `md:hidden`, ist also nur auf Mobil sichtbar
+Update the `onToggleVisibility` handlers to **optimistically update local state** immediately after the database write succeeds, so the UI reflects the change instantly.
 
-### Index.tsx Aenderung
-- Import und Einbinden der neuen `FeaturedDesigners`-Komponente unterhalb von `HeroSection`
+### Technical Details
+
+**File: `src/pages/dashboard/ProfileEditor.tsx`**
+
+For both toggle handlers (student ~line 569, award_winner ~line 614):
+
+1. After the successful `supabase.update()` call, update the local `fullDesignerProfile` state with the new value:
+
+```typescript
+onToggleVisibility={async (visible) => {
+  const { error } = await supabase
+    .from('designer_profiles')
+    .update({ show_student: visible })
+    .eq('id', fullDesignerProfile.id);
+  if (!error) {
+    setFullDesignerProfile(prev => prev ? { ...prev, show_student: visible } : prev);
+  }
+  queryClient.invalidateQueries({ queryKey: ['designer-profile'] });
+}}
+```
+
+Same pattern for `show_award_winner`.
+
+2. Remove the `as any` type casts on `show_student` and `show_award_winner` since these columns now exist in the generated types.
+
+This is a small, targeted fix -- two toggle handlers get ~2 lines added each to update local state on success.
