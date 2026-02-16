@@ -565,12 +565,15 @@ export default function ProfileEditor() {
               currentStatus={getRequestByType('student')?.status}
               adminNotes={getRequestByType('student')?.adminNotes}
               approvedAt={getRequestByType('student')?.approvedAt}
-              showOnProfile={(fullDesignerProfile as any).show_student !== false}
+              showOnProfile={fullDesignerProfile.show_student !== false}
               onToggleVisibility={async (visible) => {
-                await supabase
+                const { error } = await supabase
                   .from('designer_profiles')
-                  .update({ show_student: visible } as any)
+                  .update({ show_student: visible })
                   .eq('id', fullDesignerProfile.id);
+                if (!error) {
+                  setFullDesignerProfile(prev => prev ? { ...prev, show_student: visible } : prev);
+                }
                 queryClient.invalidateQueries({ queryKey: ['designer-profile'] });
               }}
               onSubmit={async (documentPath) => {
@@ -610,12 +613,15 @@ export default function ProfileEditor() {
               adminNotes={getRequestByType('award_winner')?.adminNotes}
               locked={!canShowAwards(fullDesignerProfile.membership_tier)}
               lockedMessage="Upgrade deinen Plan, um deine Awards auf deinem Profil anzuzeigen."
-              showOnProfile={(fullDesignerProfile as any).show_award_winner !== false}
+              showOnProfile={fullDesignerProfile.show_award_winner !== false}
               onToggleVisibility={async (visible) => {
-                await supabase
+                const { error } = await supabase
                   .from('designer_profiles')
-                  .update({ show_award_winner: visible } as any)
+                  .update({ show_award_winner: visible })
                   .eq('id', fullDesignerProfile.id);
+                if (!error) {
+                  setFullDesignerProfile(prev => prev ? { ...prev, show_award_winner: visible } : prev);
+                }
                 queryClient.invalidateQueries({ queryKey: ['designer-profile'] });
               }}
               onSubmit={async (documentPath) => {
