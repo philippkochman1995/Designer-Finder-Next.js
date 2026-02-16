@@ -5,12 +5,22 @@ import { Footer } from '@/components/layout/Footer';
 import { DesignerCard } from '@/components/designers/DesignerCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SEO } from '@/components/SEO';
+import { useFavorites } from '@/contexts/FavoritesContext';
 import { useFavoriteDesigners } from '@/hooks/useFavoriteDesigners';
 import { ShareListDialog } from '@/components/favorites/ShareListDialog';
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 const Favorites = () => {
+  const { clearAll, favoriteIds } = useFavorites();
   const { data: designers, isLoading } = useFavoriteDesigners();
   const visibleCount = designers.length;
+
+  const handleClearAll = async () => {
+    if (favoriteIds.length === 0) return;
+    await clearAll();
+    toast.success('Merkliste wurde geleert');
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -37,7 +47,18 @@ const Favorites = () => {
                 : `${visibleCount} Designer in deiner Merkliste.`}
             </p>
           </div>
-          <ShareListDialog />
+          <div className="flex items-center gap-2">
+            {favoriteIds.length > 0 && (
+              <button
+                onClick={handleClearAll}
+                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive transition-colors"
+              >
+                <Trash2 className="h-4 w-4" />
+                Merkliste leeren
+              </button>
+            )}
+            <ShareListDialog />
+          </div>
         </div>
 
         {/* Loading State */}
