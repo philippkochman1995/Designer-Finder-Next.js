@@ -7,6 +7,7 @@ interface FavoritesContextType {
   isLoading: boolean;
   isFavorite: (designerId: string) => boolean;
   toggleFavorite: (designerId: string) => Promise<void>;
+  clearAll: () => Promise<void>;
   count: number;
 }
 
@@ -134,6 +135,18 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     }
   }, [user, favoriteIds]);
 
+  const clearAll = useCallback(async () => {
+    if (user) {
+      await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', user.id);
+    } else {
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    }
+    setFavoriteIds([]);
+  }, [user]);
+
   return (
     <FavoritesContext.Provider
       value={{
@@ -141,6 +154,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         isLoading,
         isFavorite,
         toggleFavorite,
+        clearAll,
         count: favoriteIds.length,
       }}
     >
