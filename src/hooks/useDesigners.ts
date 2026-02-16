@@ -145,14 +145,14 @@ async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWit
     query = query.in('id', designerIdsWithMatchingIndustries);
   }
 
-  // Apply award winner filter
+  // Apply award winner filter (only show if badge is visible)
   if (filters.showAwardWinners) {
-    query = query.eq('is_award_winner', true);
+    query = query.eq('is_award_winner', true).eq('show_award_winner', true);
   }
 
-  // Apply student filter
+  // Apply student filter (only show if badge is visible)
   if (filters.showStudents) {
-    query = query.eq('is_student', true);
+    query = query.eq('is_student', true).eq('show_student', true);
   }
 
   const { data: designers, error: designersError } = await query.order('id', { ascending: true });
