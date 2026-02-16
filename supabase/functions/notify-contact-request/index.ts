@@ -63,7 +63,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const designerName = profile.full_name || "Designer";
-    const dashboardUrl = "https://designer-finder.com/dashboard/kontaktanfragen";
+    const dashboardUrl = "https://designer-finder.com/dashboard/anfragen";
 
     const emailHtml = `
 <!DOCTYPE html>
@@ -165,13 +165,10 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: unknown) {
     console.error("Error in notify-contact-request:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(
-      JSON.stringify({ success: false, error: errorMessage }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return new Response(JSON.stringify({ success: false, error: errorMessage }), {
+      status: 500,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
   }
 };
 
