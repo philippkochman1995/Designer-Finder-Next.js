@@ -5,13 +5,12 @@ import { Footer } from '@/components/layout/Footer';
 import { DesignerCard } from '@/components/designers/DesignerCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SEO } from '@/components/SEO';
-import { useFavorites } from '@/contexts/FavoritesContext';
 import { useFavoriteDesigners } from '@/hooks/useFavoriteDesigners';
 import { ShareListDialog } from '@/components/favorites/ShareListDialog';
 
 const Favorites = () => {
-  const { count } = useFavorites();
   const { data: designers, isLoading } = useFavoriteDesigners();
+  const visibleCount = designers.length;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -33,9 +32,9 @@ const Favorites = () => {
           <div>
             <h1 className="font-display text-3xl font-bold">Merkliste</h1>
             <p className="mt-2 text-muted-foreground">
-              {count === 0 
+              {visibleCount === 0 
                 ? 'Du hast noch keine Designer gemerkt.' 
-                : `${count} Designer in deiner Merkliste.`}
+                : `${visibleCount} Designer in deiner Merkliste.`}
             </p>
           </div>
           <ShareListDialog />
@@ -55,7 +54,7 @@ const Favorites = () => {
         )}
 
         {/* Empty State */}
-        {!isLoading && count === 0 && (
+        {!isLoading && visibleCount === 0 && (
           <div className="mt-8 rounded-xl border bg-card p-12 text-center">
             <p className="text-lg text-muted-foreground">
               Keine Designer in deiner Merkliste.
