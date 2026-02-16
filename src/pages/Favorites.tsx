@@ -8,7 +8,7 @@ import { SEO } from '@/components/SEO';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useFavoriteDesigners } from '@/hooks/useFavoriteDesigners';
 import { ShareListDialog } from '@/components/favorites/ShareListDialog';
-import { Trash2 } from 'lucide-react';
+
 import { toast } from 'sonner';
 
 const Favorites = () => {
@@ -48,18 +48,18 @@ const Favorites = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {favoriteIds.length > 0 && (
-              <button
-                onClick={handleClearAll}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive transition-colors"
-              >
-                <Trash2 className="h-4 w-4" />
-                Merkliste leeren
-              </button>
-            )}
             <ShareListDialog />
           </div>
         </div>
+
+        {favoriteIds.length > 0 && (
+          <button
+            onClick={handleClearAll}
+            className="mt-2 text-sm text-muted-foreground hover:text-destructive transition-colors"
+          >
+            Merkliste leeren
+          </button>
+        )}
 
         {/* Loading State */}
         {isLoading && (
