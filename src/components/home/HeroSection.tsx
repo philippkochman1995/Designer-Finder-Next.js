@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ProfessionCard } from "./ProfessionCard";
 import { BudgetSelector } from "./BudgetSelector";
 import { PROFESSIONS, type Profession, type BudgetLevel } from "@/lib/constants";
-import heroImage from "@/assets/hero-designer-workspace.jpg";
+import heroImage from "https://images.unsplash.com/photo-1767072528383-022e3c2a9eab?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHwzfHx8ZW58MHx8fHx8";
 
 /**
  * ✏️ Hero-Bild & Credit konfigurieren:
@@ -14,8 +14,8 @@ import heroImage from "@/assets/hero-designer-workspace.jpg";
  * - HERO_CREDIT_SLUG: Slug für den Profil-Link (/profil/...)
  */
 const HERO_IMAGE_SRC = heroImage;
-const HERO_CREDIT_NAME = "Designer:in Name";
-const HERO_CREDIT_SLUG = "designer-slug";
+const HERO_CREDIT_NAME = "Philipp Gründlin";
+const HERO_CREDIT_SLUG = "philipp-gruendling";
 
 export function HeroSection() {
   const navigate = useNavigate();
