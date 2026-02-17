@@ -273,7 +273,7 @@ export function Header() {
                 </Link>
               ))}
               <Link
-                to="/so-funktionierts"
+                to="/warum-designerfinder"
                 className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
                 onClick={() => setMobileMenuOpen(false)}
               >
