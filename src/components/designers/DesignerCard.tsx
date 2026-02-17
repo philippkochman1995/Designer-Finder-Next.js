@@ -203,11 +203,14 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
 
-            {designer.membershipTier !== 'free' && (
+            {designer.membershipTier !== "free" && (
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge variant="outline" className="border-0 bg-white text-muted-foreground font-light px-1.5 py-0.5">
+                    <Badge
+                      variant="outline"
+                      className="border-0 bg-white text-muted-foreground font-light px-1.5 py-0.5"
+                    >
                       Plus
                     </Badge>
                   </TooltipTrigger>
@@ -227,7 +230,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
             {/* Only show award badge for Plus+ tiers */}
             {designer.isAwardWinner && canShowAwards(designer.membershipTier) && (
               <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-700">
-                Preisgekrönte:r Designer:in
+                Preisgekrönt
               </Badge>
             )}
 
