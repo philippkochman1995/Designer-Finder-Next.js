@@ -67,6 +67,7 @@ async function fetchDesignersByIds(ids: string[]): Promise<DesignerWithPortfolio
     id: d.id,
     slug: d.slug || d.id,
     name: profileMap[d.user_id]?.full_name || 'Unbekannt',
+    avatarUrl: profileMap[d.user_id]?.avatar_url || null,
     profession: d.profession,
     budget: d.budget_level,
     yearsExperience: d.years_experience,

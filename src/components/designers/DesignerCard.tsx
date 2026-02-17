@@ -5,6 +5,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { cn } from "@/lib/utils";
 import { PROFESSIONS } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { useTrackEvent } from "@/hooks/useTrackEvent";
 import { canShowAwards } from "@/lib/membership";
@@ -201,6 +202,15 @@ export function DesignerCard({ designer }: DesignerCardProps) {
         <div className="pt-4">
           {/* Name & Badges */}
           <div className="mb-1 flex flex-wrap items-center gap-2">
+            <Avatar className="h-7 w-7">
+              <AvatarImage
+                src={designer.avatarUrl ? `${designer.avatarUrl}?width=64&height=64` : undefined}
+                alt={designer.name}
+              />
+              <AvatarFallback className="text-xs">
+                {designer.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
             <h3 className="font-semibold text-foreground">{designer.name}</h3>
 
             {designer.membershipTier !== "free" && (
