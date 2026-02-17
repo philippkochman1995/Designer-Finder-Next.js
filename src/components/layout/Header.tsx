@@ -77,7 +77,7 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Link
-              to="/warum-designerfinder"
+              to="/so-funktionierts"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               So funktioniert's
@@ -273,7 +273,7 @@ export function Header() {
                 </Link>
               ))}
               <Link
-                to="/warum-designerfinder"
+                to="/so-funktionierts"
                 className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
                 onClick={() => setMobileMenuOpen(false)}
               >

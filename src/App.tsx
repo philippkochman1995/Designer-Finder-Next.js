@@ -56,8 +56,8 @@ const App = () => (
               <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
               <Route path="/suche" element={<Search />} />
               <Route path="/preise" element={<Pricing />} />
-              <Route path="/so-funktionierts" element={<HowItWorks />} />
-              <Route path="/warum-designerfinder" element={<WhyDesignerFinder />} />
+              <Route path="/so-funktionierts" element={<WhyDesignerFinder />} />
+              <Route path="/warum-designerfinder" element={<HowItWorks />} />
               
               {/* Protected Dashboard Routes */}
               <Route
