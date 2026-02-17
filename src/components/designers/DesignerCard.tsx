@@ -270,11 +270,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
           {/* Location */}
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <MapPin className="h-4 w-4" />
-            <span>
-              {designer.street
-                ? `${designer.street}${designer.city ? `, ${designer.city}` : ""}`
-                : designer.city || "Adresse nicht angegeben"}
-            </span>
+            <span>{designer.city || "Adresse nicht angegeben"}</span>
           </div>
         </div>
       </article>
