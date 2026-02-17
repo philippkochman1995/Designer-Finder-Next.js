@@ -141,6 +141,7 @@ async function fetchSharedList(shareCode: string): Promise<DesignerWithPortfolio
     portfolioImages: imagesByDesigner[d.id] || [],
     website: d.website,
     membershipTier: d.membership_tier,
+    city: (d as any).city || null,
   }));
 }
 

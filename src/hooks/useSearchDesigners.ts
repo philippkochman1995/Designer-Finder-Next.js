@@ -103,6 +103,7 @@ async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> 
     portfolioImages: imagesByDesigner[d.id] || [],
     website: d.website,
     membershipTier: d.membership_tier,
+    city: d.city || null,
   }));
 }
 
