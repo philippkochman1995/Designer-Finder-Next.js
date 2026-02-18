@@ -181,7 +181,10 @@ export function ImageUploadZone({
         Bild hierher ziehen oder klicken
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Max. 5 MB • JPG, PNG, WebP
+        Empfohlen: WebP oder JPG, max. 5 MB
+      </p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Querformat (16:9 oder 4:3) für beste Darstellung
       </p>
     </label>
   );

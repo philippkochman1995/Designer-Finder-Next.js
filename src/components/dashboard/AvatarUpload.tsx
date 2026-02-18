@@ -266,6 +266,10 @@ export function AvatarUpload({
       <p className="text-xs text-muted-foreground text-center">
         Max. {MAX_FILE_SIZE_MB} MB • JPG, PNG, WebP
       </p>
+      <p className="text-xs text-muted-foreground text-center">
+        Empfohlen: quadratisches Bild (1:1). <br className="hidden sm:inline" />
+        Andere Formate werden automatisch zentriert zugeschnitten.
+      </p>
     </div>
   );
 }
