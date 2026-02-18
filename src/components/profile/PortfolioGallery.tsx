@@ -57,7 +57,7 @@ export function PortfolioGallery({ images, designerName }: PortfolioGalleryProps
   return (
     <div className="space-y-4">
       {/* Main Image */}
-      <div className="relative overflow-hidden rounded-xl bg-muted">
+      <div className="relative w-full overflow-hidden rounded-xl bg-muted">
         <div className="overflow-hidden" ref={emblaRef}>
           <div className="flex">
             {images.map((image, index) => (
