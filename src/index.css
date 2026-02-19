@@ -146,6 +146,7 @@
 /* Cloudflare Turnstile – responsive on mobile */
 .cf-turnstile {
   width: 100% !important;
-  min-width:unset; 
+  min-width:fit-content!important;
 }
+
 }
