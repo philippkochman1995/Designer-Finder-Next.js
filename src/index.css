@@ -149,10 +149,14 @@
 }
 
 /* Cloudflare Turnstile – conservative mobile-safe layout */
+/* Cloudflare Turnstile – conservative mobile-safe layout */
 .turnstile-widget {
   max-width: 100%;
   min-height: 65px;
 }
+
 .turnstile-mount {
+  width: 100%;
+  display: block;
   will-change: transform;
 }
