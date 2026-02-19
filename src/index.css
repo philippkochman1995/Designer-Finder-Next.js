@@ -153,7 +153,6 @@
   max-width: 100%;
   min-height: 65px;
 }
-
-.turnstile-widget > * {
-  max-width: 100%;
+.turnstile-mount {
+  will-change: transform;
 }
