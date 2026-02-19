@@ -22,6 +22,7 @@ declare global {
 
 export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mountRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [isCompact, setIsCompact] = useState(false);
 
@@ -58,6 +59,31 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     }
   }, []);
 
+  const syncWidgetLayout = useCallback(() => {
+    const container = containerRef.current;
+    const mount = mountRef.current;
+
+    if (!container || !mount) return;
+
+    const renderedRoot = mount.firstElementChild as HTMLElement | null;
+    if (!renderedRoot) return;
+
+    const containerWidth = container.getBoundingClientRect().width;
+    const measuredWidth = renderedRoot.getBoundingClientRect().width;
+    const baseWidth = Math.max(Math.round(measuredWidth), TURNSTILE_DEFAULT_WIDTH);
+
+    const scale = containerWidth > 0 && containerWidth < baseWidth
+      ? containerWidth / baseWidth
+      : 1;
+
+    mount.style.width = `${baseWidth}px`;
+    mount.style.transform = `scale(${scale})`;
+    mount.style.transformOrigin = 'left top';
+
+    const renderedHeight = renderedRoot.getBoundingClientRect().height || 65;
+    container.style.minHeight = `${Math.ceil(renderedHeight * scale)}px`;
+  }, []);
+
   const renderWidget = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
 
@@ -82,6 +108,7 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
       return;
     }
 
+    window.onTurnstileLoad = renderWidget;
     const existing = document.querySelector('script[src*="turnstile"]');
     window.onTurnstileLoad = renderWidget;
 
