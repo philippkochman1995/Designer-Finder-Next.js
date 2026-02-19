@@ -114,14 +114,15 @@ export function PortfolioGallery({ images, designerName }: PortfolioGalleryProps
 
       {/* Thumbnails */}
       {images.length > 1 && (
-        <div className="overflow-hidden" ref={thumbsRef}>
-          <div className="flex gap-2">
+        <div className="overflow-hidden w-full" ref={thumbsRef}>
+          <div className="flex">
             {images.map((image, index) => (
               <button
                 key={image.id}
                 onClick={() => onThumbClick(index)}
                 className={cn(
                   'flex-[0_0_56px] sm:flex-[0_0_80px] shrink-0 overflow-hidden rounded-lg border-2 transition-colors',
+                  index !== 0 && 'ml-2',
                   index === selectedIndex
                     ? 'border-primary'
                     : 'border-transparent hover:border-muted-foreground/30'
