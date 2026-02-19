@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAACd3WHkwNtMOiQnI';
+const TURNSTILE_FLEX_MIN_WIDTH = 300;
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
@@ -75,5 +76,5 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     };
   }, [renderWidget]);
 
-  return <div ref={containerRef} />;
+  return <div ref={containerRef} className="w-full" />;
 }
