@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAACd3WHkwNtMOiQnI';
 
@@ -22,6 +22,18 @@ declare global {
 export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 360px)');
+    const syncCompactMode = (matches: boolean) => setIsCompact(matches);
+
+    syncCompactMode(mediaQuery.matches);
+    const handleChange = (event: MediaQueryListEvent) => syncCompactMode(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
+
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   const renderWidget = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
@@ -34,10 +46,10 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
       callback: onVerify,
       'expired-callback': onExpire,
       'error-callback': onError,
-      size: 'flexible',
+      size: isCompact ? 'compact' : 'flexible',
       theme: 'light',
     });
-  }, [onVerify, onExpire, onError]);
+  }, [isCompact, onVerify, onExpire, onError]);
 
   useEffect(() => {
     if (window.turnstile) {
