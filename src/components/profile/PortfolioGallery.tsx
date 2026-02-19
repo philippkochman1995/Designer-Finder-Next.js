@@ -121,13 +121,13 @@ export function PortfolioGallery({ images, designerName }: PortfolioGalleryProps
                 key={image.id}
                 onClick={() => onThumbClick(index)}
                 className={cn(
-                  'min-w-0 flex-[0_0_56px] sm:flex-[0_0_80px] overflow-hidden rounded-lg border-2 transition-colors',
+                  'flex-[0_0_56px] sm:flex-[0_0_80px] shrink-0 overflow-hidden rounded-lg border-2 transition-colors',
                   index === selectedIndex
                     ? 'border-primary'
                     : 'border-transparent hover:border-muted-foreground/30'
                 )}
               >
-                <div className="aspect-square">
+                <div className="aspect-square w-full overflow-hidden">
                   <img
                     src={image.url}
                     alt={image.title || `Thumbnail ${index + 1}`}
