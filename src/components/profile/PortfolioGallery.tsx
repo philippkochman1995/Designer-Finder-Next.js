@@ -55,14 +55,14 @@ export function PortfolioGallery({ images, designerName }: PortfolioGalleryProps
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full max-w-full overflow-hidden">
       {/* Main Image */}
       <div className="relative w-full overflow-hidden rounded-xl bg-muted">
-        <div className="overflow-hidden" ref={emblaRef}>
+        <div className="overflow-hidden w-full" ref={emblaRef}>
           <div className="flex">
             {images.map((image, index) => (
-              <div key={image.id} className="min-w-0 flex-[0_0_100%]">
-                <div className="aspect-[4/3]">
+              <div key={image.id} className="flex-[0_0_100%] min-w-0 w-full">
+                <div className="aspect-[4/3] sm:aspect-[4/3] w-full">
                   <img
                     src={image.url}
                     alt={image.title || `Portfolio ${index + 1} von ${designerName}`}
