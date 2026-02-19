@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Designer Finder - Modern & Lebhaft Design System */
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap');
+@import url("https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap");
 
 @layer base {
   :root {
@@ -104,11 +104,16 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Satoshi', system-ui, sans-serif;
+    font-family: "Satoshi", system-ui, sans-serif;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Satoshi', system-ui, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Satoshi", system-ui, sans-serif;
   }
 }
 
@@ -136,7 +141,7 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
-  
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -146,7 +151,5 @@
 /* Cloudflare Turnstile – responsive on mobile */
 .cf-turnstile {
   width: 100% !important;
-  min-width:fit-content!important;
-}
-
+  min-width: fit-content !important;
 }
