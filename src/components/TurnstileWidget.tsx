@@ -84,6 +84,31 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     container.style.minHeight = `${Math.ceil(renderedHeight * scale)}px`;
   }, []);
 
+  const syncWidgetLayout = useCallback(() => {
+    const container = containerRef.current;
+    const mount = mountRef.current;
+
+    if (!container || !mount) return;
+
+    const renderedRoot = mount.firstElementChild as HTMLElement | null;
+    if (!renderedRoot) return;
+
+    const containerWidth = container.getBoundingClientRect().width;
+    const measuredWidth = renderedRoot.getBoundingClientRect().width;
+    const baseWidth = Math.max(Math.round(measuredWidth), TURNSTILE_DEFAULT_WIDTH);
+
+    const scale = containerWidth > 0 && containerWidth < baseWidth
+      ? containerWidth / baseWidth
+      : 1;
+
+    mount.style.width = `${baseWidth}px`;
+    mount.style.transform = `scale(${scale})`;
+    mount.style.transformOrigin = 'left top';
+
+    const renderedHeight = renderedRoot.getBoundingClientRect().height || TURNSTILE_FALLBACK_HEIGHT;
+    container.style.minHeight = `${Math.ceil(renderedHeight * scale)}px`;
+  }, []);
+
   const renderWidget = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
 
