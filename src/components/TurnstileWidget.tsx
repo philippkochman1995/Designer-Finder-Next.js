@@ -1,8 +1,8 @@
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback } from "react";
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAACd3WHkwNtMOiQnI";
-const TURNSTILE_FLEX_MIN_WIDTH = 300;
-const TURNSTILE_COMPACT_WIDTH = 150;
+const TURNSTILE_BASE_WIDTH = 300;
+const TURNSTILE_SCALE_BREAKPOINT = 415;
 const TURNSTILE_FALLBACK_HEIGHT = 65;
 
 interface TurnstileWidgetProps {
@@ -26,9 +26,8 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
   const containerRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
-  const [widgetSize, setWidgetSize] = useState<"compact" | "flexible">("flexible");
 
-  const syncWidgetLayout = useCallback(() => {
+  const syncWidgetScale = useCallback(() => {
     const container = containerRef.current;
     const mount = mountRef.current;
 
@@ -37,17 +36,22 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     const renderedRoot = mount.firstElementChild as HTMLElement | null;
     if (!renderedRoot) return;
 
+    const viewportWidth = window.innerWidth;
     const containerWidth = container.getBoundingClientRect().width;
-    const targetWidth = widgetSize === "compact" ? TURNSTILE_COMPACT_WIDTH : TURNSTILE_FLEX_MIN_WIDTH;
-    const scale = containerWidth > 0 && containerWidth < targetWidth ? containerWidth / targetWidth : 1;
+    const measuredWidth = renderedRoot.getBoundingClientRect().width;
+    const baseWidth = Math.max(Math.round(measuredWidth), TURNSTILE_BASE_WIDTH);
 
-    mount.style.width = `${targetWidth}px`;
+    const viewportScale = viewportWidth < TURNSTILE_SCALE_BREAKPOINT ? viewportWidth / TURNSTILE_SCALE_BREAKPOINT : 1;
+    const containerScale = containerWidth > 0 && containerWidth < baseWidth ? containerWidth / baseWidth : 1;
+    const scale = Math.min(1, viewportScale, containerScale);
+
+    mount.style.width = `${baseWidth}px`;
     mount.style.transform = scale < 1 ? `scale(${scale})` : "none";
     mount.style.transformOrigin = "center top";
 
     const renderedHeight = renderedRoot.getBoundingClientRect().height || TURNSTILE_FALLBACK_HEIGHT;
     container.style.minHeight = `${Math.ceil(renderedHeight * scale)}px`;
-  }, [widgetSize]);
+  }, []);
 
   const renderWidget = useCallback(() => {
     if (!mountRef.current || !window.turnstile) return;
@@ -66,15 +70,15 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
       callback: onVerify,
       "expired-callback": onExpire,
       "error-callback": onError,
-      size: widgetSize,
+      size: "flexible",
       theme: "light",
     });
 
     requestAnimationFrame(() => {
-      syncWidgetLayout();
-      requestAnimationFrame(syncWidgetLayout);
+      syncWidgetScale();
+      requestAnimationFrame(syncWidgetScale);
     });
-  }, [onVerify, onExpire, onError, syncWidgetLayout, widgetSize]);
+  }, [onVerify, onExpire, onError, syncWidgetScale]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -82,28 +86,21 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
 
     if (!container || !mount || typeof ResizeObserver === "undefined") return;
 
-    const updateSize = () => {
-      const width = container.getBoundingClientRect().width;
-      setWidgetSize((current) => {
-        const next = width < TURNSTILE_FLEX_MIN_WIDTH ? "compact" : "flexible";
-        return current === next ? current : next;
-      });
-      syncWidgetLayout();
-    };
+    const onWindowResize = () => syncWidgetScale();
+    window.addEventListener("resize", onWindowResize);
 
-    const resizeObserver = new ResizeObserver(updateSize);
+    const resizeObserver = new ResizeObserver(() => syncWidgetScale());
     resizeObserver.observe(container);
 
-    const mutationObserver = new MutationObserver(() => syncWidgetLayout());
+    const mutationObserver = new MutationObserver(() => syncWidgetScale());
     mutationObserver.observe(mount, { childList: true, subtree: true, attributes: true });
 
-    updateSize();
-
     return () => {
+      window.removeEventListener("resize", onWindowResize);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
     };
-  }, [syncWidgetLayout]);
+  }, [syncWidgetScale]);
 
   useEffect(() => {
     if (window.turnstile) {
