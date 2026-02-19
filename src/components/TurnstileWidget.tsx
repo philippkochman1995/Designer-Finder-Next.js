@@ -1,7 +1,7 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAACd3WHkwNtMOiQnI';
-const TURNSTILE_DEFAULT_WIDTH = 300;
+const TURNSTILE_FLEX_MIN_WIDTH = 300;
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
@@ -24,6 +24,40 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
   const containerRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 360px)');
+    const syncCompactMode = (matches: boolean) => setIsCompact(matches);
+
+    syncCompactMode(mediaQuery.matches);
+    const handleChange = (event: MediaQueryListEvent) => syncCompactMode(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
+
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  const applyCompactScale = useCallback(() => {
+    const container = containerRef.current;
+    const widgetRoot = container?.firstElementChild as HTMLElement | null;
+
+    if (!container || !widgetRoot) return;
+
+    const width = container.getBoundingClientRect().width;
+    const scale = width > 0 && width < TURNSTILE_COMPACT_WIDTH
+      ? width / TURNSTILE_COMPACT_WIDTH
+      : 1;
+
+    if (scale < 1) {
+      widgetRoot.style.transform = `scale(${scale})`;
+      widgetRoot.style.transformOrigin = 'left top';
+      widgetRoot.style.width = `${TURNSTILE_COMPACT_WIDTH}px`;
+    } else {
+      widgetRoot.style.removeProperty('transform');
+      widgetRoot.style.removeProperty('transform-origin');
+      widgetRoot.style.removeProperty('width');
+    }
+  }, []);
 
   const syncWidgetLayout = useCallback(() => {
     const container = containerRef.current;
@@ -51,47 +85,22 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
   }, []);
 
   const renderWidget = useCallback(() => {
-    if (!mountRef.current || !window.turnstile) return;
+    if (!containerRef.current || !window.turnstile) return;
 
     if (widgetIdRef.current) {
       try { window.turnstile.remove(widgetIdRef.current); } catch {}
       widgetIdRef.current = null;
     }
 
-    mountRef.current.innerHTML = '';
-
-    widgetIdRef.current = window.turnstile.render(mountRef.current, {
+    widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: TURNSTILE_SITE_KEY,
       callback: onVerify,
       'expired-callback': onExpire,
       'error-callback': onError,
-      size: 'compact',
+      size: isCompact ? 'compact' : 'flexible',
       theme: 'light',
     });
-
-    requestAnimationFrame(() => {
-      syncWidgetLayout();
-      requestAnimationFrame(syncWidgetLayout);
-    });
-  }, [onVerify, onExpire, onError, syncWidgetLayout]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const mount = mountRef.current;
-
-    if (!container || !mount || typeof ResizeObserver === 'undefined') return;
-
-    const resizeObserver = new ResizeObserver(() => syncWidgetLayout());
-    resizeObserver.observe(container);
-
-    const mutationObserver = new MutationObserver(() => syncWidgetLayout());
-    mutationObserver.observe(mount, { childList: true, subtree: true, attributes: true });
-
-    return () => {
-      resizeObserver.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, [syncWidgetLayout]);
+  }, [isCompact, onVerify, onExpire, onError]);
 
   useEffect(() => {
     if (window.turnstile) {
@@ -101,6 +110,7 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
 
     window.onTurnstileLoad = renderWidget;
     const existing = document.querySelector('script[src*="turnstile"]');
+    window.onTurnstileLoad = renderWidget;
 
     if (!existing) {
       const script = document.createElement('script');
@@ -116,9 +126,5 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     };
   }, [renderWidget]);
 
-  return (
-    <div ref={containerRef} className="turnstile-widget w-full overflow-hidden">
-      <div ref={mountRef} className="turnstile-mount" />
-    </div>
-  );
+  return <div ref={containerRef} className="w-full" />;
 }
