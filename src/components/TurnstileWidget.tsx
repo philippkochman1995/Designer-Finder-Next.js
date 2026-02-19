@@ -23,30 +23,17 @@ declare global {
 export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
-  const [isCompact, setIsCompact] = useState(true);
+  const [isCompact, setIsCompact] = useState(false);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
+    const mediaQuery = window.matchMedia('(max-width: 360px)');
+    const syncCompactMode = (matches: boolean) => setIsCompact(matches);
 
-    const updateSizeMode = (width: number) => {
-      setIsCompact((previous) => {
-        const shouldCompact = width < TURNSTILE_FLEX_MIN_WIDTH;
-        return previous === shouldCompact ? previous : shouldCompact;
-      });
-    };
+    syncCompactMode(mediaQuery.matches);
+    const handleChange = (event: MediaQueryListEvent) => syncCompactMode(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
 
-    updateSizeMode(container.getBoundingClientRect().width);
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      updateSizeMode(entry.contentRect.width);
-    });
-
-    observer.observe(container);
-
-    return () => observer.disconnect();
+    return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
   const renderWidget = useCallback(() => {
