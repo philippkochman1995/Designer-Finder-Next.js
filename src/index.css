@@ -151,5 +151,11 @@
 /* Cloudflare Turnstile – responsive on mobile */
 .cf-turnstile {
   width: 100% !important;
-  min-width: fit-content !important;
+  max-width: 300px !important;
+}
+
+@media (max-width: 320px) {
+  .cf-turnstile {
+    max-width: 250px !important;
+  }
 }
