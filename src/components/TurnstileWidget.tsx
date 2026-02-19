@@ -36,12 +36,36 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
+  const applyCompactScale = useCallback(() => {
+    const container = containerRef.current;
+    const widgetRoot = container?.firstElementChild as HTMLElement | null;
+
+    if (!container || !widgetRoot) return;
+
+    const width = container.getBoundingClientRect().width;
+    const scale = width > 0 && width < TURNSTILE_COMPACT_WIDTH
+      ? width / TURNSTILE_COMPACT_WIDTH
+      : 1;
+
+    if (scale < 1) {
+      widgetRoot.style.transform = `scale(${scale})`;
+      widgetRoot.style.transformOrigin = 'left top';
+      widgetRoot.style.width = `${TURNSTILE_COMPACT_WIDTH}px`;
+    } else {
+      widgetRoot.style.removeProperty('transform');
+      widgetRoot.style.removeProperty('transform-origin');
+      widgetRoot.style.removeProperty('width');
+    }
+  }, []);
+
   const renderWidget = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
+
     if (widgetIdRef.current) {
       try { window.turnstile.remove(widgetIdRef.current); } catch {}
       widgetIdRef.current = null;
     }
+
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: TURNSTILE_SITE_KEY,
       callback: onVerify,
@@ -59,14 +83,13 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
     }
 
     const existing = document.querySelector('script[src*="turnstile"]');
+    window.onTurnstileLoad = renderWidget;
+
     if (!existing) {
-      window.onTurnstileLoad = renderWidget;
       const script = document.createElement('script');
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad';
       script.async = true;
       document.head.appendChild(script);
-    } else {
-      window.onTurnstileLoad = renderWidget;
     }
 
     return () => {
