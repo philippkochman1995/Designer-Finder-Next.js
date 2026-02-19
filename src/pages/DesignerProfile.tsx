@@ -143,7 +143,7 @@ export default function DesignerProfile() {
           {/* Two Column Layout */}
           <div className="grid gap-8 lg:grid-cols-3">
             {/* Left Column (2/3) */}
-            <div className="lg:col-span-2 space-y-8">
+            <div className="lg:col-span-2 space-y-8 min-w-0">
               <ProfileHeader designer={designer} />
               <PortfolioGallery images={designer.portfolioImages} designerName={designer.name} />
               <ProfileBio designer={designer} />
