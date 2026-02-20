@@ -132,7 +132,7 @@ export default function DesignerProfile() {
     <div className="flex min-h-screen flex-col">
       <SEO 
         title={`${designer.name} - ${professionLabel}`}
-        description={designer.tagline || `${designer.name} ist Designer:in für ${professionLabel} in ${designer.city || designer.bundesland || 'Österreich'}.`}
+        description={designer.tagline || `${designer.name} ist Designer:in für ${professionLabel} in ${designer.city || 'Österreich'}.`}
         ogImage={designer.portfolioImages?.[0]?.url || designer.avatarUrl || undefined}
         jsonLd={jsonLd}
       />
