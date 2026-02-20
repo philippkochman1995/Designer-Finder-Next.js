@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAACd3WHkwNtMOiQnI";
-const WIDGET_MIN_WIDTH = 300;
+const COMPACT_BREAKPOINT = 400;
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
@@ -24,27 +24,15 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
   const wrapperRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const currentSizeRef = useRef<"flexible" | "compact" | null>(null);
 
-  // Scale down when container is narrower than 300px
-  const applyScale = useCallback(() => {
+  const getDesiredSize = useCallback((): "flexible" | "compact" => {
     const wrapper = wrapperRef.current;
-    const mount = mountRef.current;
-    if (!wrapper || !mount) return;
-
-    const available = wrapper.offsetWidth;
-    if (available < WIDGET_MIN_WIDTH && available > 0) {
-      const scale = available / WIDGET_MIN_WIDTH;
-      mount.style.transform = `scale(${scale})`;
-      mount.style.transformOrigin = "top left";
-      wrapper.style.height = `${Math.ceil(65 * scale)}px`;
-    } else {
-      mount.style.transform = "none";
-      wrapper.style.height = "auto";
-    }
+    if (!wrapper) return "flexible";
+    return wrapper.offsetWidth < COMPACT_BREAKPOINT ? "compact" : "flexible";
   }, []);
 
-  // Render the widget via explicit API
-  const renderWidget = useCallback(() => {
+  const renderWidget = useCallback((size: "flexible" | "compact") => {
     if (!mountRef.current || !window.turnstile) return;
 
     // Clean up previous instance
@@ -53,41 +41,43 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
       widgetIdRef.current = null;
     }
     mountRef.current.innerHTML = "";
+    currentSizeRef.current = size;
 
     widgetIdRef.current = window.turnstile.render(mountRef.current, {
       sitekey: TURNSTILE_SITE_KEY,
-      size: "flexible",
+      size,
       theme: "light",
       callback: onVerify,
       "expired-callback": onExpire,
       "error-callback": onError,
     });
+  }, [onVerify, onExpire, onError]);
 
-    // Apply scale after render settles
-    requestAnimationFrame(() => {
-      applyScale();
-      requestAnimationFrame(applyScale);
-    });
-  }, [onVerify, onExpire, onError, applyScale]);
-
-  // Observe container resize for scaling
+  // Observe container resize – switch between compact/flexible
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
 
-    const ro = new ResizeObserver(() => applyScale());
+    const ro = new ResizeObserver(() => {
+      const desired = getDesiredSize();
+      if (currentSizeRef.current && currentSizeRef.current !== desired) {
+        renderWidget(desired);
+      }
+    });
     ro.observe(wrapper);
     return () => ro.disconnect();
-  }, [applyScale]);
+  }, [getDesiredSize, renderWidget]);
 
-  // Load script (explicit mode) & render
+  // Load script & initial render
   useEffect(() => {
+    const doRender = () => renderWidget(getDesiredSize());
+
     if (window.turnstile) {
-      renderWidget();
+      doRender();
       return;
     }
 
-    window.onTurnstileLoad = renderWidget;
+    window.onTurnstileLoad = doRender;
     if (!document.querySelector('script[src*="turnstile"]')) {
       const script = document.createElement("script");
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
@@ -100,7 +90,7 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
         try { window.turnstile.remove(widgetIdRef.current); } catch {}
       }
     };
-  }, [renderWidget]);
+  }, [renderWidget, getDesiredSize]);
 
   return (
     <div ref={wrapperRef} className="w-full overflow-hidden">
