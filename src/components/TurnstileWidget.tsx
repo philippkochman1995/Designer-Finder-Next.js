@@ -28,7 +28,10 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
 
   const getDesiredSize = useCallback((): "flexible" | "compact" => {
     const wrapper = wrapperRef.current;
-    if (!wrapper) return "flexible";
+    if (!wrapper || wrapper.offsetWidth === 0) {
+      // Fallback: use window width when container hasn't laid out yet
+      return window.innerWidth < COMPACT_BREAKPOINT ? "compact" : "flexible";
+    }
     return wrapper.offsetWidth < COMPACT_BREAKPOINT ? "compact" : "flexible";
   }, []);
 
@@ -60,7 +63,8 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
 
     const ro = new ResizeObserver(() => {
       const desired = getDesiredSize();
-      if (currentSizeRef.current && currentSizeRef.current !== desired) {
+      // Also handle first layout (currentSizeRef is null)
+      if (currentSizeRef.current !== desired) {
         renderWidget(desired);
       }
     });
@@ -70,7 +74,12 @@ export function TurnstileWidget({ onVerify, onExpire, onError }: TurnstileWidget
 
   // Load script & initial render
   useEffect(() => {
-    const doRender = () => renderWidget(getDesiredSize());
+    const doRender = () => {
+      // Delay slightly to ensure layout is ready
+      requestAnimationFrame(() => {
+        renderWidget(getDesiredSize());
+      });
+    };
 
     if (window.turnstile) {
       doRender();
