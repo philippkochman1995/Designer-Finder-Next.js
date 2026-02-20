@@ -14,7 +14,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
   const professionLabel = PROFESSIONS.find(p => p.id === designer.profession)?.label || designer.profession;
   
   // Build location string
-  const locationParts = [designer.street, designer.city, designer.bundesland].filter(Boolean);
+  const locationParts = [designer.street, designer.city].filter(Boolean);
   const locationString = locationParts.join(', ') || 'Standort nicht angegeben';
 
   return (

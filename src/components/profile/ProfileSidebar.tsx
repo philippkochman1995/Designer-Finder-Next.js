@@ -18,8 +18,7 @@ export function ProfileSidebar({ designer }: ProfileSidebarProps) {
     .toUpperCase();
 
   // Build location string
-  const locationParts = [designer.city, designer.bundesland].filter(Boolean);
-  const locationString = locationParts.join(", ") || "Standort nicht angegeben";
+  const locationString = designer.city || "Standort nicht angegeben";
 
   const infoItems = [
     { icon: Briefcase, label: "Beruf", value: professionLabel },
