@@ -19,4 +19,10 @@ export default defineConfig(({ mode }) => ({
     },
     dedupe: ["react", "react-dom"],
   },
+  build: {
+    target: "esnext",
+  },
+  ssr: {
+    noExternal: ["react-helmet-async"],
+  },
 }));
