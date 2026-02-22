@@ -1,4 +1,7 @@
-import { supabase } from '@/integrations/supabase/client';
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { supabase as browserSupabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface PublicProfileInfo {
   full_name: string | null;
@@ -10,11 +13,12 @@ export interface PublicProfileInfo {
  * using a security definer function that doesn't expose email.
  */
 export async function fetchPublicProfiles(
-  userIds: string[]
+  userIds: string[],
+  supabase: SupabaseClient<Database> = browserSupabase,
 ): Promise<Record<string, PublicProfileInfo>> {
   if (userIds.length === 0) return {};
 
-  const { data, error } = await supabase.rpc('get_public_designer_profiles', {
+  const { data, error } = await supabase.rpc("get_public_designer_profiles", {
     designer_ids: userIds,
   });
 

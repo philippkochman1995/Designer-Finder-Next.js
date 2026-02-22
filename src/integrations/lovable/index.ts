@@ -3,7 +3,19 @@
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "../supabase/client";
 
-const lovableAuth = createLovableAuth({});
+let lovableAuth: ReturnType<typeof createLovableAuth> | null = null;
+
+function getLovableAuth() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  if (!lovableAuth) {
+    lovableAuth = createLovableAuth({});
+  }
+
+  return lovableAuth;
+}
 
 type SignInOptions = {
   redirect_uri?: string;
@@ -13,7 +25,12 @@ type SignInOptions = {
 export const lovable = {
   auth: {
     signInWithOAuth: async (provider: "google" | "apple", opts?: SignInOptions) => {
-      const result = await lovableAuth.signInWithOAuth(provider, {
+      const auth = getLovableAuth();
+      if (!auth) {
+        return { error: new Error("OAuth sign-in is only available in the browser.") };
+      }
+
+      const result = await auth.signInWithOAuth(provider, {
         redirect_uri: opts?.redirect_uri,
         extraParams: {
           ...opts?.extraParams,

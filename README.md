@@ -64,6 +64,30 @@ This project is built with:
 
 Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
 
+## SSR runtime (local)
+
+This project now includes a Node SSR runtime in addition to the default Vite setup.
+
+```sh
+# Build client + server bundles
+npm run build:ssr
+
+# Run SSR server in production mode
+npm run start:ssr
+
+# Run SSR server in development mode
+npm run dev:ssr
+```
+
+## Render staging (password protected)
+
+- A Render blueprint is included at `render.yaml`.
+- Detailed setup guide: `docu/render-staging.md`.
+- Basic auth is enabled when both env vars are set:
+  - `STAGING_BASIC_AUTH_USER`
+  - `STAGING_BASIC_AUTH_PASS`
+- Health endpoint for Render checks: `GET /healthz`.
+
 ## Can I connect a custom domain to my Lovable project?
 
 Yes, you can!
