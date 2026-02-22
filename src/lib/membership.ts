@@ -26,7 +26,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
     productId: null,
     features: {
       professions: 1,
-      portfolioImages: 4,
+      portfolioImages: 5,
       preferredRanking: false,
       showAwards: false,
       multipleLocations: 1,
@@ -40,7 +40,7 @@ export const TIER_CONFIG: Record<MembershipTier, TierConfig> = {
     productId: 'prod_TuxeYTLUMaUh67',
     features: {
       professions: 1,
-      portfolioImages: 7,
+      portfolioImages: 10,
       preferredRanking: true,
       showAwards: true,
       multipleLocations: 1,

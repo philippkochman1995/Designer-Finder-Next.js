@@ -38,7 +38,7 @@ const features = [
   "Automatische Sichtbarkeit bei vollständigem Profil",
   "Faire Zufallsreihenfolge – kein Pay-to-Win",
   "Bezahlte Pläne für bevorzugte Platzierung",
-  "Bis zu 15 Portfolio-Bilder (je nach Plan)",
+  "Bis zu 10 Portfolio-Bilder (je nach Plan)",
   "Direkter Kontakt durch Kunden per Formular",
   "Statistiken zu Profilaufrufen und Klicks",
   "Verifizierung für Awards und Erfahrung",
