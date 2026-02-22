@@ -1,49 +1,20 @@
-Profilbild-Thumbnail auf Designer-Karten
+## Portfolio-Limits anpassen
 
-Wie bei der Fiverr-Referenz soll ein kleines rundes Profilbild (Avatar) links neben dem Namen auf jeder Designer-Karte erscheinen.
+Einfache Konfigurationsanpassung der Portfolio-Bild-Limits fur Free und Plus.
 
-### Was sich aendert
+### Anderungen
 
-**1. Datenmodell erweitern (`useDesigners.ts`)**
+**1. `src/lib/membership.ts**` -- Limits anpassen
 
-- Das Feld `avatarUrl` zum `DesignerWithPortfolio`-Interface hinzufuegen
-- In der Transform-Logik (Step 6) die bereits geladene `avatar_url` aus `profileMap` einbinden:
-  ```
-  avatarUrl: profileMap[d.user_id]?.avatar_url || null,
-  ```
-- Kein zusaetzlicher API-Call noetig -- die Daten werden bereits ueber `fetchPublicProfiles` geladen
+- Free: `portfolioImages` von 4 auf **5**
+- Plus: `portfolioImages` von 7 auf **10**
 
-**2. Designer-Karte anpassen (`DesignerCard.tsx`)**
+**2. `src/pages/HowItWorks.tsx**` -- Text aktualisieren
 
-- Neben dem Namen ein kleines Avatar-Bild (ca. 28-32px) anzeigen, aehnlich wie bei Fiverr
-- Layout der Namenszeile aendern: Avatar links, dann Name + Badges
-- Verwendung der bestehenden `Avatar`/`AvatarImage`/`AvatarFallback`-Komponenten
-- Fallback: Initialen des Designers bei fehlendem Bild
+- "Bis zu 15 Portfolio-Bilder (je nach Plan)" aktualisieren, da sich die Werte geandert haben
 
-**3. Optimierte Thumbnail-URL**
+### Was automatisch funktioniert (keine Anderung notig)
 
-- Supabase Storage unterstuetzt serverseitige Bild-Transformationen ueber URL-Parameter
-- Fuer die Karten-Ansicht wird das Avatar-Bild per `supabase.storage.from('avatars').getPublicUrl(path, { transform: { width: 64, height: 64 } })` in einer kleinen Version geladen
-- Da die Avatare aber als vollstaendige URLs gespeichert sind, wird stattdessen eine Hilfsfunktion erstellt, die den Supabase-Transform-Parameter (`?width=64&height=64`) an die bestehende URL anhaengt
-- Damit wird ein ~64px Thumbnail geladen statt des vollen 400px-Bildes -- deutlich schnellere Ladezeit bei vielen Karten
-
-### Technische Details
-
-```text
-Vorher (Namenszeile):
-+----------------------------------+
-| Name  [Plus] [Verified] [Award]  |
-+----------------------------------+
-
-Nachher (Namenszeile):
-+--------------------------------------+
-| (o) Name  [Plus] [Verified] [Award]  |
-+--------------------------------------+
-  ^-- 28-32px rundes Avatar
-```
-
-Dateien die geaendert werden:
-
-- `src/hooks/useDesigners.ts` -- `avatarUrl` zum Interface und zur Transform-Logik
-- `src/components/designers/DesignerCard.tsx` -- Avatar-Anzeige neben dem Namen
-- Optional: kleine Utility-Funktion fuer Thumbnail-URL-Generierung
+- Die Portfolio-Manager-Seite liest das Limit aus `getPortfolioLimit()` -- zeigt automatisch die neuen Werte
+- Die Pricing-Tabelle liest die Zahlen aus `TIER_CONFIG` -- zeigt automatisch die neuen Werte
+- Die Upgrade-Hinweise im Portfolio-Manager nutzen ebenfalls `TIER_CONFIG`
