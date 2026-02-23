@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import type { Json } from '@/integrations/supabase/types';
 
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
-import { useAuth } from "@/contexts/AuthContext";
-
-type EventType = "view" | "slideshow" | "click" | "contact" | "favorite";
+type EventType = 'view' | 'slideshow' | 'click' | 'contact' | 'favorite';
 
 interface AnalyticsEvent {
   designer_id: string;
@@ -14,65 +13,42 @@ interface AnalyticsEvent {
   metadata: Json;
 }
 
-const STORAGE_KEY_SESSION = "analytics_session_id";
-const STORAGE_KEY_TRACKED = "analytics_tracked_events";
-const isBrowser = typeof window !== "undefined";
+// ── Module-level singletons (shared across all hook instances) ──
 
-let globalSessionId: string | null = null;
-let trackedEventsGlobal: Set<string> | null = null;
+const STORAGE_KEY_SESSION = 'analytics_session_id';
+const STORAGE_KEY_TRACKED = 'analytics_tracked_events';
 
-function createSessionId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+function getSessionId(): string {
+  let sessionId = sessionStorage.getItem(STORAGE_KEY_SESSION);
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem(STORAGE_KEY_SESSION, sessionId);
   }
-
-  return `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return sessionId;
 }
 
-function ensureAnalyticsState(): { sessionId: string; trackedEvents: Set<string> } | null {
-  if (!isBrowser) {
-    return null;
-  }
+// Singleton tracked-events set – one shared instance across all components
+const trackedEventsGlobal: Set<string> = new Set(
+  JSON.parse(sessionStorage.getItem(STORAGE_KEY_TRACKED) || '[]')
+);
 
-  if (!globalSessionId) {
-    try {
-      const storedSession = window.sessionStorage.getItem(STORAGE_KEY_SESSION);
-      globalSessionId = storedSession || createSessionId();
-      window.sessionStorage.setItem(STORAGE_KEY_SESSION, globalSessionId);
-    } catch {
-      globalSessionId = createSessionId();
-    }
-  }
-
-  if (!trackedEventsGlobal) {
-    try {
-      const raw = window.sessionStorage.getItem(STORAGE_KEY_TRACKED);
-      trackedEventsGlobal = new Set(JSON.parse(raw || "[]") as string[]);
-    } catch {
-      trackedEventsGlobal = new Set();
-    }
-  }
-
-  return { sessionId: globalSessionId, trackedEvents: trackedEventsGlobal };
+function markTracked(key: string) {
+  trackedEventsGlobal.add(key);
+  sessionStorage.setItem(STORAGE_KEY_TRACKED, JSON.stringify([...trackedEventsGlobal]));
 }
 
-function persistTrackedEvents(trackedEvents: Set<string>) {
-  if (!isBrowser) {
-    return;
-  }
-
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY_TRACKED, JSON.stringify([...trackedEvents]));
-  } catch {
-    // Ignore storage write errors.
-  }
+function isTracked(key: string): boolean {
+  return trackedEventsGlobal.has(key);
 }
+
+const globalSessionId = getSessionId();
 
 export function useTrackEvent() {
   const { user } = useAuth();
   const eventBuffer = useRef<AnalyticsEvent[]>([]);
-  const flushTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushTimeout = useRef<number | null>(null);
 
+  // Flush events to database
   const flushEvents = useCallback(async () => {
     if (flushTimeout.current) {
       clearTimeout(flushTimeout.current);
@@ -85,84 +61,80 @@ export function useTrackEvent() {
     eventBuffer.current = [];
 
     try {
-      const { error } = await supabase.from("profile_analytics").insert(eventsToSend);
+      const { error } = await supabase.from('profile_analytics').insert(eventsToSend);
       if (error) {
-        console.error("Analytics tracking error:", error);
+        console.error('Analytics tracking error:', error);
+        // Re-add failed events to buffer for retry (limited)
         if (eventBuffer.current.length < 50) {
           eventBuffer.current.push(...eventsToSend);
         }
       }
     } catch (err) {
-      console.error("Analytics tracking failed:", err);
+      console.error('Analytics tracking failed:', err);
     }
   }, []);
 
-  const queueEvent = useCallback(
-    (event: AnalyticsEvent) => {
-      eventBuffer.current.push(event);
+  // Queue event for sending
+  const queueEvent = useCallback((event: AnalyticsEvent) => {
+    eventBuffer.current.push(event);
 
-      if (eventBuffer.current.length >= 10) {
-        void flushEvents();
-      } else if (!flushTimeout.current) {
-        flushTimeout.current = setTimeout(() => {
-          void flushEvents();
-        }, 2000);
-      }
-    },
-    [flushEvents],
-  );
+    if (eventBuffer.current.length >= 10) {
+      flushEvents();
+    } else if (!flushTimeout.current) {
+      flushTimeout.current = window.setTimeout(flushEvents, 2000);
+    }
+  }, [flushEvents]);
 
-  const trackEvent = useCallback(
-    (eventType: EventType, designerId: string, metadata: Record<string, Json> = {}) => {
-      const state = ensureAnalyticsState();
-      if (!state) {
-        return;
-      }
-
-      const dedupeKey = `${eventType}:${designerId}`;
-
-      if (eventType === "view" && state.trackedEvents.has(dedupeKey)) {
-        return;
-      }
-
-      if (eventType === "view") {
-        state.trackedEvents.add(dedupeKey);
-        persistTrackedEvents(state.trackedEvents);
-      }
-
-      queueEvent({
-        designer_id: designerId,
-        event_type: eventType,
-        viewer_id: user?.id || null,
-        session_id: state.sessionId,
-        metadata: metadata as Json,
-      });
-    },
-    [queueEvent, user?.id],
-  );
-
-  useEffect(() => {
-    if (!isBrowser) {
-      return undefined;
+  // Main tracking function
+  // Main tracking function
+  const trackEvent = useCallback((
+    eventType: EventType,
+    designerId: string,
+    metadata: Record<string, Json> = {}
+  ) => {
+    // Create deduplication key for session
+    const dedupeKey = `${eventType}:${designerId}`;
+    
+    // Deduplicate view events per session
+    if (eventType === 'view' && isTracked(dedupeKey)) {
+      return;
+    }
+    
+    // Mark as tracked for deduplication
+    if (eventType === 'view') {
+      markTracked(dedupeKey);
     }
 
+    const event: AnalyticsEvent = {
+      designer_id: designerId,
+      event_type: eventType,
+      viewer_id: user?.id || null,
+      session_id: globalSessionId,
+      metadata: metadata as Json,
+    };
+
+    queueEvent(event);
+  }, [user?.id, queueEvent]);
+
+  // Flush on unmount or page hide
+  useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        void flushEvents();
+      if (document.visibilityState === 'hidden') {
+        flushEvents();
       }
     };
 
     const handleBeforeUnload = () => {
-      void flushEvents();
+      flushEvents();
     };
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-      void flushEvents();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      flushEvents();
     };
   }, [flushEvents]);
 

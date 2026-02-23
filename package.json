@@ -5,13 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:ssr": "node server/server.mjs",
     "build": "vite build",
-    "build:ssr": "vite build --outDir dist/client && vite build --ssr src/entry-server.tsx --outDir dist/server",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start:ssr": "NODE_ENV=production node server/server.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
