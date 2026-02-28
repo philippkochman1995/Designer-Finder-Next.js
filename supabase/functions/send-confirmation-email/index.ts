@@ -9,27 +9,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const ALLOWED_ORIGINS = [
-  'https://designer-finder.com',
-  'https://www.designer-finder.com',
-  'https://designerfinder.at',
-  'https://www.designerfinder.at',
-];
-
-// Also allow preview/dev URLs
-function isAllowedUrl(url: string): boolean {
-  if (ALLOWED_ORIGINS.some(origin => url.startsWith(origin))) return true;
-  // Allow Lovable preview URLs
-  if (url.match(/^https:\/\/[a-z0-9-]+\.lovable\.app\//)) return true;
-  // Allow localhost for development
-  if (url.startsWith('http://localhost:')) return true;
-  return false;
-}
-
 interface EmailRequest {
   email: string;
   name: string;
-  confirmationUrl: string;
+  redirectTo: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -38,7 +21,7 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    // Require auth - only authenticated users who just signed up should trigger this
+    // Require auth
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(
@@ -49,39 +32,52 @@ const handler = async (req: Request): Promise<Response> => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const token = authHeader.replace('Bearer ', '');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    // User client — validate the caller
+    const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const { data: claims, error: claimsError } = await supabase.auth.getClaims(token);
-    if (claimsError || !claims?.claims?.sub) {
+    const { data: userData, error: userError } = await supabaseUser.auth.getUser();
+    if (userError || !userData?.user) {
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const { email, name, confirmationUrl }: EmailRequest = await req.json();
+    const { email, name, redirectTo }: EmailRequest = await req.json();
 
-    if (!email || !name || !confirmationUrl) {
-      throw new Error("Missing required fields: email, name, confirmationUrl");
-    }
-
-    // Validate URL is from allowed origins
-    if (!isAllowedUrl(confirmationUrl)) {
-      throw new Error("Invalid confirmation URL");
+    if (!email || !name || !redirectTo) {
+      throw new Error("Missing required fields: email, name, redirectTo");
     }
 
     // Ensure the authenticated user's email matches the requested email
-    const userEmail = claims.claims.email;
-    if (userEmail && userEmail.toLowerCase() !== email.toLowerCase()) {
+    if (userData.user.email?.toLowerCase() !== email.toLowerCase()) {
       return new Response(
         JSON.stringify({ error: 'Email mismatch' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Admin client — generate a real confirmation link with token
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'signup',
+      email,
+      options: {
+        redirectTo,
+      },
+    });
+
+    if (linkError || !linkData?.properties?.action_link) {
+      console.error('generateLink error:', linkError);
+      throw new Error(`Failed to generate confirmation link: ${linkError?.message || 'Unknown error'}`);
+    }
+
+    const confirmationUrl = linkData.properties.action_link;
 
     // Sanitize name for HTML injection
     const safeName = name.replace(/[<>"'&]/g, (c: string) => {
