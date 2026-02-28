@@ -247,6 +247,22 @@ export default function ProfileEditor() {
     <div className="space-y-6">
       {/* Profile Completeness & Analytics */}
       <ProfileCompleteness />
+      <ApprovalStatusCard
+        approvalStatus={(fullDesignerProfile as any).approval_status || 'draft'}
+        adminNotes={(fullDesignerProfile as any).admin_notes}
+        isVisible={fullDesignerProfile.is_visible}
+        designerId={fullDesignerProfile.id}
+        onStatusChange={async () => {
+          const { data } = await supabase
+            .from('designer_profiles')
+            .select('*')
+            .eq('user_id', user!.id)
+            .maybeSingle();
+          if (data) setFullDesignerProfile(data);
+          await refreshProfile();
+          queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
+        }}
+      />
       <AnalyticsWidget />
 
       <div>
@@ -512,32 +528,6 @@ export default function ProfileEditor() {
           </CardContent>
         </Card>
 
-        {/* Profile Visibility / Approval Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Sichtbarkeit</CardTitle>
-            <CardDescription>Der Status deines Profils</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ApprovalStatusCard
-              approvalStatus={(fullDesignerProfile as any).approval_status || 'draft'}
-              adminNotes={(fullDesignerProfile as any).admin_notes}
-              isVisible={fullDesignerProfile.is_visible}
-              designerId={fullDesignerProfile.id}
-              onStatusChange={async () => {
-                // Re-fetch designer profile
-                const { data } = await supabase
-                  .from('designer_profiles')
-                  .select('*')
-                  .eq('user_id', user!.id)
-                  .maybeSingle();
-                if (data) setFullDesignerProfile(data);
-                await refreshProfile();
-                queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
-              }}
-            />
-          </CardContent>
-        </Card>
 
         {/* Verifizierungen */}
         <Card>
