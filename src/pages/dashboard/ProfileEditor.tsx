@@ -202,7 +202,13 @@ export default function ProfileEditor() {
 
       if (designerError) throw designerError;
 
-      // Refresh auth context and profile completeness
+      // Refresh auth context, local state, and profile completeness
+      const { data: refreshedDesigner } = await supabase
+        .from('designer_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (refreshedDesigner) setFullDesignerProfile(refreshedDesigner);
       await refreshProfile();
       queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
 
