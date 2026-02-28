@@ -51,61 +51,41 @@ export default function Register() {
     setIsLoading(true);
 
     try {
-      // 1. Create auth user
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: data.email,
-        password: data.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/confirm-email`,
+      const { data: result, error } = await supabase.functions.invoke('register-designer', {
+        body: {
+          email: data.email,
+          password: data.password,
         },
       });
 
-      if (authError) {
-        if (authError.message.includes('already registered')) {
-          alert('Diese E-Mail-Adresse ist bereits vergeben.');
-        } else {
-          alert(authError.message);
-        }
-        return;
-      }
-
-      if (!authData.user) {
-        alert('Benutzer konnte nicht erstellt werden.');
-        return;
-      }
-
-      // 2. Register as designer using secure server-side function
-      const { error: registerError } = await supabase.rpc('register_as_designer');
-
-      if (registerError) {
-        console.error('Error registering as designer:', registerError);
-      }
-
-      // 3. Send confirmation email via Resend (BEFORE signOut, so auth token is valid)
-      try {
-        const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
-          body: {
-            email: data.email,
-            name: data.email.split('@')[0],
-            redirectTo: `${window.location.origin}/confirm-email`,
-          },
+      if (error) {
+        console.error('Registration error:', error);
+        toast({
+          title: 'Registrierung fehlgeschlagen',
+          description: 'Ein unerwarteter Fehler ist aufgetreten.',
+          variant: 'destructive',
         });
-
-        if (emailError) {
-          console.error('Error sending confirmation email:', emailError);
-        }
-      } catch (emailErr) {
-        console.error('Failed to send confirmation email:', emailErr);
+        return;
       }
 
-      // 4. Sign out so unconfirmed user has no active session
-      await supabase.auth.signOut();
+      if (result?.error) {
+        toast({
+          title: 'Registrierung fehlgeschlagen',
+          description: result.error,
+          variant: 'destructive',
+        });
+        return;
+      }
 
       // Show confirmation screen
       setShowConfirmation(true);
     } catch (error) {
       console.error('Registration error:', error);
-      alert('Ein unerwarteter Fehler ist aufgetreten.');
+      toast({
+        title: 'Fehler',
+        description: 'Ein unerwarteter Fehler ist aufgetreten.',
+        variant: 'destructive',
+      });
     } finally {
       setIsLoading(false);
     }
