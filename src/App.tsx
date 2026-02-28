@@ -30,6 +30,7 @@ import Pricing from "./pages/Pricing";
 import HowItWorks from "./pages/HowItWorks";
 import WhyDesignerFinder from "./pages/WhyDesignerFinder";
 import Impressum from "./pages/Impressum";
+import AGB from "./pages/AGB";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -60,6 +61,7 @@ const App = () => (
               <Route path="/so-funktionierts" element={<WhyDesignerFinder />} />
               <Route path="/warum-designerfinder" element={<HowItWorks />} />
               <Route path="/impressum" element={<Impressum />} />
+              <Route path="/agb" element={<AGB />} />
               
               {/* Protected Dashboard Routes */}
               <Route
