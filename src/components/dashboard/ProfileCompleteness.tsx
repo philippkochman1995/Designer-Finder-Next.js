@@ -2,10 +2,13 @@ import { Check, Circle, EyeOff } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useProfileCompleteness } from '@/hooks/useProfileCompleteness';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
 export function ProfileCompleteness() {
   const { items, completedCount, totalCount, percentage, isComplete, isLoading } = useProfileCompleteness();
+  const { designerProfile } = useAuth();
+  const isApproved = designerProfile?.approval_status === 'approved';
 
   if (isLoading) {
     return (
@@ -29,7 +32,9 @@ export function ProfileCompleteness() {
         <div className="flex items-center gap-2 text-sm">
           <EyeOff className="h-4 w-4 text-muted-foreground" />
           <span className="text-muted-foreground">
-            Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen – {completedCount}/{totalCount}
+            {isApproved
+              ? `Vervollständige alle Felder, um dein Profil wieder sichtbar zu machen – ${completedCount}/${totalCount}`
+              : `Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen – ${completedCount}/${totalCount}`}
           </span>
         </div>
         <span className="text-xs text-muted-foreground">{percentage}%</span>

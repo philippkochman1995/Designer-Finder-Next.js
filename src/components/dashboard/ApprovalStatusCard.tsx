@@ -68,6 +68,20 @@ export function ApprovalStatusCard({
     );
   }
 
+  if (approvalStatus === 'approved' && !isVisible) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-4">
+        <EyeOff className="h-5 w-5 text-muted-foreground" />
+        <div>
+          <p className="font-medium">Profil ist freigegeben, aber nicht sichtbar</p>
+          <p className="text-sm text-muted-foreground">
+            Kunden können dein Profil aktuell nicht sehen und dich nicht kontaktieren. Vervollständige alle Pflichtfelder, um wieder sichtbar zu werden.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (approvalStatus === 'pending') {
     return (
       <div className="flex items-center gap-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 p-4">
