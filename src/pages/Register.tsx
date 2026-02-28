@@ -81,24 +81,8 @@ export default function Register() {
         console.error('Error registering as designer:', registerError);
       }
 
-      // 3. Send confirmation email via Edge Function (BEFORE signOut, so auth token is still valid)
-      try {
-        const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
-          body: {
-            email: data.email,
-            name: data.email.split('@')[0],
-            confirmationUrl: `${window.location.origin}/confirm-email`,
-          },
-        });
-
-        if (emailError) {
-          console.error('Error sending confirmation email:', emailError);
-        }
-      } catch (emailErr) {
-        console.error('Failed to send confirmation email:', emailErr);
-      }
-
-      // 4. Sign out AFTER sending email so unconfirmed user has no active session
+      // 3. Sign out so unconfirmed user has no active session
+      // Note: Lovable's auth hook automatically sends the confirmation email
       await supabase.auth.signOut();
 
       // Show confirmation screen
