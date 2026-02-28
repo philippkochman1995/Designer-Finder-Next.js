@@ -1,27 +1,30 @@
 
 
-## Plan: Wording anpassen nach erstmaliger Freigabe
+## Plan: Admin-E-Mail um alle Profilfelder erweitern
 
-Nur Text-Änderungen, keine Logik-Änderungen. Die Sichtbarkeitslogik (Trigger macht Profil unsichtbar bei fehlenden Feldern) bleibt bestehen. Nur das Wording ändert sich, wenn das Profil bereits einmal freigegeben wurde (`approval_status === 'approved'`).
+**Datei:** `supabase/functions/notify-new-profile/index.ts`
 
-### 1. `src/components/dashboard/ProfileCompleteness.tsx`
+### 1. Mehr Felder aus der DB abfragen
 
-- `useAuth` importieren, um `designerProfile?.approval_status` abzufragen
-- Zeile 31-32: Wenn `approval_status === 'approved'`, Text ändern von:
-  - *"Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen"*
-  - zu: *"Vervollständige alle Felder, um dein Profil wieder sichtbar zu machen"*
+- **designer_profiles Query (Zeile 73):** `street`, `postal_code`, `city`, `bundesland` hinzufügen (fehlen aktuell)
+- **profiles Query (Zeile 97):** `email` hinzufügen
+- **portfolio_images Query (Zeile 104):** Limit von 3 entfernen, alle Bilder laden; zusätzlich `title`, `industry` selektieren
 
-### 2. `src/components/dashboard/ApprovalStatusCard.tsx`
+### 2. E-Mail-Tabelle erweitern (Zeile 133-139)
 
-- Neuen Zustand hinzufügen: `approved && !isVisible` (Zeile 57 ff.)
-  - Aktuell zeigt Zeile 57 nur `approved && isVisible` und fällt sonst in den Draft-State
-  - Neuer Block für `approved && !isVisible`:
-    - Icon: `EyeOff`
-    - Text: **"Profil ist freigegeben, aber nicht sichtbar"**
-    - Beschreibung: *"Kunden können dein Profil aktuell nicht sehen und dich nicht kontaktieren. Vervollständige alle Pflichtfelder, um wieder sichtbar zu werden."*
-    - Kein "Zur Prüfung einreichen"-Button
+Aktuelle Felder: Name, Profession, Tagline, Bio, Stadt, Website
+
+Neue Felder hinzufügen:
+- **E-Mail** (aus `profile.email`)
+- **Adresse** komplett: Straße, PLZ, Ort, Bundesland (statt nur Stadt)
+- **Website** als klickbarer Link (statt nur Text)
+
+### 3. Portfolio-Sektion erweitern (Zeile 122-127)
+
+- Alle Portfolio-Bilder anzeigen (kein Limit)
+- Unter jedem Bild den Titel und die Branche anzeigen
+- Bilder als klickbare Links zur Bild-URL
 
 ### Betroffene Dateien
-- `src/components/dashboard/ProfileCompleteness.tsx`
-- `src/components/dashboard/ApprovalStatusCard.tsx`
+- `supabase/functions/notify-new-profile/index.ts`
 
