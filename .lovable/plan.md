@@ -2,25 +2,14 @@
 
 ## Problem
 
-Die Edge Function `notify-new-profile` nutzt als Absender `noreply@designerfinder.at` — diese Domain ist in Resend nicht verifiziert. Deshalb wird die Admin-Benachrichtigung bei Profil-Einreichungen blockiert (HTTP 403).
-
-Zum Vergleich: `register-designer` nutzt `noreply@designer-finder.com` und funktioniert einwandfrei.
+Nach dem Upload eines Portfolio-Bildes im PortfolioManager wird die **ProfileCompleteness**-Anzeige auf der Profil-Seite nicht aktualisiert. Der Grund: `useProfileCompleteness` nutzt React Query mit dem Key `['profile-completeness']` und 30s `staleTime`. Der PortfolioManager invalidiert diesen Query nach Add/Delete nicht.
 
 ## Fix
 
-**Datei:** `supabase/functions/notify-new-profile/index.ts`
+**Datei:** `src/pages/dashboard/PortfolioManager.tsx`
 
-- Absender-Adresse von `noreply@designerfinder.at` auf `noreply@designer-finder.com` ändern (die verifizierte Domain)
+1. `useQueryClient` von `@tanstack/react-query` importieren
+2. Nach erfolgreichem Bild-Upload (`onAddImage`) und nach erfolgreichem Löschen (`onDeleteImage`): `queryClient.invalidateQueries({ queryKey: ['profile-completeness'] })` aufrufen
 
-**Zusätzlich prüfen und korrigieren:** Alle anderen Edge Functions, die `designerfinder.at` als Absender nutzen:
-- `notify-verification-request` 
-- `notify-contact-request`
-- `send-password-reset`
-- `send-confirmation-email`
-
-→ Alle auf `designer-finder.com` vereinheitlichen.
-
-## Technisches Detail
-
-Einzeilige Änderung pro Datei: `from: "Designer Finder <noreply@designerfinder.at>"` → `from: "Designer Finder <noreply@designer-finder.com>"`
+Das stellt sicher, dass die Completeness-Anzeige sofort aktualisiert wird — ohne Page-Refresh, konsistent mit dem bestehenden Optimistic-UI-Prinzip (so wie es der ProfileEditor bereits macht, Zeile 207).
 
