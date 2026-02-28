@@ -50,15 +50,16 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    const { data: userData, error: userError } = await supabaseAuth.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
+    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) throw new Error(`Authentication error: ${claimsError?.message || 'No claims'}`);
     
-    const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    const userId = claimsData.claims.sub as string;
+    const userEmail = claimsData.claims.email as string;
+    if (!userEmail) throw new Error("User not authenticated or email not available");
+    logStep("User authenticated", { userId, email: userEmail });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    const customers = await stripe.customers.list({ email: userEmail, limit: 1 });
 
     if (customers.data.length === 0) {
       logStep("No customer found");
@@ -66,7 +67,7 @@ serve(async (req) => {
       await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: 'free' })
-        .eq('user_id', user.id);
+        .eq('user_id', userId);
 
       return new Response(JSON.stringify({ 
         subscribed: false,
@@ -111,7 +112,7 @@ serve(async (req) => {
       await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: tier })
-        .eq('user_id', user.id);
+        .eq('user_id', userId);
 
       await supabaseAdmin
         .from('subscriptions')
@@ -119,7 +120,7 @@ serve(async (req) => {
           designer_id: (await supabaseAdmin
             .from('designer_profiles')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('user_id', userId)
             .single()).data?.id,
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
@@ -134,7 +135,7 @@ serve(async (req) => {
       await supabaseAdmin
         .from('designer_profiles')
         .update({ membership_tier: 'free' })
-        .eq('user_id', user.id);
+        .eq('user_id', userId);
     }
 
     return new Response(JSON.stringify({
