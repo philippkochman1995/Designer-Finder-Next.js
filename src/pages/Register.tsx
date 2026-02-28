@@ -81,21 +81,25 @@ export default function Register() {
         console.error('Error registering as designer:', registerError);
       }
 
-      // 3. Sign out immediately so unconfirmed user has no active session
-      await supabase.auth.signOut();
+      // 3. Send confirmation email via Edge Function (BEFORE signOut, so auth token is still valid)
+      try {
+        const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
+          body: {
+            email: data.email,
+            name: data.email.split('@')[0],
+            confirmationUrl: `${window.location.origin}/confirm-email`,
+          },
+        });
 
-      // 4. Send confirmation email via Edge Function
-      const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
-        body: {
-          email: data.email,
-          name: data.email.split('@')[0], // Use email prefix as fallback name
-          confirmationUrl: `${window.location.origin}/confirm-email`,
-        },
-      });
-
-      if (emailError) {
-        console.error('Error sending confirmation email:', emailError);
+        if (emailError) {
+          console.error('Error sending confirmation email:', emailError);
+        }
+      } catch (emailErr) {
+        console.error('Failed to send confirmation email:', emailErr);
       }
+
+      // 4. Sign out AFTER sending email so unconfirmed user has no active session
+      await supabase.auth.signOut();
 
       // Show confirmation screen
       setShowConfirmation(true);
