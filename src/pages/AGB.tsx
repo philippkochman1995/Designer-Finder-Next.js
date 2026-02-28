@@ -77,7 +77,11 @@ export default function AGB() {
           <h2 className="font-display text-xl font-semibold">
             3. Registrierung und Unternehmereigenschaft
           </h2>
-          <p>3.1 Die Registrierung erfolgt über E-Mail-Adresse mit Verifizierungslink.</p>
+          <p>3.1 Die Registrierung erfolgt über:</p>
+          <ul className="list-disc pl-6 space-y-1">
+            <li>Google-Login oder</li>
+            <li>E-Mail-Adresse mit Verifizierungslink.</li>
+          </ul>
           <p>
             3.2 Mit Abschluss der Registrierung kommt ein Nutzungsvertrag zustande.
           </p>
