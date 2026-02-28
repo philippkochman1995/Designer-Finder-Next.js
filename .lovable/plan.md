@@ -1,70 +1,44 @@
 
 
-## Profil-Freigabe-System (Admin-Approval)
+## Problem
 
-### Konzept
+Beim `signUp()` erstellt Supabase sofort einen Auth-User und gibt eine Session zurück — auch wenn die E-Mail noch nicht bestätigt wurde. Der `AuthContext` erkennt diese Session und zeigt den User als eingeloggt an (Avatar "U" im Header, Zugang zum Dashboard).
 
-Aktuell werden Profile automatisch sichtbar, sobald alle Pflichtfelder ausgefüllt sind. Neu: Profile bleiben unsichtbar, bis der Admin sie manuell freigibt. Der Designer reicht sein Profil "zur Prüfung ein", der Admin bekommt eine E-Mail mit Profilvorschau und Approve/Decline-Buttons.
+## Ursache
 
-### Datenbank-Änderungen
+Zwei Stellen sind betroffen:
 
-**1. Neue Spalte `approval_status` in `designer_profiles`**
-- Typ: `text`, Default `'draft'`
-- Werte: `draft` (noch nie eingereicht), `pending` (wartet auf Prüfung), `approved` (freigegeben), `rejected` (abgelehnt)
-- Zusätzlich `admin_notes text` für optionale Begründung bei Ablehnung
+1. **`Register.tsx`** (Zeile 54-60): Nach `signUp()` wird der User nicht ausgeloggt. Supabase setzt automatisch eine Session, die der `AuthContext` aufnimmt.
 
-**2. Sichtbarkeits-Trigger anpassen**
-- `check_profile_completeness()` wird erweitert: `is_visible` ist nur `true`, wenn alle Pflichtfelder UND `approval_status = 'approved'`
-- Trigger auch auf `approval_status`-Änderungen reagieren lassen
+2. **`AuthContext.tsx`**: Es gibt keine Prüfung, ob die E-Mail des Users bestätigt ist (`email_confirmed_at`). Jeder User mit Session wird als authentifiziert behandelt.
 
-### Edge Function: `notify-new-profile`
+## Lösung
 
-- Wird aufgerufen, wenn Designer auf "Zur Prüfung einreichen" klickt
-- Setzt `approval_status = 'pending'`
-- Sendet E-Mail an ADMIN_EMAIL via Resend mit:
-  - Name, Profession, Tagline, Bio, Stadt, Website
-  - Profilbild (öffentliche URL aus `avatars`-Bucket)
-  - Portfolio-Vorschau (erste 3 Bilder, öffentliche URLs)
-  - **Approve-Button**: Link zu einer Edge Function `approve-profile?token=...&action=approve`
-  - **Decline-Button**: Link zu `approve-profile?token=...&action=reject`
+### 1. Register.tsx — Nach signUp sofort ausloggen
 
-### Edge Function: `approve-profile`
+Nach dem erfolgreichen `signUp()` und `register_as_designer` RPC-Aufruf sofort `supabase.auth.signOut()` aufrufen, damit keine unbestätigte Session aktiv bleibt.
 
-- GET-Endpunkt mit signiertem Token (HMAC mit SUPABASE_SERVICE_ROLE_KEY)
-- Token enthält: `designer_id`, `action` (approve/reject), `expires`
-- Bei `approve`: setzt `approval_status = 'approved'`, Visibility-Trigger macht Profil sichtbar
-- Bei `reject`: setzt `approval_status = 'rejected'`
-- Gibt eine einfache HTML-Bestätigungsseite zurück ("Profil freigegeben" / "Profil abgelehnt")
+### 2. AuthContext.tsx — Unbestätigte User ignorieren
 
-### UI-Änderungen im Dashboard
+In der Auth-State-Logik prüfen: Wenn `user.email_confirmed_at` null ist, den User als nicht eingeloggt behandeln (`setUser(null)`, `setSession(null)`). Das betrifft:
+- `onAuthStateChange` Callback
+- `initializeAuth` Funktion
 
-**1. ProfileEditor – Sichtbarkeits-Card anpassen (Zeilen 514-545)**
+Google-OAuth-User haben `email_confirmed_at` automatisch gesetzt und sind davon nicht betroffen.
 
-Statt nur "sichtbar/nicht sichtbar" vier Zustände:
+### 3. Header.tsx — Keine Änderung nötig
 
-- **`draft`**: "Profil ist noch nicht eingereicht" + Button "Zur Prüfung einreichen" (nur aktiv wenn Profil vollständig)
-- **`pending`**: "Dein Profil wird geprüft – dies dauert in der Regel 1-2 Werktage." (kein Button, Info-Hinweis)
-- **`approved`**: "Profil ist freigegeben und sichtbar" (grüner Status)
-- **`rejected`**: "Profil wurde nicht freigegeben" + Admin-Notiz + Button "Erneut einreichen"
+Der Header reagiert bereits korrekt auf `user` aus dem AuthContext. Wenn `user` null ist, wird der Login/Register-Button angezeigt.
 
-**2. ProfileCompleteness anpassen**
+## Technische Details
 
-Zeigt weiterhin fehlende Felder, aber der Text ändert sich: statt "nicht sichtbar" → "Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen"
+```text
+Register Flow (vorher):
+  signUp() → Session aktiv → AuthContext zeigt User → Avatar sichtbar
 
-**3. DashboardLayout Header-Badge anpassen**
-
-Neuer Badge-Zustand für `pending` ("In Prüfung") neben dem bestehenden Sichtbarkeits-Badge.
-
-### Dateien
-
-| Datei | Aktion |
-|---|---|
-| Migration SQL | Neue Spalte + Trigger-Update |
-| `supabase/functions/notify-new-profile/index.ts` | Neu |
-| `supabase/functions/approve-profile/index.ts` | Neu |
-| `src/pages/dashboard/ProfileEditor.tsx` | Sichtbarkeits-Card erweitern |
-| `src/hooks/useProfileCompleteness.ts` | Text anpassen |
-| `src/components/dashboard/ProfileCompleteness.tsx` | Text anpassen |
-| `src/components/dashboard/DashboardLayout.tsx` | Badge-Zustand für "pending" |
-| `src/contexts/AuthContext.tsx` | `approval_status` in DesignerProfile-Interface |
+Register Flow (nachher):
+  signUp() → signOut() → keine Session → AuthContext: kein User → Login-Button sichtbar
+  
+  Zusätzlich: AuthContext filtert unbestätigte User als Sicherheitsnetz
+```
 
