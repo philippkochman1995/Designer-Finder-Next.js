@@ -12,6 +12,8 @@ interface DesignerProfile {
   bio: string | null;
   is_visible: boolean;
   membership_tier: Database['public']['Enums']['membership_tier_type'];
+  approval_status: string;
+  admin_notes: string | null;
 }
 
 interface AuthContextType {
@@ -78,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Fetch designer profile if exists
       const { data: designerData } = await supabase
         .from('designer_profiles')
-        .select('id, profession, tagline, bio, is_visible, membership_tier')
+        .select('id, profession, tagline, bio, is_visible, membership_tier, approval_status, admin_notes')
         .eq('user_id', userId)
         .maybeSingle();
 

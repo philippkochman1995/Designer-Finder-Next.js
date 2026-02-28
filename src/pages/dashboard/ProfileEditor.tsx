@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Trophy } from 'lucide-react';
+import { Loader2, Save, Award, BadgeCheck, GraduationCap, Eye, EyeOff, Trophy, Clock, Send, XCircle } from 'lucide-react';
 import { canShowAwards } from '@/lib/membership';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,6 +20,7 @@ import { VerificationUploadCard } from '@/components/dashboard/VerificationUploa
 import { AnalyticsWidget } from '@/components/dashboard/AnalyticsWidget';
 import { ProfileCompleteness } from '@/components/dashboard/ProfileCompleteness';
 import { useVerificationRequests } from '@/hooks/useVerificationRequests';
+import { ApprovalStatusCard } from '@/components/dashboard/ApprovalStatusCard';
 import { PROFESSIONS, BUDGET_LEVELS, MARKETS, BUNDESLAENDER_AT, BUNDESLAENDER_DE } from '@/lib/constants';
 import type { Database } from '@/integrations/supabase/types';
 import { cn } from '@/lib/utils';
@@ -511,36 +512,30 @@ export default function ProfileEditor() {
           </CardContent>
         </Card>
 
-        {/* Profile Visibility Status (read-only) */}
+        {/* Profile Visibility / Approval Status */}
         <Card>
           <CardHeader>
             <CardTitle>Sichtbarkeit</CardTitle>
             <CardDescription>Der Status deines Profils</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-4">
-              {fullDesignerProfile.is_visible ? (
-                <>
-                  <Eye className="h-5 w-5 text-primary" />
-                  <div>
-                    <p className="font-medium text-primary">Profil ist sichtbar</p>
-                    <p className="text-sm text-muted-foreground">
-                      Kunden können dein Profil finden und kontaktieren.
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="font-medium">Profil ist nicht sichtbar</p>
-                    <p className="text-sm text-muted-foreground">
-                      Vervollständige alle Pflichtfelder oben, um dein Profil sichtbar zu machen.
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
+            <ApprovalStatusCard
+              approvalStatus={(fullDesignerProfile as any).approval_status || 'draft'}
+              adminNotes={(fullDesignerProfile as any).admin_notes}
+              isVisible={fullDesignerProfile.is_visible}
+              designerId={fullDesignerProfile.id}
+              onStatusChange={async () => {
+                // Re-fetch designer profile
+                const { data } = await supabase
+                  .from('designer_profiles')
+                  .select('*')
+                  .eq('user_id', user!.id)
+                  .maybeSingle();
+                if (data) setFullDesignerProfile(data);
+                await refreshProfile();
+                queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
+              }}
+            />
           </CardContent>
         </Card>
 

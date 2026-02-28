@@ -29,7 +29,7 @@ export function ProfileCompleteness() {
         <div className="flex items-center gap-2 text-sm">
           <EyeOff className="h-4 w-4 text-muted-foreground" />
           <span className="text-muted-foreground">
-            Profil nicht sichtbar – {completedCount}/{totalCount} Felder ausgefüllt
+            Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen – {completedCount}/{totalCount}
           </span>
         </div>
         <span className="text-xs text-muted-foreground">{percentage}%</span>
