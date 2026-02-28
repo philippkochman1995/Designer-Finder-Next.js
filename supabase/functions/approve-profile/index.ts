@@ -19,9 +19,8 @@ async function hmacVerify(data: string, signature: string, secret: string): Prom
 
 function htmlResponse(title: string, message: string, success: boolean): Response {
   const color = success ? "#22c55e" : "#ef4444";
-  const icon = success ? "✅" : "❌";
-  return new Response(
-    `<!DOCTYPE html>
+  const icon = success ? "&#10004;" : "&#10008;";
+  const html = `<!DOCTYPE html>
 <html lang="de">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
 <body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f9fafb;">
@@ -31,9 +30,14 @@ function htmlResponse(title: string, message: string, success: boolean): Respons
     <p style="color:#6b7280;margin:0;">${message}</p>
   </div>
 </body>
-</html>`,
-    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-  );
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: new Headers({
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    }),
+  });
 }
 
 Deno.serve(async (req) => {
