@@ -2,30 +2,41 @@
 
 ## Analyse
 
-Zwei zusammenhängende Ursachen:
+Die `send-confirmation-email` Edge Function hat zwei Bugs:
+1. `supabase.auth.getClaims()` existiert nicht im Supabase JS Client — die Authentifizierung schlägt fehl
+2. Die `confirmationUrl` enthält keinen Token — der Link kann die E-Mail nicht bestätigen
 
-### Problem 1: Registrierung hängt
-In `Register.tsx` wird `signOut()` (Zeile 85) VOR dem Aufruf von `send-confirmation-email` (Zeile 88) ausgeführt. Die Edge Function erwartet aber einen authentifizierten User (Zeile 42-48). Ohne gültigen Auth-Token schlägt der Aufruf fehl oder hängt. Zusätzlich fehlt `send-confirmation-email` in `config.toml`, was weitere Probleme verursacht.
-
-### Problem 2: Login ohne E-Mail-Bestätigung
-Die Auth-Logs zeigen `"immediate_login_after_signup": true` — das bedeutet, **Auto-Confirm ist aktiviert**. Supabase setzt `email_confirmed_at` sofort beim Signup. Dadurch greift die Prüfung im AuthContext (`!email_confirmed_at`) nicht, weil das Feld bereits befüllt ist.
+Zusätzlich wurde der Aufruf der Funktion in `Register.tsx` entfernt.
 
 ## Lösung
 
-### 1. Auto-Confirm deaktivieren
-Über die Auth-Konfiguration Auto-Confirm abschalten. Damit bleibt `email_confirmed_at` null bis der User den Link in der E-Mail klickt.
+### 1. Edge Function reparieren (`send-confirmation-email/index.ts`)
 
-### 2. Register.tsx — Reihenfolge korrigieren
-`send-confirmation-email` VOR `signOut()` aufrufen, damit der Auth-Token noch gültig ist.
+- **Auth**: `getClaims()` durch `getUser()` ersetzen (mit dem Token aus dem Authorization-Header)
+- **Confirmation-Link**: Admin-Client mit Service-Role-Key nutzen, um via `admin.generateLink({ type: 'signup', email })` einen echten Bestätigungslink mit Token zu generieren
+- **E-Mail-Mismatch-Check**: Anhand des authentifizierten Users prüfen statt über nicht-existierende Claims
+- Resend-Versand bleibt unverändert
+
+### 2. Register.tsx — Aufruf wieder einfügen
+
+Den `send-confirmation-email`-Aufruf VOR `signOut()` wieder einfügen, damit der Auth-Token noch gültig ist:
 
 ```text
-Vorher:  signUp → register_as_designer → signOut → send-email (FEHLT AUTH!)
-Nachher: signUp → register_as_designer → send-email → signOut
+signUp → register_as_designer → send-confirmation-email → signOut
 ```
 
-### 3. config.toml — Function registrieren
-`send-confirmation-email` in `config.toml` eintragen, damit die Edge Function korrekt deployed wird.
+### 3. Hinweis
 
-### 4. AuthContext — Prüfung bleibt bestehen
-Die bestehende `email_confirmed_at`-Prüfung im AuthContext funktioniert korrekt, sobald Auto-Confirm deaktiviert ist.
+Da Auto-Confirm deaktiviert ist, schickt auch das Auth-System eine Standard-Bestätigungsmail. Der User bekommt also zwei E-Mails. Falls das stört, kann man später auf den Auth-Email-Hook umsteigen, um die Standard-Mail zu unterdrücken.
+
+## Technische Details
+
+```text
+Edge Function Fix:
+  getClaims(token)  →  getUser() (mit Bearer-Token)
+  confirmationUrl aus Body  →  admin.generateLink({ type: 'signup', email, options: { redirectTo } })
+  
+Admin-Client: createClient(url, SERVICE_ROLE_KEY) für generateLink
+User-Client: createClient(url, anonKey, { Authorization }) für getUser
+```
 
