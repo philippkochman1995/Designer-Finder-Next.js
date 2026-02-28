@@ -113,17 +113,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, currentSession) => {
         if (!isMounted) return;
-        
-        setSession(currentSession);
-        setUser(currentSession?.user ?? null);
 
-        if (currentSession?.user) {
-          // Use setTimeout to avoid potential deadlocks with Supabase client
+        const currentUser = currentSession?.user ?? null;
+
+        // Ignore unconfirmed email users (OAuth users always have email_confirmed_at)
+        if (currentUser && !currentUser.email_confirmed_at) {
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setRoles([]);
+          setDesignerProfile(null);
+          if (initialLoadDone && isMounted) {
+            setIsLoading(false);
+          }
+          return;
+        }
+
+        setSession(currentSession);
+        setUser(currentUser);
+
+        if (currentUser) {
           setTimeout(() => {
             if (!isMounted) return;
-            fetchUserData(currentSession.user.id).then(() => {
-              // Only set isLoading false here if initial load already happened
-              // (this handles subsequent auth changes like token refresh)
+            fetchUserData(currentUser.id).then(() => {
               if (initialLoadDone && isMounted) {
                 setIsLoading(false);
               }
@@ -146,11 +158,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: { session: initialSession } } = await supabase.auth.getSession();
         if (!isMounted) return;
 
-        setSession(initialSession);
-        setUser(initialSession?.user ?? null);
+        const initialUser = initialSession?.user ?? null;
 
-        if (initialSession?.user) {
-          await fetchUserData(initialSession.user.id);
+        // Ignore unconfirmed email users
+        if (initialUser && !initialUser.email_confirmed_at) {
+          setSession(null);
+          setUser(null);
+          return;
+        }
+
+        setSession(initialSession);
+        setUser(initialUser);
+
+        if (initialUser) {
+          await fetchUserData(initialUser.id);
         }
       } finally {
         if (isMounted) {

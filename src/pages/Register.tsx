@@ -80,7 +80,10 @@ export default function Register() {
         console.error('Error registering as designer:', registerError);
       }
 
-      // 3. Send confirmation email via Edge Function
+      // 3. Sign out immediately so unconfirmed user has no active session
+      await supabase.auth.signOut();
+
+      // 4. Send confirmation email via Edge Function
       const { error: emailError } = await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
