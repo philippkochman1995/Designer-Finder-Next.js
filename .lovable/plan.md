@@ -1,44 +1,31 @@
 
 
-## Problem
+## Analyse
 
-Beim `signUp()` erstellt Supabase sofort einen Auth-User und gibt eine Session zurück — auch wenn die E-Mail noch nicht bestätigt wurde. Der `AuthContext` erkennt diese Session und zeigt den User als eingeloggt an (Avatar "U" im Header, Zugang zum Dashboard).
+Zwei zusammenhängende Ursachen:
 
-## Ursache
+### Problem 1: Registrierung hängt
+In `Register.tsx` wird `signOut()` (Zeile 85) VOR dem Aufruf von `send-confirmation-email` (Zeile 88) ausgeführt. Die Edge Function erwartet aber einen authentifizierten User (Zeile 42-48). Ohne gültigen Auth-Token schlägt der Aufruf fehl oder hängt. Zusätzlich fehlt `send-confirmation-email` in `config.toml`, was weitere Probleme verursacht.
 
-Zwei Stellen sind betroffen:
-
-1. **`Register.tsx`** (Zeile 54-60): Nach `signUp()` wird der User nicht ausgeloggt. Supabase setzt automatisch eine Session, die der `AuthContext` aufnimmt.
-
-2. **`AuthContext.tsx`**: Es gibt keine Prüfung, ob die E-Mail des Users bestätigt ist (`email_confirmed_at`). Jeder User mit Session wird als authentifiziert behandelt.
+### Problem 2: Login ohne E-Mail-Bestätigung
+Die Auth-Logs zeigen `"immediate_login_after_signup": true` — das bedeutet, **Auto-Confirm ist aktiviert**. Supabase setzt `email_confirmed_at` sofort beim Signup. Dadurch greift die Prüfung im AuthContext (`!email_confirmed_at`) nicht, weil das Feld bereits befüllt ist.
 
 ## Lösung
 
-### 1. Register.tsx — Nach signUp sofort ausloggen
+### 1. Auto-Confirm deaktivieren
+Über die Auth-Konfiguration Auto-Confirm abschalten. Damit bleibt `email_confirmed_at` null bis der User den Link in der E-Mail klickt.
 
-Nach dem erfolgreichen `signUp()` und `register_as_designer` RPC-Aufruf sofort `supabase.auth.signOut()` aufrufen, damit keine unbestätigte Session aktiv bleibt.
-
-### 2. AuthContext.tsx — Unbestätigte User ignorieren
-
-In der Auth-State-Logik prüfen: Wenn `user.email_confirmed_at` null ist, den User als nicht eingeloggt behandeln (`setUser(null)`, `setSession(null)`). Das betrifft:
-- `onAuthStateChange` Callback
-- `initializeAuth` Funktion
-
-Google-OAuth-User haben `email_confirmed_at` automatisch gesetzt und sind davon nicht betroffen.
-
-### 3. Header.tsx — Keine Änderung nötig
-
-Der Header reagiert bereits korrekt auf `user` aus dem AuthContext. Wenn `user` null ist, wird der Login/Register-Button angezeigt.
-
-## Technische Details
+### 2. Register.tsx — Reihenfolge korrigieren
+`send-confirmation-email` VOR `signOut()` aufrufen, damit der Auth-Token noch gültig ist.
 
 ```text
-Register Flow (vorher):
-  signUp() → Session aktiv → AuthContext zeigt User → Avatar sichtbar
-
-Register Flow (nachher):
-  signUp() → signOut() → keine Session → AuthContext: kein User → Login-Button sichtbar
-  
-  Zusätzlich: AuthContext filtert unbestätigte User als Sicherheitsnetz
+Vorher:  signUp → register_as_designer → signOut → send-email (FEHLT AUTH!)
+Nachher: signUp → register_as_designer → send-email → signOut
 ```
+
+### 3. config.toml — Function registrieren
+`send-confirmation-email` in `config.toml` eintragen, damit die Edge Function korrekt deployed wird.
+
+### 4. AuthContext — Prüfung bleibt bestehen
+Die bestehende `email_confirmed_at`-Prüfung im AuthContext funktioniert korrekt, sobald Auto-Confirm deaktiviert ist.
 
