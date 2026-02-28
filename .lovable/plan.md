@@ -1,40 +1,70 @@
 
 
-## Datenschutzerklärung erstellen
+## Profil-Freigabe-System (Admin-Approval)
 
-Neue Seite `/datenschutz` mit DSGVO-konformer Datenschutzerklärung für den Gerichtsstand Österreich. Basierend auf dem tatsächlichen Tech-Stack und den Features der Plattform.
+### Konzept
 
-### Relevante Dienste (aus Memory und Code)
-- **Supabase** (Datenbank, Auth, Storage, Edge Functions) – Server in der EU
-- **Stripe** (Zahlungsabwicklung) – für Abonnements
-- **Resend** (E-Mail-Versand) – Bestätigungsmails, Kontaktanfragen
-- **Cloudflare Turnstile** (Bot-Schutz) – beim Kontaktformular
-- **Google OAuth** (Login/Registrierung)
-- **Eigenes cookie-loses Analytics** (sessionStorage-basiert, keine Drittanbieter-Tracker)
+Aktuell werden Profile automatisch sichtbar, sobald alle Pflichtfelder ausgefüllt sind. Neu: Profile bleiben unsichtbar, bis der Admin sie manuell freigibt. Der Designer reicht sein Profil "zur Prüfung ein", der Admin bekommt eine E-Mail mit Profilvorschau und Approve/Decline-Buttons.
 
-### Änderungen
+### Datenbank-Änderungen
 
-**1. Neue Datei `src/pages/Datenschutz.tsx`**
+**1. Neue Spalte `approval_status` in `designer_profiles`**
+- Typ: `text`, Default `'draft'`
+- Werte: `draft` (noch nie eingereicht), `pending` (wartet auf Prüfung), `approved` (freigegeben), `rejected` (abgelehnt)
+- Zusätzlich `admin_notes text` für optionale Begründung bei Ablehnung
 
-Inhalt der Datenschutzerklärung mit folgenden Abschnitten:
-1. Verantwortlicher (Philipp Kochman, 1090 Wien)
-2. Grundlagen der Datenverarbeitung (Art. 6 DSGVO)
-3. Erhobene Daten bei Registrierung (E-Mail, Name, Google-Profildaten)
-4. Designerprofil-Daten (Name, Adresse, Portfolio-Bilder, Berufsinformationen – öffentlich einsehbar)
-5. Kontaktanfragen (Name, E-Mail, Nachricht des Kunden)
-6. Zahlungsdaten (Stripe, keine Kreditkartendaten beim Betreiber)
-7. E-Mail-Versand (Resend als Auftragsverarbeiter)
-8. Bot-Schutz (Cloudflare Turnstile)
-9. Webanalyse (eigene cookie-lose Lösung, keine Drittanbieter)
-10. Hosting und Speicherung (EU-Server)
-11. Rechte der Betroffenen (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch)
-12. Beschwerderecht bei der Datenschutzbehörde (dsb.gv.at)
-13. Aufbewahrungsfristen
-14. Änderungen der Datenschutzerklärung
+**2. Sichtbarkeits-Trigger anpassen**
+- `check_profile_completeness()` wird erweitert: `is_visible` ist nur `true`, wenn alle Pflichtfelder UND `approval_status = 'approved'`
+- Trigger auch auf `approval_status`-Änderungen reagieren lassen
 
-Layout wie Impressum/AGB: Header, Footer, SEO mit `noIndex`.
+### Edge Function: `notify-new-profile`
 
-**2. `src/App.tsx`** — Route `/datenschutz` registrieren
+- Wird aufgerufen, wenn Designer auf "Zur Prüfung einreichen" klickt
+- Setzt `approval_status = 'pending'`
+- Sendet E-Mail an ADMIN_EMAIL via Resend mit:
+  - Name, Profession, Tagline, Bio, Stadt, Website
+  - Profilbild (öffentliche URL aus `avatars`-Bucket)
+  - Portfolio-Vorschau (erste 3 Bilder, öffentliche URLs)
+  - **Approve-Button**: Link zu einer Edge Function `approve-profile?token=...&action=approve`
+  - **Decline-Button**: Link zu `approve-profile?token=...&action=reject`
 
-Der Footer-Link zu `/datenschutz` existiert bereits (Zeile 80-82).
+### Edge Function: `approve-profile`
+
+- GET-Endpunkt mit signiertem Token (HMAC mit SUPABASE_SERVICE_ROLE_KEY)
+- Token enthält: `designer_id`, `action` (approve/reject), `expires`
+- Bei `approve`: setzt `approval_status = 'approved'`, Visibility-Trigger macht Profil sichtbar
+- Bei `reject`: setzt `approval_status = 'rejected'`
+- Gibt eine einfache HTML-Bestätigungsseite zurück ("Profil freigegeben" / "Profil abgelehnt")
+
+### UI-Änderungen im Dashboard
+
+**1. ProfileEditor – Sichtbarkeits-Card anpassen (Zeilen 514-545)**
+
+Statt nur "sichtbar/nicht sichtbar" vier Zustände:
+
+- **`draft`**: "Profil ist noch nicht eingereicht" + Button "Zur Prüfung einreichen" (nur aktiv wenn Profil vollständig)
+- **`pending`**: "Dein Profil wird geprüft – dies dauert in der Regel 1-2 Werktage." (kein Button, Info-Hinweis)
+- **`approved`**: "Profil ist freigegeben und sichtbar" (grüner Status)
+- **`rejected`**: "Profil wurde nicht freigegeben" + Admin-Notiz + Button "Erneut einreichen"
+
+**2. ProfileCompleteness anpassen**
+
+Zeigt weiterhin fehlende Felder, aber der Text ändert sich: statt "nicht sichtbar" → "Vervollständige alle Felder, um dein Profil zur Prüfung einzureichen"
+
+**3. DashboardLayout Header-Badge anpassen**
+
+Neuer Badge-Zustand für `pending` ("In Prüfung") neben dem bestehenden Sichtbarkeits-Badge.
+
+### Dateien
+
+| Datei | Aktion |
+|---|---|
+| Migration SQL | Neue Spalte + Trigger-Update |
+| `supabase/functions/notify-new-profile/index.ts` | Neu |
+| `supabase/functions/approve-profile/index.ts` | Neu |
+| `src/pages/dashboard/ProfileEditor.tsx` | Sichtbarkeits-Card erweitern |
+| `src/hooks/useProfileCompleteness.ts` | Text anpassen |
+| `src/components/dashboard/ProfileCompleteness.tsx` | Text anpassen |
+| `src/components/dashboard/DashboardLayout.tsx` | Badge-Zustand für "pending" |
+| `src/contexts/AuthContext.tsx` | `approval_status` in DesignerProfile-Interface |
 
