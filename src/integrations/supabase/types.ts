@@ -54,6 +54,8 @@ export type Database = {
       }
       designer_profiles: {
         Row: {
+          admin_notes: string | null
+          approval_status: string
           bio: string | null
           budget_level: Database["public"]["Enums"]["budget_level_type"]
           bundesland: string | null
@@ -81,6 +83,8 @@ export type Database = {
           years_experience: string | null
         }
         Insert: {
+          admin_notes?: string | null
+          approval_status?: string
           bio?: string | null
           budget_level?: Database["public"]["Enums"]["budget_level_type"]
           bundesland?: string | null
@@ -108,6 +112,8 @@ export type Database = {
           years_experience?: string | null
         }
         Update: {
+          admin_notes?: string | null
+          approval_status?: string
           bio?: string | null
           budget_level?: Database["public"]["Enums"]["budget_level_type"]
           bundesland?: string | null
