@@ -1,45 +1,26 @@
-Ziel: Endlos-Loading entfernen und weiterhin nur die Mail aus der Backend-Funktion versenden (keine automatische Plattform-Mail).  
-  
-Das Problem tritt nur in der Live Ansicht, und nicht in der Preview auf. 
 
-1. Registrierung stabilisieren (Frontend)
 
-- `src/pages/Register.tsx` um einen harten Request-Timeout (z. B. 15–20s via `Promise.race`) erweitern.
-- Bei Timeout: `isLoading` sofort zurücksetzen + klare Fehlermeldung mit Retry-Hinweis.
-- `error.message` aus `supabase.functions.invoke` direkt anzeigen (nicht nur generisch), damit echte Ursache sichtbar ist.
-- Erfolgszustand nur bei `result.success === true`; bei `emailSent === false` eigene Warnmeldung statt stiller Erfolg.
+## Problem
 
-2. Wiederholte Registrierungsversuche robust machen (Backend)
+Die Edge Function `notify-new-profile` nutzt als Absender `noreply@designerfinder.at` — diese Domain ist in Resend nicht verifiziert. Deshalb wird die Admin-Benachrichtigung bei Profil-Einreichungen blockiert (HTTP 403).
 
-- `supabase/functions/register-designer/index.ts` so erweitern:
-  - Wenn E-Mail bereits existiert und **nicht bestätigt**: keinen harten Abbruch, sondern neuen Bestätigungslink erzeugen und erneut per Resend senden.
-  - Nur bei bereits bestätigtem Konto: sauberer „E-Mail bereits registriert“-Fehler.
-- Response-Struktur vereinheitlichen (`success`, `emailSent`, `code`, `message`) für eindeutiges Frontend-Handling.
+Zum Vergleich: `register-designer` nutzt `noreply@designer-finder.com` und funktioniert einwandfrei.
 
-3. Transport-/Zustellungsdiagnose einbauen
+## Fix
 
-- In `register-designer` strukturierte Logs ergänzen (Schrittmarker: createUser, generateLink, resend-send, resend-id).
-- Resend-Response-ID immer zurückgeben (für Nachverfolgung bei fehlender Zustellung, z. B. Hotmail).
-- Optional: `from`-Adresse zentral als Konstante + Validierung, damit keine inkonsistenten Absender genutzt werden.
+**Datei:** `supabase/functions/notify-new-profile/index.ts`
 
-4. Live/Preview konsistent machen
+- Absender-Adresse von `noreply@designerfinder.at` auf `noreply@designer-finder.com` ändern (die verifizierte Domain)
 
-- Prüfen, dass Live denselben Registrierungsflow wie Preview nutzt (keine Altlogik mit `signUp` + separater Mail-Funktion).
-- Falls Live noch Altstand hat: Änderungen veröffentlichen, danach nur noch den neuen `register-designer`-Pfad verwenden.
+**Zusätzlich prüfen und korrigieren:** Alle anderen Edge Functions, die `designerfinder.at` als Absender nutzen:
+- `notify-verification-request` 
+- `notify-contact-request`
+- `send-password-reset`
+- `send-confirmation-email`
 
-5. Verifikation (End-to-End)
+→ Alle auf `designer-finder.com` vereinheitlichen.
 
-- Testmatrix mit 3 Fällen:
-  - Neue E-Mail (erwartet: sofort Erfolgsscreen + 1 Mail)
-  - Bereits unbestätigte E-Mail (erwartet: kein Hänger, Mail wird neu gesendet)
-  - Bereits bestätigte E-Mail (erwartet: klare „bereits registriert“-Meldung)
-- Tests jeweils in Preview und Live durchführen, speziell mit `philippkochman@hotmail.com`.
-- Danach final prüfen: kein Endlos-Spinner, kein doppelter Versand, nur Backend-Mailflow aktiv.
+## Technisches Detail
 
-Technische Details
+Einzeilige Änderung pro Datei: `from: "Designer Finder <noreply@designerfinder.at>"` → `from: "Designer Finder <noreply@designer-finder.com>"`
 
-- Betroffene Dateien:
-  - `src/pages/Register.tsx`
-  - `supabase/functions/register-designer/index.ts`
-- Keine neuen Tabellen/Migrationen nötig.
-- Keine zusätzlichen Secrets nötig (vorhandene Secrets reichen).
