@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Designer Finder <noreply@designerfinder.at>",
+        from: "Designer Finder <noreply@designer-finder.com>",
         to: [adminEmail],
         subject: `Neues Profil: ${name} (${dp.profession || "?"})`,
         html: emailHtml,
