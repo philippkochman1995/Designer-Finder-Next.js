@@ -1,15 +1,12 @@
 
 
-## Problem
+## Plan
 
-Nach dem Upload eines Portfolio-Bildes im PortfolioManager wird die **ProfileCompleteness**-Anzeige auf der Profil-Seite nicht aktualisiert. Der Grund: `useProfileCompleteness` nutzt React Query mit dem Key `['profile-completeness']` und 30s `staleTime`. Der PortfolioManager invalidiert diesen Query nach Add/Delete nicht.
+**Datei:** `src/pages/dashboard/ProfileEditor.tsx`
 
-## Fix
+Die ApprovalStatusCard (Sichtbarkeit) wird von ihrer aktuellen Position (Zeile 515-540, als eigene Card ganz unten) nach oben verschoben — direkt unter die ProfileCompleteness-Komponente (Zeile 249), ohne eigene Card-Wrapper. So sieht der Designer sofort nach der Fortschrittsanzeige seinen Sichtbarkeitsstatus und den „Zur Prüfung einreichen"-Button.
 
-**Datei:** `src/pages/dashboard/PortfolioManager.tsx`
-
-1. `useQueryClient` von `@tanstack/react-query` importieren
-2. Nach erfolgreichem Bild-Upload (`onAddImage`) und nach erfolgreichem Löschen (`onDeleteImage`): `queryClient.invalidateQueries({ queryKey: ['profile-completeness'] })` aufrufen
-
-Das stellt sicher, dass die Completeness-Anzeige sofort aktualisiert wird — ohne Page-Refresh, konsistent mit dem bestehenden Optimistic-UI-Prinzip (so wie es der ProfileEditor bereits macht, Zeile 207).
+**Änderungen:**
+1. Die `ApprovalStatusCard` direkt nach `<ProfileCompleteness />` (Zeile 249) einfügen — ohne umschließende `<Card>`
+2. Den bisherigen Sichtbarkeits-Card-Block (Zeilen 515-540) entfernen
 
