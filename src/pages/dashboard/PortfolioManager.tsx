@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2, Plus, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,6 +36,7 @@ type ImageFormData = z.infer<typeof imageSchema>;
 
 export default function PortfolioManager() {
   const { designerProfile } = useAuth();
+  const queryClient = useQueryClient();
   const [images, setImages] = useState<PortfolioImage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -143,6 +145,7 @@ export default function PortfolioManager() {
       setPendingFile(null);
       setIsAddDialogOpen(false);
       fetchImages();
+      queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
     } catch (error) {
       console.error('Error adding image:', error);
       toast({
@@ -192,6 +195,7 @@ export default function PortfolioManager() {
       setDeleteImageId(null);
       setDeleteImagePath(null);
       fetchImages();
+      queryClient.invalidateQueries({ queryKey: ['profile-completeness'] });
     } catch (error) {
       console.error('Error deleting image:', error);
       toast({
