@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+const FROM_EMAIL = "Designer Finder <noreply@designer-finder.com>";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,123 +10,15 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
-  try {
-    const { email, password } = await req.json();
-
-    // --- Server-side validation ---
-    if (!email || typeof email !== "string") {
-      return new Response(
-        JSON.stringify({ error: "E-Mail ist erforderlich." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim()) || email.trim().length > 255) {
-      return new Response(
-        JSON.stringify({ error: "Bitte gib eine gültige E-Mail-Adresse ein." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!password || typeof password !== "string" || password.length < 8) {
-      return new Response(
-        JSON.stringify({ error: "Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9]/.test(password)) {
-      return new Response(
-        JSON.stringify({ error: "Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
-
-    const trimmedEmail = email.trim().toLowerCase();
-
-    // 1. Create user via admin API (does NOT trigger auth email hook)
-    const { data: userData, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: trimmedEmail,
-      password,
-      email_confirm: false,
-    });
-
-    if (createError) {
-      console.error("createUser error:", createError);
-      if (createError.message?.includes("already been registered") || createError.message?.includes("already exists")) {
-        return new Response(
-          JSON.stringify({ error: "Diese E-Mail-Adresse ist bereits vergeben." }),
-          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      return new Response(
-        JSON.stringify({ error: createError.message }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const userId = userData.user.id;
-
-    // 2. Add designer role (handle_new_user trigger already added 'customer' role + profile)
-    const { error: roleError } = await supabaseAdmin
-      .from("user_roles")
-      .insert({ user_id: userId, role: "designer" })
-      .select()
-      .single();
-
-    if (roleError && !roleError.message?.includes("duplicate")) {
-      console.error("Role insert error:", roleError);
-    }
-
-    // 3. Create designer profile
-    const { error: profileError } = await supabaseAdmin
-      .from("designer_profiles")
-      .insert({ user_id: userId, is_visible: false })
-      .select()
-      .single();
-
-    if (profileError && !profileError.message?.includes("duplicate")) {
-      console.error("Designer profile insert error:", profileError);
-    }
-
-    // 4. Generate confirmation link with token
-    const redirectTo = `${req.headers.get("origin") || "https://designer-finder.lovable.app"}/confirm-email`;
-
-    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-      type: "signup",
-      email: trimmedEmail,
-      options: { redirectTo },
-    });
-
-    if (linkError || !linkData?.properties?.action_link) {
-      console.error("generateLink error:", linkError);
-      // User is created but email failed — still return success so they can request a new email
-      return new Response(
-        JSON.stringify({ success: true, emailSent: false }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const confirmationUrl = linkData.properties.action_link;
-
-    // 5. Send email via Resend
-    const safeName = trimmedEmail.split("@")[0].replace(/[<>"'&]/g, (c: string) => {
-      const map: Record<string, string> = { "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "&": "&amp;" };
-      return map[c] || c;
-    });
-
-    const emailHtml = `
-<!DOCTYPE html>
+function buildEmailHtml(safeName: string, confirmationUrl: string): string {
+  return `<!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8">
@@ -144,17 +37,14 @@ const handler = async (req: Request): Promise<Response> => {
           </tr>
           <tr>
             <td style="padding: 40px;">
-              <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #18181b;">
-                Hallo ${safeName}!
-              </h2>
+              <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #18181b;">Hallo ${safeName}!</h2>
               <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #52525b;">
                 Vielen Dank für deine Registrierung bei Designer Finder. Bitte bestätige deine E-Mail-Adresse, um dein Konto zu aktivieren.
               </p>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="center" style="padding: 8px 0 32px;">
-                    <a href="${confirmationUrl}" 
-                       style="display: inline-block; padding: 14px 32px; background-color: #18181b; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; border-radius: 8px;">
+                    <a href="${confirmationUrl}" style="display: inline-block; padding: 14px 32px; background-color: #18181b; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; border-radius: 8px;">
                       E-Mail bestätigen
                     </a>
                   </td>
@@ -182,52 +72,175 @@ const handler = async (req: Request): Promise<Response> => {
   </table>
 </body>
 </html>`;
+}
 
-    if (!RESEND_API_KEY) {
-      console.error("RESEND_API_KEY is not configured");
-      return new Response(
-        JSON.stringify({ success: true, emailSent: false }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+async function sendConfirmationEmail(email: string, confirmationUrl: string): Promise<{ sent: boolean; resendId?: string; error?: string }> {
+  if (!RESEND_API_KEY) {
+    console.error("[resend-send] RESEND_API_KEY is not configured");
+    return { sent: false, error: "RESEND_API_KEY not configured" };
+  }
+
+  const safeName = email.split("@")[0].replace(/[<>"'&]/g, (c: string) => {
+    const map: Record<string, string> = { "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "&": "&amp;" };
+    return map[c] || c;
+  });
+
+  const emailHtml = buildEmailHtml(safeName, confirmationUrl);
+
+  const emailResponse = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+    },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: [email],
+      subject: "Bestätige deine E-Mail-Adresse",
+      html: emailHtml,
+    }),
+  });
+
+  const resendData = await emailResponse.json();
+
+  if (!emailResponse.ok) {
+    console.error("[resend-send] Resend error:", resendData);
+    return { sent: false, error: JSON.stringify(resendData) };
+  }
+
+  console.log("[resend-send] Email sent, resend_id:", resendData.id);
+  return { sent: true, resendId: resendData.id };
+}
+
+const handler = async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { email, password } = await req.json();
+
+    // --- Server-side validation ---
+    if (!email || typeof email !== "string") {
+      return jsonResponse({ success: false, code: "INVALID_EMAIL", message: "E-Mail ist erforderlich." }, 400);
     }
 
-    const emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: "Designer Finder <noreply@designer-finder.com>",
-        to: [trimmedEmail],
-        subject: "Bestätige deine E-Mail-Adresse",
-        html: emailHtml,
-      }),
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!emailRegex.test(trimmedEmail) || trimmedEmail.length > 255) {
+      return jsonResponse({ success: false, code: "INVALID_EMAIL", message: "Bitte gib eine gültige E-Mail-Adresse ein." }, 400);
+    }
+
+    if (!password || typeof password !== "string" || password.length < 8) {
+      return jsonResponse({ success: false, code: "WEAK_PASSWORD", message: "Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen" }, 400);
+    }
+
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9]/.test(password)) {
+      return jsonResponse({ success: false, code: "WEAK_PASSWORD", message: "Passwort: min. 8 Zeichen, 1 Groß-/Kleinbuchstabe, 1 Zahl, 1 Sonderzeichen" }, 400);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+
+    const redirectTo = `${req.headers.get("origin") || "https://designer-finder.lovable.app"}/confirm-email`;
+
+    // 1. Try to create user
+    console.log("[createUser] Attempting for:", trimmedEmail);
+    const { data: userData, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email: trimmedEmail,
+      password,
+      email_confirm: false,
     });
 
-    const resendData = await emailResponse.json();
+    if (createError) {
+      console.log("[createUser] Error:", createError.message);
 
-    if (!emailResponse.ok) {
-      console.error("Resend error:", resendData);
-      return new Response(
-        JSON.stringify({ success: true, emailSent: false }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      // Handle "already registered" — check if confirmed or not
+      if (createError.message?.includes("already been registered") || createError.message?.includes("already exists")) {
+        // Look up user to check confirmation status
+        const { data: listData } = await supabaseAdmin.auth.admin.listUsers({ filter: trimmedEmail, page: 1, perPage: 1 });
+        const existingUser = listData?.users?.find(u => u.email === trimmedEmail);
+
+        if (existingUser?.email_confirmed_at) {
+          // Already confirmed — real duplicate
+          return jsonResponse({ success: false, code: "ALREADY_REGISTERED", message: "Diese E-Mail-Adresse ist bereits vergeben." }, 409);
+        }
+
+        // Not confirmed — resend confirmation
+        console.log("[resend-flow] User exists but unconfirmed, generating new link");
+        const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+          type: "signup",
+          email: trimmedEmail,
+          options: { redirectTo },
+        });
+
+        if (linkError || !linkData?.properties?.action_link) {
+          console.error("[generateLink] Error on resend:", linkError);
+          return jsonResponse({ success: true, emailSent: false, code: "LINK_FAILED", message: "Konto existiert, aber Bestätigungsmail konnte nicht gesendet werden." });
+        }
+
+        const result = await sendConfirmationEmail(trimmedEmail, linkData.properties.action_link);
+        return jsonResponse({ success: true, emailSent: result.sent, resendId: result.resendId, code: "RESENT", message: "Bestätigungsmail wurde erneut gesendet." });
+      }
+
+      return jsonResponse({ success: false, code: "CREATE_FAILED", message: createError.message }, 400);
     }
 
-    console.log("Registration complete, email sent:", resendData);
+    const userId = userData.user.id;
+    console.log("[createUser] Success, userId:", userId);
 
-    return new Response(
-      JSON.stringify({ success: true, emailSent: true }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    // 2. Add designer role
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .insert({ user_id: userId, role: "designer" })
+      .select()
+      .single();
+
+    if (roleError && !roleError.message?.includes("duplicate")) {
+      console.error("[role-insert] Error:", roleError);
+    }
+
+    // 3. Create designer profile
+    const { error: profileError } = await supabaseAdmin
+      .from("designer_profiles")
+      .insert({ user_id: userId, is_visible: false })
+      .select()
+      .single();
+
+    if (profileError && !profileError.message?.includes("duplicate")) {
+      console.error("[profile-insert] Error:", profileError);
+    }
+
+    // 4. Generate confirmation link
+    console.log("[generateLink] Generating for:", trimmedEmail);
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "signup",
+      email: trimmedEmail,
+      options: { redirectTo },
+    });
+
+    if (linkError || !linkData?.properties?.action_link) {
+      console.error("[generateLink] Error:", linkError);
+      return jsonResponse({ success: true, emailSent: false, code: "LINK_FAILED", message: "Konto erstellt, aber Bestätigungsmail konnte nicht gesendet werden." });
+    }
+
+    // 5. Send email via Resend
+    const emailResult = await sendConfirmationEmail(trimmedEmail, linkData.properties.action_link);
+
+    console.log("[complete] Registration done, emailSent:", emailResult.sent, "resendId:", emailResult.resendId);
+
+    return jsonResponse({
+      success: true,
+      emailSent: emailResult.sent,
+      resendId: emailResult.resendId,
+      code: "CREATED",
+      message: emailResult.sent ? "Registrierung erfolgreich." : "Konto erstellt, aber E-Mail konnte nicht gesendet werden.",
+    });
   } catch (error: unknown) {
-    console.error("register-designer error:", error);
+    console.error("[register-designer] Unhandled error:", error);
     const msg = error instanceof Error ? error.message : "Unknown error";
-    return new Response(
-      JSON.stringify({ error: msg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ success: false, code: "SERVER_ERROR", message: msg }, 500);
   }
 };
 
