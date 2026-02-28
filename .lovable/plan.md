@@ -1,42 +1,52 @@
 
 
-## Analyse
+## Ursache
 
-Die `send-confirmation-email` Edge Function hat zwei Bugs:
-1. `supabase.auth.getClaims()` existiert nicht im Supabase JS Client — die Authentifizierung schlägt fehl
-2. Die `confirmationUrl` enthält keinen Token — der Link kann die E-Mail nicht bestätigen
+Das Problem hat eine klare Ursache: `supabase.auth.signUp()` im Frontend löst automatisch Lovable's eingebauten Auth-Hook aus (`user_confirmation_requested` → `email-hook`). Dieser sendet die **erste** E-Mail. Danach ruft der Code `send-confirmation-email` auf, das via `admin.generateLink({ type: 'signup' })` ein **zweites** Confirmation-Event triggert → wieder der Hook → **Endlosschleife + doppelte Mails**.
 
-Zusätzlich wurde der Aufruf der Funktion in `Register.tsx` entfernt.
+## Lösung: Alles in einer Backend-Funktion
 
-## Lösung
-
-### 1. Edge Function reparieren (`send-confirmation-email/index.ts`)
-
-- **Auth**: `getClaims()` durch `getUser()` ersetzen (mit dem Token aus dem Authorization-Header)
-- **Confirmation-Link**: Admin-Client mit Service-Role-Key nutzen, um via `admin.generateLink({ type: 'signup', email })` einen echten Bestätigungslink mit Token zu generieren
-- **E-Mail-Mismatch-Check**: Anhand des authentifizierten Users prüfen statt über nicht-existierende Claims
-- Resend-Versand bleibt unverändert
-
-### 2. Register.tsx — Aufruf wieder einfügen
-
-Den `send-confirmation-email`-Aufruf VOR `signOut()` wieder einfügen, damit der Auth-Token noch gültig ist:
+Eine neue Edge Function `register-designer` übernimmt den gesamten Registrierungsprozess serverseitig. Der entscheidende Trick: `admin.createUser()` löst den Auth-Email-Hook **nicht** aus — damit kommt nur die Resend-Mail.
 
 ```text
-signUp → register_as_designer → send-confirmation-email → signOut
+Vorher (Frontend, 3 Schritte, kaputt):
+  signUp() → Hook feuert! → register_as_designer → send-confirmation-email → Hook feuert nochmal!
+
+Nachher (Backend, 1 Aufruf):
+  register-designer Edge Function:
+    1. admin.createUser({ email, password, email_confirm: false })
+       → Kein Hook, kein Auto-Confirm
+       → handle_new_user Trigger erstellt profile + customer role
+    2. Service-Role: designer role + designer_profiles einfügen
+    3. admin.generateLink({ type: 'signup', email }) → Token-URL
+    4. Resend sendet die einzige E-Mail
+    5. Response → Frontend zeigt Bestätigungsscreen
 ```
 
-### 3. Hinweis
+### Änderungen
 
-Da Auto-Confirm deaktiviert ist, schickt auch das Auth-System eine Standard-Bestätigungsmail. Der User bekommt also zwei E-Mails. Falls das stört, kann man später auf den Auth-Email-Hook umsteigen, um die Standard-Mail zu unterdrücken.
+**1. Neue Edge Function `register-designer/index.ts`**
+- Akzeptiert `{ email, password }` (kein Auth nötig — ist ja Registrierung)
+- Nutzt `admin.createUser()` statt Client-Side `signUp()`
+- Fügt Designer-Role + Designer-Profil via Service-Role-Key ein
+- Generiert Bestätigungslink via `admin.generateLink()`
+- Sendet E-Mail via Resend (bestehendes HTML-Template übernehmen)
+- Gibt `{ success: true }` zurück
 
-## Technische Details
+**2. `src/pages/Register.tsx` vereinfachen**
+- Die 4 Schritte (signUp → rpc → edge function → signOut) werden durch einen einzigen `supabase.functions.invoke('register-designer')` Aufruf ersetzt
+- Kein `signUp()`, kein `signOut()`, kein `register_as_designer` RPC im Frontend
+- Fehlerbehandlung für "already registered" bleibt
 
-```text
-Edge Function Fix:
-  getClaims(token)  →  getUser() (mit Bearer-Token)
-  confirmationUrl aus Body  →  admin.generateLink({ type: 'signup', email, options: { redirectTo } })
-  
-Admin-Client: createClient(url, SERVICE_ROLE_KEY) für generateLink
-User-Client: createClient(url, anonKey, { Authorization }) für getUser
-```
+**3. `supabase/config.toml`**
+- `register-designer` eintragen mit `verify_jwt = false`
+
+**4. `send-confirmation-email` Edge Function**
+- Bleibt bestehen, wird aber nicht mehr aufgerufen (kann später entfernt werden)
+
+### Sicherheit
+
+- Die Edge Function validiert E-Mail-Format und Passwort-Stärke serverseitig
+- Rate-Limiting kann später via Turnstile ergänzt werden (besteht laut Memory bereits)
+- `admin.createUser()` gibt einen klaren Fehler bei bereits existierenden E-Mails
 
