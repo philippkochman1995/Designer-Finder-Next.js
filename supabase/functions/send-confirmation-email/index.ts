@@ -34,18 +34,21 @@ const handler = async (req: Request): Promise<Response> => {
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // User client — validate the caller
+    // Validate JWT via getClaims (supports ES256 signing keys)
+    const token = authHeader.replace('Bearer ', '');
     const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const { data: userData, error: userError } = await supabaseUser.auth.getUser();
-    if (userError || !userData?.user) {
+    const { data: claimsData, error: claimsError } = await supabaseUser.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    const userEmail = (claimsData.claims.email as string) || '';
 
     const { email, name, redirectTo }: EmailRequest = await req.json();
 
@@ -54,7 +57,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Ensure the authenticated user's email matches the requested email
-    if (userData.user.email?.toLowerCase() !== email.toLowerCase()) {
+    if (userEmail.toLowerCase() !== email.toLowerCase()) {
       return new Response(
         JSON.stringify({ error: 'Email mismatch' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
