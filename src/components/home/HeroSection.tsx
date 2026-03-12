@@ -14,7 +14,7 @@ import heroImage from "@/assets/hero-designer-workspace.jpg";
  * - HERO_CREDIT_SLUG: Slug für den Profil-Link (/profil/...)
  */
 const HERO_IMAGE_SRC =
-  "https://images.unsplash.com/photo-1767072528383-022e3c2a9eab?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHwzfHx8ZW58MHx8fHx8";
+  "https://thpidzdsdtyagmljvdba.supabase.co/storage/v1/object/public/hero-images/839f357d8d85a06a4770e5971a966415.webp";
 const HERO_CREDIT_NAME = "Philipp Gründling";
 const HERO_CREDIT_SLUG = "philipp-gruendling";
 
