@@ -33,13 +33,17 @@ export function HeroSection() {
 
   const handleSearch = () => {
     const params = new URLSearchParams();
-    if (selectedProfessions.length > 0) {
+    const basePath = selectedProfessions.length === 1 ? `/designer/${selectedProfessions[0]}` : "/designer";
+
+    if (selectedProfessions.length > 1) {
       params.set("profession", selectedProfessions.join(","));
     }
     if (selectedBudgets.length > 0) {
       params.set("budget", selectedBudgets.join(","));
     }
-    navigate(`/designer?${params.toString()}`);
+
+    const query = params.toString();
+    navigate(query ? `${basePath}?${query}` : basePath);
   };
 
   const hasSelection = selectedProfessions.length > 0 || selectedBudgets.length > 0;

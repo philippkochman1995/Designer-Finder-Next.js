@@ -97,6 +97,47 @@ describe("prefetchPublicRouteData", () => {
     expect(cachedDesigners.length).toBe(1);
   });
 
+  it("prefetches designers for /designer/:categoryId and uses path category", async () => {
+    fetchDesignersMock.mockResolvedValue([{ id: "d1" }]);
+
+    const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
+
+    const result = await prefetchPublicRouteData({
+      url: "/designer/webdesign?profession=grafikdesign&awards=true",
+      queryClient: createQueryClient(),
+      supabase: {} as never,
+    });
+
+    expect(result.status).toBe(200);
+    expect(fetchDesignersMock).toHaveBeenCalledTimes(1);
+    expect(fetchDesignersMock).toHaveBeenCalledWith(
+      {
+        professions: ["webdesign"],
+        showAwardWinners: true,
+        bundeslaender: undefined,
+        budgets: undefined,
+        industries: undefined,
+        showStudents: undefined,
+      },
+      expect.objectContaining({
+        shuffleSeed: expect.any(Number),
+      }),
+    );
+  });
+
+  it("returns 404 for invalid /designer/:categoryId", async () => {
+    const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
+
+    const result = await prefetchPublicRouteData({
+      url: "/designer/not-a-category",
+      queryClient: createQueryClient(),
+      supabase: {} as never,
+    });
+
+    expect(result.status).toBe(404);
+    expect(fetchDesignersMock).not.toHaveBeenCalled();
+  });
+
   it("returns 404 for /profil/:slug when profile is missing", async () => {
     fetchDesignerProfileMock.mockResolvedValue(null);
 

@@ -14,7 +14,7 @@ import {
   SharedListNotFoundError,
 } from "@/data/sharedList";
 import type { Database } from "@/integrations/supabase/types";
-import type { IndustryType } from "@/lib/constants";
+import { PROFESSIONS, type IndustryType } from "@/lib/constants";
 
 type ProfessionType = Database["public"]["Enums"]["profession_type"];
 type BudgetLevelType = Database["public"]["Enums"]["budget_level_type"];
@@ -39,6 +39,7 @@ const KNOWN_EXACT_ROUTES = new Set([
   "/so-funktionierts",
   "/warum-designerfinder",
 ]);
+const VALID_PROFESSION_IDS = new Set(PROFESSIONS.map((profession) => profession.id));
 
 function normalizePathname(pathname: string): string {
   if (pathname !== "/" && pathname.endsWith("/")) {
@@ -59,9 +60,19 @@ function isDashboardPath(pathname: string): boolean {
   return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 }
 
+function getCategoryIdFromPath(pathname: string): string | null {
+  const match = /^\/designer\/([^/]+)$/.exec(pathname);
+  if (!match) return null;
+
+  return decodeURIComponent(match[1]);
+}
+
 function isKnownPath(pathname: string): boolean {
+  const categoryId = getCategoryIdFromPath(pathname);
+
   return (
     KNOWN_EXACT_ROUTES.has(pathname) ||
+    categoryId !== null ||
     isProfilePath(pathname) ||
     isSharedListPath(pathname) ||
     isDashboardPath(pathname)
@@ -136,6 +147,25 @@ export async function prefetchPublicRouteData({
   if (pathname === "/designer") {
     const filters = parseDesignersFilters(parsedUrl.searchParams);
     await prefetchDesignersQuery(queryClient, filters, supabase, `${pathname}${parsedUrl.search}`);
+    return { status: 200 };
+  }
+
+  const categoryId = getCategoryIdFromPath(pathname);
+  if (categoryId !== null) {
+    if (!VALID_PROFESSION_IDS.has(categoryId as ProfessionType)) {
+      return { status: 404 };
+    }
+
+    const filters = parseDesignersFilters(parsedUrl.searchParams);
+    await prefetchDesignersQuery(
+      queryClient,
+      {
+        ...filters,
+        professions: [categoryId as ProfessionType],
+      },
+      supabase,
+      `${pathname}${parsedUrl.search}`,
+    );
     return { status: 200 };
   }
 

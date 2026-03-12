@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { CategoryNav } from "@/components/layout/CategoryNav";
 import { Footer } from "@/components/layout/Footer";
@@ -14,18 +14,85 @@ import { useDesigners } from "@/hooks/useDesigners";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import { PROFESSIONS, getIndustryId, type IndustryType } from "@/lib/constants";
 import type { Database } from "@/integrations/supabase/types";
+import NotFound from "@/pages/NotFound";
 
 type ProfessionType = Database["public"]["Enums"]["profession_type"];
 type BudgetLevelType = Database["public"]["Enums"]["budget_level_type"];
 
 const ITEMS_PER_PAGE = 12;
+const VALID_PROFESSION_IDS = new Set(PROFESSIONS.map((profession) => profession.id));
 
 export default function Designers() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { categoryId } = useParams<{ categoryId?: string }>();
+
+  const isCategoryRoute = typeof categoryId === "string";
+  const isValidCategoryId = !!categoryId && VALID_PROFESSION_IDS.has(categoryId as ProfessionType);
+  const activeCategoryId = isCategoryRoute && isValidCategoryId ? (categoryId as ProfessionType) : undefined;
+
   // URL-synchronized filter state
   const { filters, setFilter, setPage, clearAll } = useFilterParams();
 
+  const legacyCategoryRedirectTarget = useMemo(() => {
+    if (isCategoryRoute) return null;
+
+    const professionParam = new URLSearchParams(location.search).get("profession");
+    if (!professionParam) return null;
+
+    const professions = professionParam
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+
+    if (professions.length !== 1) return null;
+
+    const [singleProfession] = professions;
+    if (!VALID_PROFESSION_IDS.has(singleProfession as ProfessionType)) return null;
+
+    return singleProfession as ProfessionType;
+  }, [isCategoryRoute, location.search]);
+
+  useEffect(() => {
+    if (isCategoryRoute) {
+      const queryParams = new URLSearchParams(location.search);
+      if (queryParams.has("profession")) {
+        queryParams.delete("profession");
+        const search = queryParams.toString();
+        navigate(
+          {
+            pathname: location.pathname,
+            search: search ? `?${search}` : "",
+          },
+          { replace: true },
+        );
+      }
+      return;
+    }
+
+    if (!legacyCategoryRedirectTarget) return;
+
+    const queryParams = new URLSearchParams(location.search);
+    queryParams.delete("profession");
+    const search = queryParams.toString();
+
+    navigate(
+      {
+        pathname: `/designer/${legacyCategoryRedirectTarget}`,
+        search: search ? `?${search}` : "",
+      },
+      { replace: true },
+    );
+  }, [isCategoryRoute, legacyCategoryRedirectTarget, location.pathname, location.search, navigate]);
+
+  const shouldShowNotFound = isCategoryRoute && !isValidCategoryId;
+  const shouldRenderNothingDuringRedirect = !!legacyCategoryRedirectTarget;
+
   // Extract filter values from URL state
-  const selectedProfessions = filters.professions as ProfessionType[];
+  const selectedProfessions = useMemo<ProfessionType[]>(
+    () => (activeCategoryId ? [activeCategoryId] : (filters.professions as ProfessionType[])),
+    [activeCategoryId, filters.professions],
+  );
   const selectedBundeslaender = filters.bundeslaender;
   const selectedBudgets = filters.budgets as BudgetLevelType[];
   const selectedIndustryLabels = filters.industries;
@@ -138,6 +205,14 @@ export default function Designers() {
     const start = (safePage - 1) * ITEMS_PER_PAGE;
     return designers.slice(start, start + ITEMS_PER_PAGE);
   }, [designers, safePage]);
+
+  if (shouldShowNotFound) {
+    return <NotFound />;
+  }
+
+  if (shouldRenderNothingDuringRedirect) {
+    return null;
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

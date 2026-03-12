@@ -1,17 +1,17 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { PROFESSIONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
 export function CategoryNav() {
-  const [searchParams] = useSearchParams();
-  const activeProfession = searchParams.get('profession');
+  const { categoryId } = useParams<{ categoryId?: string }>();
+  const activeProfession = categoryId ?? null;
 
   const categories = [
     { id: null, label: 'Alle Designer:innen', href: '/designer' },
     ...PROFESSIONS.map(p => ({
       id: p.id,
       label: p.label,
-      href: `/designer?profession=${p.id}`
+      href: `/designer/${p.id}`
     }))
   ];
 

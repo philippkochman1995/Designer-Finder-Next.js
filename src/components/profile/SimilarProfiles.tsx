@@ -50,7 +50,7 @@ export function SimilarProfiles({ currentDesigner }: SimilarProfilesProps) {
           Ähnliche Profile
         </h2>
         <Button variant="ghost" asChild>
-          <Link to={`/designer?profession=${currentDesigner.profession}`}>
+          <Link to={`/designer/${currentDesigner.profession}`}>
             Mehr entdecken
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>

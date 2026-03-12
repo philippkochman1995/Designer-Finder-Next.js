@@ -24,7 +24,7 @@ export function ProfileHeader({ designer }: ProfileHeaderProps) {
         <Link to="/" className="hover:text-foreground transition-colors">Startseite</Link>
         <span className="mx-2">›</span>
         <Link 
-          to={`/designer?profession=${designer.profession}`} 
+          to={`/designer/${designer.profession}`} 
           className="hover:text-foreground transition-colors"
         >
           {professionLabel}

@@ -69,7 +69,7 @@ export function Header() {
                 <DropdownMenuSeparator />
                 {PROFESSIONS.map((p) => (
                   <DropdownMenuItem key={p.id} asChild>
-                    <Link to={`/designer?profession=${p.id}`} className="cursor-pointer">
+                    <Link to={`/designer/${p.id}`} className="cursor-pointer">
                       {p.label}
                     </Link>
                   </DropdownMenuItem>
@@ -265,7 +265,7 @@ export function Header() {
               {PROFESSIONS.map((p) => (
                 <Link
                   key={p.id}
-                  to={`/designer?profession=${p.id}`}
+                  to={`/designer/${p.id}`}
                   className="rounded-md px-3 py-2.5 pl-6 text-sm font-medium hover:bg-accent"
                   onClick={() => setMobileMenuOpen(false)}
                 >
