@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { DehydratedState, QueryClient } from "@tanstack/react-query";
 import { HydrationBoundary, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
@@ -22,7 +22,11 @@ export function AppProviders({
   dehydratedState,
   helmetContext,
 }: AppProvidersProps) {
-  const isBrowser = typeof window !== "undefined";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <HelmetProvider context={helmetContext}>
@@ -32,7 +36,7 @@ export function AppProviders({
             <AuthProvider>
               <FavoritesProvider>
                 <div suppressHydrationWarning>
-                  {isBrowser && (
+                  {mounted && (
                     <>
                       <Toaster />
                       <Sonner />
