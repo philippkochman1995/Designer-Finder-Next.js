@@ -1,17 +1,20 @@
 
+-- Ensure pgcrypto functions are available in Supabase-managed extension schema
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+
 -- Insert 10 test users into auth.users (trigger creates profiles automatically)
 INSERT INTO auth.users (id, instance_id, email, encrypted_password, email_confirmed_at, created_at, updated_at, aud, role, raw_user_meta_data)
 VALUES
-('b1111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'julia.berger@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Julia Berger"}'::jsonb),
-('b2222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-000000000000', 'stefan.wagner@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Stefan Wagner"}'::jsonb),
-('b3333333-3333-3333-3333-333333333333', '00000000-0000-0000-0000-000000000000', 'sophie.moser@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Sophie Moser"}'::jsonb),
-('b4444444-4444-4444-4444-444444444444', '00000000-0000-0000-0000-000000000000', 'david.bauer@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"David Bauer"}'::jsonb),
-('b5555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-000000000000', 'nina.steiner@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Nina Steiner"}'::jsonb),
-('b6666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000', 'lukas.fischer@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Lukas Fischer"}'::jsonb),
-('b7777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-000000000000', 'lisa.huber@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Lisa Huber"}'::jsonb),
-('b8888888-8888-8888-8888-888888888888', '00000000-0000-0000-0000-000000000000', 'michael.auer@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Michael Auer"}'::jsonb),
-('b9999999-9999-9999-9999-999999999999', '00000000-0000-0000-0000-000000000000', 'sarah.pichler@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Sarah Pichler"}'::jsonb),
-('baaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '00000000-0000-0000-0000-000000000000', 'max.wimmer@test.at', crypt('TestPass123!', gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Max Wimmer"}'::jsonb)
+('b1111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'julia.berger@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Julia Berger"}'::jsonb),
+('b2222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-000000000000', 'stefan.wagner@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Stefan Wagner"}'::jsonb),
+('b3333333-3333-3333-3333-333333333333', '00000000-0000-0000-0000-000000000000', 'sophie.moser@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Sophie Moser"}'::jsonb),
+('b4444444-4444-4444-4444-444444444444', '00000000-0000-0000-0000-000000000000', 'david.bauer@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"David Bauer"}'::jsonb),
+('b5555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-000000000000', 'nina.steiner@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Nina Steiner"}'::jsonb),
+('b6666666-6666-6666-6666-666666666666', '00000000-0000-0000-0000-000000000000', 'lukas.fischer@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Lukas Fischer"}'::jsonb),
+('b7777777-7777-7777-7777-777777777777', '00000000-0000-0000-0000-000000000000', 'lisa.huber@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Lisa Huber"}'::jsonb),
+('b8888888-8888-8888-8888-888888888888', '00000000-0000-0000-0000-000000000000', 'michael.auer@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Michael Auer"}'::jsonb),
+('b9999999-9999-9999-9999-999999999999', '00000000-0000-0000-0000-000000000000', 'sarah.pichler@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Sarah Pichler"}'::jsonb),
+('baaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '00000000-0000-0000-0000-000000000000', 'max.wimmer@test.at', extensions.crypt('TestPass123!', extensions.gen_salt('bf')), now(), now(), now(), 'authenticated', 'authenticated', '{"full_name":"Max Wimmer"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 -- Update profiles with avatar URLs (trigger already created basic profiles)
