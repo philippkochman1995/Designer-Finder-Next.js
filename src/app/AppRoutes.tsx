@@ -35,7 +35,7 @@ export function AppRoutes() {
         <Route path="/" element={<Index />} />
         <Route path="/designer" element={<Designers />} />
         <Route path="/designer/:categoryId" element={<Designers />} />
-        <Route path="/webdesign/:citySlug" element={<WebdesignCityLanding />} />
+        <Route path="/designer/webdesign/:citySlug" element={<WebdesignCityLanding />} />
         <Route path="/profil/:slug" element={<DesignerProfile />} />
         <Route path="/merkliste" element={<Favorites />} />
         <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />

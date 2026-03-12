@@ -20,6 +20,7 @@ interface FilterBarProps {
   selectedIndustries: string[];
   showAwardWinners: boolean;
   showStudents: boolean;
+  hideBundeslandFilter?: boolean;
   onBundeslandChange: (bundesland: string) => void;
   onBudgetChange: (budget: BudgetLevel) => void;
   onIndustryChange: (industry: string) => void;
@@ -35,6 +36,7 @@ export function FilterBar({
   selectedIndustries,
   showAwardWinners,
   showStudents,
+  hideBundeslandFilter = false,
   onBundeslandChange,
   onBudgetChange,
   onIndustryChange,
@@ -48,16 +50,17 @@ export function FilterBar({
   const [industriesOpen, setIndustriesOpen] = useState(false);
   
   const isMobile = useIsMobile();
+  const showBundeslandFilter = !hideBundeslandFilter;
 
   const hasActiveFilters =
-    selectedBundeslaender.length > 0 ||
+    (showBundeslandFilter && selectedBundeslaender.length > 0) ||
     selectedBudgets.length > 0 ||
     selectedIndustries.length > 0 ||
     showAwardWinners ||
     showStudents;
 
   const activeFilterCount =
-    selectedBundeslaender.length +
+    (showBundeslandFilter ? selectedBundeslaender.length : 0) +
     selectedBudgets.length +
     selectedIndustries.length +
     (showAwardWinners ? 1 : 0) +
@@ -65,14 +68,15 @@ export function FilterBar({
 
   const activePills = hasActiveFilters && (
     <div className="flex flex-wrap gap-2">
-      {selectedBundeslaender.map((bundesland) => (
-        <Badge key={bundesland} variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
-          {bundesland}
-          <button onClick={() => onRemoveFilter("bundesland", bundesland)} className="ml-1 hover:text-primary/80">
-            <X className="h-3 w-3" />
-          </button>
-        </Badge>
-      ))}
+      {showBundeslandFilter &&
+        selectedBundeslaender.map((bundesland) => (
+          <Badge key={bundesland} variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
+            {bundesland}
+            <button onClick={() => onRemoveFilter("bundesland", bundesland)} className="ml-1 hover:text-primary/80">
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        ))}
       {selectedBudgets.length > 0 && (
         <Badge variant="secondary" className="gap-1 bg-primary/10 text-primary hover:bg-primary/20">
           {selectedBudgets.join(", ")}
@@ -109,21 +113,23 @@ export function FilterBar({
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           {/* Bundesland */}
-          <Button
-            variant="outline"
-            className="justify-between gap-1 text-sm"
-            onClick={() => setBundeslandDrawerOpen(true)}
-          >
-            <span className="truncate">Bundesland</span>
-            <span className="flex items-center gap-1">
-              {selectedBundeslaender.length > 0 && (
-                <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
-                  {selectedBundeslaender.length}
-                </Badge>
-              )}
-              <ChevronDown className="h-4 w-4 shrink-0" />
-            </span>
-          </Button>
+          {showBundeslandFilter && (
+            <Button
+              variant="outline"
+              className="justify-between gap-1 text-sm"
+              onClick={() => setBundeslandDrawerOpen(true)}
+            >
+              <span className="truncate">Bundesland</span>
+              <span className="flex items-center gap-1">
+                {selectedBundeslaender.length > 0 && (
+                  <Badge variant="default" className="h-5 min-w-5 px-1.5 text-xs">
+                    {selectedBundeslaender.length}
+                  </Badge>
+                )}
+                <ChevronDown className="h-4 w-4 shrink-0" />
+              </span>
+            </Button>
+          )}
 
           {/* Budget */}
           <Button
@@ -182,14 +188,16 @@ export function FilterBar({
 
         {activePills}
 
-        <MobileFilterSheet
-          open={bundeslandDrawerOpen}
-          onOpenChange={setBundeslandDrawerOpen}
-          title="Bundesland"
-          options={bundeslandOptions}
-          selectedValues={selectedBundeslaender}
-          onToggle={onBundeslandChange}
-        />
+        {showBundeslandFilter && (
+          <MobileFilterSheet
+            open={bundeslandDrawerOpen}
+            onOpenChange={setBundeslandDrawerOpen}
+            title="Bundesland"
+            options={bundeslandOptions}
+            selectedValues={selectedBundeslaender}
+            onToggle={onBundeslandChange}
+          />
+        )}
         <MobileFilterSheet
           open={budgetDrawerOpen}
           onOpenChange={setBudgetDrawerOpen}
@@ -215,26 +223,28 @@ export function FilterBar({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {/* Bundesland Dropdown */}
-        <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
-              Bundesland
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="z-50 w-56 bg-popover">
-            {BUNDESLAENDER_AT.map((bundesland) => (
-              <DropdownMenuCheckboxItem
-                key={bundesland}
-                checked={selectedBundeslaender.includes(bundesland)}
-                onCheckedChange={() => onBundeslandChange(bundesland)}
-                onSelect={(e) => e.preventDefault()}
-              >
-                {bundesland}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {showBundeslandFilter && (
+          <DropdownMenu open={bundeslandOpen} onOpenChange={setBundeslandOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="w-full text-base justify-between gap-2 md:w-auto">
+                Bundesland
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="z-50 w-56 bg-popover">
+              {BUNDESLAENDER_AT.map((bundesland) => (
+                <DropdownMenuCheckboxItem
+                  key={bundesland}
+                  checked={selectedBundeslaender.includes(bundesland)}
+                  onCheckedChange={() => onBundeslandChange(bundesland)}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  {bundesland}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         {/* Budget Dropdown */}
         <DropdownMenu open={budgetOpen} onOpenChange={setBudgetOpen}>

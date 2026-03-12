@@ -1,28 +1,70 @@
-import { useMemo } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { DesignerCard } from "@/components/designers/DesignerCard";
+import { FilterBar } from "@/components/designers/FilterBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useDesigners } from "@/hooks/useDesigners";
+import { useFilterParams } from "@/hooks/useFilterParams";
+import { getIndustryId, type IndustryType } from "@/lib/constants";
+import type { Database } from "@/integrations/supabase/types";
 import { getWebdesignCityLandingBySlug } from "@/lib/webdesignCityLanding";
 import NotFound from "@/pages/NotFound";
 
 const ITEMS_PER_PAGE = 12;
+type BudgetLevelType = Database["public"]["Enums"]["budget_level_type"];
 
 export default function WebdesignCityLanding() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { citySlug } = useParams<{ citySlug: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { filters, setFilter, setPage, clearAll } = useFilterParams();
 
   const landing = getWebdesignCityLandingBySlug(citySlug);
   if (!landing) {
     return <NotFound />;
   }
+
+  // Keep city pages canonical: force profession/bundesland via route config, not query params
+  useEffect(() => {
+    const queryParams = new URLSearchParams(location.search);
+    let changed = false;
+    if (queryParams.has("profession")) {
+      queryParams.delete("profession");
+      changed = true;
+    }
+    if (queryParams.has("bundesland")) {
+      queryParams.delete("bundesland");
+      changed = true;
+    }
+    if (!changed) return;
+
+    const search = queryParams.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: search ? `?${search}` : "",
+      },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate]);
+
+  const selectedBudgets = filters.budgets as BudgetLevelType[];
+  const selectedIndustryLabels = filters.industries;
+  const showAwardWinners = filters.showAwardWinners;
+  const showStudents = filters.showStudents;
+
+  const selectedIndustries = useMemo(() => {
+    return selectedIndustryLabels
+      .map((label) => getIndustryId(label))
+      .filter((id): id is IndustryType => id !== undefined);
+  }, [selectedIndustryLabels]);
 
   const {
     data: designers,
@@ -31,9 +73,55 @@ export default function WebdesignCityLanding() {
   } = useDesigners({
     professions: ["webdesign"],
     bundeslaender: [landing.bundesland],
+    budgets: selectedBudgets.length > 0 ? selectedBudgets : undefined,
+    industries: selectedIndustries.length > 0 ? selectedIndustries : undefined,
+    showAwardWinners: showAwardWinners || undefined,
+    showStudents: showStudents || undefined,
   });
 
-  const currentPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
+  const handleBudgetChange = (budget: BudgetLevelType) => {
+    const newValue = selectedBudgets.includes(budget)
+      ? selectedBudgets.filter((b) => b !== budget)
+      : [...selectedBudgets, budget];
+    setFilter("budget", newValue);
+  };
+
+  const handleIndustryChange = (industry: string) => {
+    const newValue = selectedIndustryLabels.includes(industry)
+      ? selectedIndustryLabels.filter((i) => i !== industry)
+      : [...selectedIndustryLabels, industry];
+    setFilter("industry", newValue);
+  };
+
+  const handleAwardWinnersChange = (value: boolean) => {
+    setFilter("awards", value);
+  };
+
+  const handleStudentsChange = (value: boolean) => {
+    setFilter("students", value);
+  };
+
+  const handleRemoveFilter = (type: "bundesland" | "budget" | "industry", value: string) => {
+    switch (type) {
+      case "budget":
+        setFilter(
+          "budget",
+          selectedBudgets.filter((b) => b !== value),
+        );
+        break;
+      case "industry":
+        setFilter(
+          "industry",
+          selectedIndustryLabels.filter((i) => i !== value),
+        );
+        break;
+      case "bundesland":
+      default:
+        break;
+    }
+  };
+
+  const currentPage = filters.page;
   const totalItems = designers?.length || 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -44,23 +132,12 @@ export default function WebdesignCityLanding() {
     return designers.slice(start, start + ITEMS_PER_PAGE);
   }, [designers, safePage]);
 
-  const setPage = (nextPage: number) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextPage > 1) {
-      nextParams.set("page", String(nextPage));
-    } else {
-      nextParams.delete("page");
-    }
-    setSearchParams(nextParams, { replace: false });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   return (
     <div className="flex min-h-screen flex-col">
       <SEO
         title={landing.seoTitle}
         description={landing.seoDescription}
-        canonicalUrl={`https://designer-finder.com/webdesign/${landing.slug}`}
+        canonicalUrl={`https://designer-finder.com/designer/webdesign/${landing.slug}`}
       />
       <Header />
 
@@ -81,9 +158,29 @@ export default function WebdesignCityLanding() {
           <h1 className="text-3xl font-bold text-foreground md:text-4xl">
             Webdesigner in {landing.city} und Umgebung
           </h1>
-          <p className="mt-4 max-w-4xl text-base leading-8 text-muted-foreground md:text-lg whitespace-pre-line">
+          <p className="mt-4 max-w-4xl whitespace-pre-line text-sm leading-7 text-muted-foreground md:text-base">
             {landing.introText}
           </p>
+        </div>
+
+        <div className="z-40 border-b bg-background md:sticky md:top-[64px]">
+          <div className="container py-4">
+            <FilterBar
+              hideBundeslandFilter
+              selectedBundeslaender={[]}
+              selectedBudgets={selectedBudgets}
+              selectedIndustries={selectedIndustryLabels}
+              showAwardWinners={showAwardWinners}
+              showStudents={showStudents}
+              onBundeslandChange={() => {}}
+              onBudgetChange={handleBudgetChange}
+              onIndustryChange={handleIndustryChange}
+              onAwardWinnersChange={handleAwardWinnersChange}
+              onStudentsChange={handleStudentsChange}
+              onClearAll={clearAll}
+              onRemoveFilter={handleRemoveFilter}
+            />
+          </div>
         </div>
 
         <div className="container py-6">
@@ -118,7 +215,15 @@ export default function WebdesignCityLanding() {
 
               {totalPages > 1 && (
                 <div className="mt-10 flex items-center justify-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setPage(safePage - 1)} disabled={safePage <= 1}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPage(safePage - 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    disabled={safePage <= 1}
+                  >
                     <ChevronLeft className="mr-1 h-4 w-4" />
                     Zurück
                   </Button>
@@ -129,7 +234,10 @@ export default function WebdesignCityLanding() {
                       variant={page === safePage ? "default" : "outline"}
                       size="sm"
                       className="min-w-[36px]"
-                      onClick={() => setPage(page)}
+                      onClick={() => {
+                        setPage(page);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
                     >
                       {page}
                     </Button>
@@ -138,7 +246,10 @@ export default function WebdesignCityLanding() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPage(safePage + 1)}
+                    onClick={() => {
+                      setPage(safePage + 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
                     disabled={safePage >= totalPages}
                   >
                     Weiter

@@ -69,7 +69,7 @@ function getCategoryIdFromPath(pathname: string): string | null {
 }
 
 function getWebdesignCityFromPath(pathname: string): string | null {
-  const match = /^\/webdesign\/([^/]+)$/.exec(pathname);
+  const match = /^\/designer\/webdesign\/([^/]+)$/.exec(pathname);
   if (!match) return null;
 
   return decodeURIComponent(match[1]).toLowerCase();

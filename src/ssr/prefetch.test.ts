@@ -138,13 +138,13 @@ describe("prefetchPublicRouteData", () => {
     expect(fetchDesignersMock).not.toHaveBeenCalled();
   });
 
-  it("prefetches designers for /webdesign/:citySlug with mapped bundesland", async () => {
+  it("prefetches designers for /designer/webdesign/:citySlug with mapped bundesland", async () => {
     fetchDesignersMock.mockResolvedValue([{ id: "d1" }]);
 
     const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
 
     const result = await prefetchPublicRouteData({
-      url: "/webdesign/graz",
+      url: "/designer/webdesign/graz",
       queryClient: createQueryClient(),
       supabase: {} as never,
     });
@@ -162,13 +162,13 @@ describe("prefetchPublicRouteData", () => {
     );
   });
 
-  it("prefetches designers for /webdesign/wien with bundesland Wien", async () => {
+  it("prefetches designers for /designer/webdesign/wien with bundesland Wien", async () => {
     fetchDesignersMock.mockResolvedValue([{ id: "d1" }]);
 
     const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
 
     const result = await prefetchPublicRouteData({
-      url: "/webdesign/wien",
+      url: "/designer/webdesign/wien",
       queryClient: createQueryClient(),
       supabase: {} as never,
     });
@@ -186,11 +186,11 @@ describe("prefetchPublicRouteData", () => {
     );
   });
 
-  it("returns 404 for invalid /webdesign/:citySlug", async () => {
+  it("returns 404 for invalid /designer/webdesign/:citySlug", async () => {
     const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
 
     const result = await prefetchPublicRouteData({
-      url: "/webdesign/unbekannt",
+      url: "/designer/webdesign/unbekannt",
       queryClient: createQueryClient(),
       supabase: {} as never,
     });
