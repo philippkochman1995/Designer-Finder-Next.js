@@ -15,6 +15,7 @@ import {
 } from "@/data/sharedList";
 import type { Database } from "@/integrations/supabase/types";
 import { PROFESSIONS, type IndustryType } from "@/lib/constants";
+import { getWebdesignCityLandingBySlug } from "@/lib/webdesignCityLanding";
 
 type ProfessionType = Database["public"]["Enums"]["profession_type"];
 type BudgetLevelType = Database["public"]["Enums"]["budget_level_type"];
@@ -67,12 +68,21 @@ function getCategoryIdFromPath(pathname: string): string | null {
   return decodeURIComponent(match[1]);
 }
 
+function getWebdesignCityFromPath(pathname: string): string | null {
+  const match = /^\/webdesign\/([^/]+)$/.exec(pathname);
+  if (!match) return null;
+
+  return decodeURIComponent(match[1]).toLowerCase();
+}
+
 function isKnownPath(pathname: string): boolean {
   const categoryId = getCategoryIdFromPath(pathname);
+  const webdesignCity = getWebdesignCityFromPath(pathname);
 
   return (
     KNOWN_EXACT_ROUTES.has(pathname) ||
     categoryId !== null ||
+    webdesignCity !== null ||
     isProfilePath(pathname) ||
     isSharedListPath(pathname) ||
     isDashboardPath(pathname)
@@ -162,6 +172,25 @@ export async function prefetchPublicRouteData({
       {
         ...filters,
         professions: [categoryId as ProfessionType],
+      },
+      supabase,
+      `${pathname}${parsedUrl.search}`,
+    );
+    return { status: 200 };
+  }
+
+  const webdesignCity = getWebdesignCityFromPath(pathname);
+  if (webdesignCity !== null) {
+    const landing = getWebdesignCityLandingBySlug(webdesignCity);
+    if (!landing) {
+      return { status: 404 };
+    }
+
+    await prefetchDesignersQuery(
+      queryClient,
+      {
+        professions: ["webdesign"],
+        bundeslaender: [landing.bundesland],
       },
       supabase,
       `${pathname}${parsedUrl.search}`,

@@ -18,6 +18,7 @@ import Search from "@/pages/Search";
 import Pricing from "@/pages/Pricing";
 import HowItWorks from "@/pages/HowItWorks";
 import WhyDesignerFinder from "@/pages/WhyDesignerFinder";
+import WebdesignCityLanding from "@/pages/WebdesignCityLanding";
 import NotFound from "@/pages/NotFound";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import ProfileEditor from "@/pages/dashboard/ProfileEditor";
@@ -34,6 +35,7 @@ export function AppRoutes() {
         <Route path="/" element={<Index />} />
         <Route path="/designer" element={<Designers />} />
         <Route path="/designer/:categoryId" element={<Designers />} />
+        <Route path="/webdesign/:citySlug" element={<WebdesignCityLanding />} />
         <Route path="/profil/:slug" element={<DesignerProfile />} />
         <Route path="/merkliste" element={<Favorites />} />
         <Route path="/merkliste/s/:shareCode" element={<SharedFavorites />} />

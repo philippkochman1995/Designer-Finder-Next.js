@@ -22,6 +22,7 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const hasTrackedView = useRef(false);
   const dragStartIndex = useRef<number | null>(null);
+  const swipeStartIndex = useRef<number | null>(null);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
@@ -39,18 +40,41 @@ export function DesignerCard({ designer }: DesignerCardProps) {
   // Sync embla selected index
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
-    setCurrentImageIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
+    const selectedIndex = emblaApi.selectedScrollSnap();
+    setCurrentImageIndex(selectedIndex);
+
+    if (swipeStartIndex.current !== null && selectedIndex !== swipeStartIndex.current) {
+      trackEvent("slideshow", designer.id, {
+        direction: "swipe",
+        from: swipeStartIndex.current,
+        target: selectedIndex,
+      });
+      swipeStartIndex.current = null;
+    }
+  }, [designer.id, emblaApi, trackEvent]);
 
   useEffect(() => {
     if (!emblaApi) return;
+    const handlePointerDown = () => {
+      const startIndex = emblaApi.selectedScrollSnap();
+      dragStartIndex.current = startIndex;
+      swipeStartIndex.current = startIndex;
+    };
+
+    const handlePointerUp = () => {
+      if (swipeStartIndex.current !== null && emblaApi.selectedScrollSnap() === swipeStartIndex.current) {
+        swipeStartIndex.current = null;
+      }
+    };
+
     emblaApi.on("select", onSelect);
-    emblaApi.on("pointerDown", () => {
-      dragStartIndex.current = emblaApi.selectedScrollSnap();
-    });
+    emblaApi.on("pointerDown", handlePointerDown);
+    emblaApi.on("pointerUp", handlePointerUp);
     onSelect();
     return () => {
       emblaApi.off("select", onSelect);
+      emblaApi.off("pointerDown", handlePointerDown);
+      emblaApi.off("pointerUp", handlePointerUp);
     };
   }, [emblaApi, onSelect]);
 

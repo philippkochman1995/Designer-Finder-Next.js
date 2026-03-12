@@ -138,6 +138,67 @@ describe("prefetchPublicRouteData", () => {
     expect(fetchDesignersMock).not.toHaveBeenCalled();
   });
 
+  it("prefetches designers for /webdesign/:citySlug with mapped bundesland", async () => {
+    fetchDesignersMock.mockResolvedValue([{ id: "d1" }]);
+
+    const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
+
+    const result = await prefetchPublicRouteData({
+      url: "/webdesign/graz",
+      queryClient: createQueryClient(),
+      supabase: {} as never,
+    });
+
+    expect(result.status).toBe(200);
+    expect(fetchDesignersMock).toHaveBeenCalledTimes(1);
+    expect(fetchDesignersMock).toHaveBeenCalledWith(
+      {
+        professions: ["webdesign"],
+        bundeslaender: ["Steiermark"],
+      },
+      expect.objectContaining({
+        shuffleSeed: expect.any(Number),
+      }),
+    );
+  });
+
+  it("prefetches designers for /webdesign/wien with bundesland Wien", async () => {
+    fetchDesignersMock.mockResolvedValue([{ id: "d1" }]);
+
+    const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
+
+    const result = await prefetchPublicRouteData({
+      url: "/webdesign/wien",
+      queryClient: createQueryClient(),
+      supabase: {} as never,
+    });
+
+    expect(result.status).toBe(200);
+    expect(fetchDesignersMock).toHaveBeenCalledTimes(1);
+    expect(fetchDesignersMock).toHaveBeenCalledWith(
+      {
+        professions: ["webdesign"],
+        bundeslaender: ["Wien"],
+      },
+      expect.objectContaining({
+        shuffleSeed: expect.any(Number),
+      }),
+    );
+  });
+
+  it("returns 404 for invalid /webdesign/:citySlug", async () => {
+    const { prefetchPublicRouteData } = await import("@/ssr/prefetch");
+
+    const result = await prefetchPublicRouteData({
+      url: "/webdesign/unbekannt",
+      queryClient: createQueryClient(),
+      supabase: {} as never,
+    });
+
+    expect(result.status).toBe(404);
+    expect(fetchDesignersMock).not.toHaveBeenCalled();
+  });
+
   it("returns 404 for /profil/:slug when profile is missing", async () => {
     fetchDesignerProfileMock.mockResolvedValue(null);
 

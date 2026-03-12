@@ -10,7 +10,7 @@ Das Analytics-System erfasst Interaktionen mit Designer-Profilen und stellt dies
 |-------|---------|----------------|
 | `view` | DesignerCard wird 50% sichtbar für 1 Sekunde | 1x pro Session pro Designer |
 | `page_one` | DesignerCard ist in den Top 16 Suchergebnissen | 1x pro Session pro Designer |
-| `slideshow` | Nutzer klickt auf Pfeil oder Dot in der Galerie | Keine |
+| `slideshow` | Nutzer klickt auf Pfeil/Dot oder wechselt per Swipe in der Galerie | Keine |
 | `click` | Nutzer klickt auf Profil-Link | Keine |
 | `contact` | Kontaktformular erfolgreich gesendet | Keine |
 | `favorite` | Profil zur Merkliste hinzugefügt | Keine |
