@@ -37,6 +37,11 @@ export interface DesignerWithPortfolio {
 
 // Session-Seed für stabile Sortierung (nur bei Browser-Refresh neu)
 function getSessionShuffleSeed(): number {
+  if (typeof window === "undefined") {
+    const day = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+    return Number(day);
+  }
+
   const key = "designer_shuffle_seed";
   const stored = sessionStorage.getItem(key);
 
@@ -82,7 +87,7 @@ interface UseDesignersFilters {
   showStudents?: boolean;
 }
 
-async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWithPortfolio[]> {
+export async function fetchDesigners(filters: UseDesignersFilters): Promise<DesignerWithPortfolio[]> {
   // Step 1: If industry filter is active, find matching designer IDs first
   let designerIdsWithMatchingIndustries: string[] | null = null;
 

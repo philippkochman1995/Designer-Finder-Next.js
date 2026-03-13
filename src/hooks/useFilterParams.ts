@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@/integrations/router/compat';
 import { useCallback, useMemo } from 'react';
 
 type FilterKey = 'profession' | 'bundesland' | 'budget' | 'industry' | 'awards' | 'students';

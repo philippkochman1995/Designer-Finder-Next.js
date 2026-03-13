@@ -4,7 +4,7 @@ import type { DesignerWithPortfolio, PortfolioImage } from './useDesigners';
 import type { IndustryType } from '@/lib/constants';
 import { fetchPublicProfiles } from '@/lib/fetchDesignerNames';
 
-async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> {
+export async function searchDesigners(query: string): Promise<DesignerWithPortfolio[]> {
   if (!query || query.trim().length < 2) {
     return [];
   }

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@/integrations/router/compat';
 import { Check, Award, GraduationCap, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';

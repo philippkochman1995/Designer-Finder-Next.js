@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet } from '@/integrations/router/compat';
+import type { ReactNode } from 'react';
 import { DashboardSidebar } from './DashboardSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,7 +13,7 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-export function DashboardLayout() {
+export function DashboardLayout({ children }: { children?: ReactNode }) {
   const { profile, designerProfile } = useAuth();
   const { isComplete, isLoading } = useProfileCompleteness();
   const { tier, isLoading: subLoading, cancelAtPeriodEnd, subscriptionEnd } = useSubscription();
@@ -85,7 +86,7 @@ export function DashboardLayout() {
             </div>
           </header>
           <div className="p-4 sm:p-6 space-y-6">
-            <Outlet />
+            {children ?? <Outlet />}
           </div>
         </main>
       </div>

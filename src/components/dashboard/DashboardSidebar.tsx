@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '@/integrations/router/compat';
 import { User, Image, Mail, Settings, LogOut, Home, Crown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {

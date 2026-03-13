@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/integrations/router/compat";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DesignerCard } from "@/components/designers/DesignerCard";

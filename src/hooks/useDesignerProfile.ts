@@ -43,7 +43,7 @@ export interface DesignerProfile {
 // UUID regex for backward compatibility
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function fetchDesignerProfile(slugOrId: string): Promise<DesignerProfile | null> {
+export async function fetchDesignerProfile(slugOrId: string): Promise<DesignerProfile | null> {
   const isUuid = UUID_RE.test(slugOrId);
 
   // Fetch designer profile by slug or id

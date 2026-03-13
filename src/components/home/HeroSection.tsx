@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link } from "@/integrations/router/compat";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProfessionCard } from "./ProfessionCard";

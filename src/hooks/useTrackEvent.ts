@@ -19,6 +19,10 @@ const STORAGE_KEY_SESSION = 'analytics_session_id';
 const STORAGE_KEY_TRACKED = 'analytics_tracked_events';
 
 function getSessionId(): string {
+  if (typeof window === 'undefined') {
+    return 'server-session';
+  }
+
   let sessionId = sessionStorage.getItem(STORAGE_KEY_SESSION);
   if (!sessionId) {
     sessionId = crypto.randomUUID();
@@ -29,12 +33,14 @@ function getSessionId(): string {
 
 // Singleton tracked-events set – one shared instance across all components
 const trackedEventsGlobal: Set<string> = new Set(
-  JSON.parse(sessionStorage.getItem(STORAGE_KEY_TRACKED) || '[]')
+  typeof window === 'undefined' ? [] : JSON.parse(sessionStorage.getItem(STORAGE_KEY_TRACKED) || '[]')
 );
 
 function markTracked(key: string) {
   trackedEventsGlobal.add(key);
-  sessionStorage.setItem(STORAGE_KEY_TRACKED, JSON.stringify([...trackedEventsGlobal]));
+  if (typeof window !== 'undefined') {
+    sessionStorage.setItem(STORAGE_KEY_TRACKED, JSON.stringify([...trackedEventsGlobal]));
+  }
 }
 
 function isTracked(key: string): boolean {

@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/integrations/router/compat';
 import { PROFESSIONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
